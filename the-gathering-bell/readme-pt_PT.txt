@@ -1,0 +1,73 @@
+THE GATHERING BELL 1.0.0 — Calendário Pastoral Católico
+Autor: Miguel Braga (WordPress.org: miguelbraga) | GPL-2.0-or-later | Versão 1.0.0
+Código-fonte e documentação: https://github.com/miguelbraga/the-gathering-bell
+
+Publicação de uma agenda destinada à divulgação, a partir de um Google Calendar privado partilhado com uma Service Account (reader). Não ligar a agenda pastoral interna. Testar com dados fictícios antes da utilização em produção. WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. Sem Composer, SSH ou Cron externo. O FullCalendar 7.1.5 e os cinco temas permanecem incluídos localmente. A ativação em rede multisite não é suportada; a compatibilidade multisite ainda não foi validada.
+
+INSTALAÇÃO NOVA
+1. Criar calendário destinado à divulgação, separado da agenda interna. Ativar Google Calendar API no Google Cloud, criar Service Account dedicada, gerar JSON e partilhar apenas o calendário de divulgação com a permissão reader.
+2. Guardar o JSON fora da raiz pública e da instalação WordPress, com permissões restritas. Nunca o enviar para a biblioteca multimédia. No wp-config.php, antes do carregamento do WordPress:
+   define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/UTILIZADOR/private/google-calendar.json');
+3. Instalar o ZIP, ativar e definir o ID do calendário em The Gathering Bell > Definições. Guardar e sincronizar manualmente no Diagnóstico. Manter o WP-Cron nativo.
+4. Configurar Apresentação e Integração. Inserir shortcodes e verificar exclusões da cache.
+
+MIGRAÇÃO DA AGENDA PAROQUIAL 0.4.1
+1. Fazer cópia de segurança dos ficheiros e da base de dados. Guardar ZIP 0.4.1. Desativar a Agenda Paroquial, sem a apagar. Aguardar a conclusão de uma eventual sincronização em curso. A desativação do plugin antigo elimina a sua cache, token, diagnóstico e tarefa Cron, preservando as definições.
+2. Instalar e ativar The Gathering Bell como um plugin novo. NÃO substituir manualmente a diretoria anterior. Não manter ambos ativos. A ativação é impedida se o plugin antigo estiver ativo na sua localização normal.
+3. As opções gerais, de apresentação e de integração são copiadas. O nome personalizado da agenda é preservado. O motor cria a sua própria tarefa Cron e não reutiliza cache, token, bloqueio ou diagnóstico antigos. Os IDs públicos dos eventos continuam iguais se o calendário e o salt WordPress forem os mesmos.
+4. A constante PAROQUIA_GOOGLE_CREDENTIALS continua aceite numa instalação migrada, se não existir a nova constante. O wp-config.php não é modificado pelo plugin. Quando conveniente, acrescentar GATHERING_BELL_GOOGLE_CREDENTIALS com o mesmo caminho. A nova constante prevalece. Manter a antiga enquanto for necessário poder regressar à 0.4.1.
+5. Verificar as definições e sincronizar manualmente. Limpar a cache de páginas, CDN e recursos. Atualizar exclusões da REST API. Os shortcodes portugueses existentes funcionam nas instalações migradas, caso não estejam ocupados por outro plugin. Os endpoints e o cabeçalho antigos também se mantêm nessas instalações. Não são registados os shortcodes e endpoints antigos em instalações novas. O gerador passa a emitir apenas sintaxe inglesa.
+6. Não são reescritas páginas Divi. Os seletores CSS personalizados .apgc-* e .agenda-paroquial passam a ter de ser adaptados aos novos prefixos gathering-bell-*.
+7. Recuperação: desativar The Gathering Bell, confirmar constante antiga, reativar Agenda Paroquial, sincronizar, limpar cache e restaurar os shortcodes antigos se tiverem sido alterados. Alterações às opções novas não são copiadas de volta. O backup da base de dados é o ponto de recuperação definitivo.
+
+SHORTCODES
+[gathering_bell_agenda]
+[gathering_bell_agenda days="7" limit="20"]
+[gathering_bell_upcoming limit="5" days="30"]
+[gathering_bell_calendar]
+[gathering_bell_calendar view="week" mobile="list"]
+[gathering_bell_calendar view="day" height="650" navigation="no" view_selector="no" details="no"]
+Listas: days=1..366, incluindo hoje, ou 0/omisso para horizonte disponível; limit=1..500 (lista geral 100, próximos eventos conforme definição). Inclui eventos em curso; exclui terminados. Calendário: view=month|week|day|list; mobile=list|month|same; height=auto|300..1200; navigation, view_selector, details=yes|no. Vista móvel selecionada inicialmente abaixo de 640px. Navegação apenas no horizonte futuro disponível.
+Todos: loading=dynamic|server; last_sync=yes|no; status=yes|no; sync_format=absolute|relative|both; sync_alignment=left|center|right. Sem valor, prevalecem as definições globais quando aplicável. Identificadores ingleses independentes do idioma. Sintaxe antiga aceite nas instalações migradas; em conflito, os parâmetros ingleses prevalecem.
+
+SINCRONIZAÇÃO, PRIVACIDADE E CACHE
+WP-Cron nativo, atualização a pedido e manual. Intervalo 1,5,10,15,30 min; validade máxima 5,15,30,60 min (nunca inferior ao intervalo); horizonte 1,3,6,12 meses. A última sincronização bem-sucedida determina a atualidade dos eventos, não a hora da visita. Em falha temporária, a última cache válida é usada até ao limite; 401/403/404, OAuth 400, configuração local de credenciais inválida ou papel diferente de reader invalidam cache/token. Não há revogação instantânea entre consultas. Com JavaScript ativo, os eventos são retirados da apresentação e dos detalhes ao expirar a cache, mesmo com o rodapé oculto. Respostas sem cabeçalho de sincronização válido são rejeitadas. Isto não elimina informação já recebida, copiada ou armazenada pelo visitante. Sem JavaScript, ou na lista HTML alternativa independente (estática), não é possível retirar automaticamente os eventos de uma página aberta. Apenas títulos, início, fim, dia inteiro, local e ID opaco são publicados. Eventos privados, confidenciais, não confirmados e de tipos não convencionais são excluídos. Não são publicados convidados, descrições, organizadores, notas, credenciais ou tokens. Proteger backups; a utilização do plugin não garante por si o cumprimento do RGPD.
+
+O modo dinâmico não incorpora dados de eventos no HTML; obtém-nos pela REST API. O modo servidor exige exclusão da página da cache integral. Excluir /wp-json/the-gathering-bell/v1/* e admin-post.php da cache/CDN; nas instalações migradas excluir também /wp-json/agenda-paroquial/v1/*. Excluir ainda os pedidos rest_route correspondentes caso sejam utilizados. Verificar Cache-Control: no-store. Limpar cache após alterações às definições, shortcodes ou versão. Atualizações de eventos não exigem limpar cache da página em modo dinâmico, desde que os endpoints não estejam em cache. A atualização periódica (0,1,5,10,15 min) é suspensa nos separadores ocultos. A lista alternativa sem JS é uma página HTML independente, também a excluir da cache.
+
+REST API V1
+GET /wp-json/the-gathering-bell/v1/events?start=2026-12-01&end=2027-01-01 (93 dias no máximo, fim exclusivo)
+GET /wp-json/the-gathering-bell/v1/upcoming?days=7&limit=5
+GET /wp-json/the-gathering-bell/v1/info
+Estrutura JSON anterior preservada: id, title, start, end, allDay, extendedProps (location, dateLabel). Datas ISO/RFC3339 independentes do idioma; labels localizados. 400 para parâmetros inválidos, 503 sem cache válida, [] para ausência de eventos. Cabeçalho X-TGB-Sync: at, label, age, fresh_for, valid_for, state. /info inclui sync ou null sem iniciar consulta Google. Nas instalações migradas, o namespace antigo e X-APGC-Sync continuam disponíveis. CORS não equivale a autenticação: a API é pública. Não há escrita ou sincronização forçada pela API.
+
+IDIOMAS
+Inglês como idioma original, tradução pt_PT incluída. Seleção pelo WordPress, incluindo idioma pessoal do administrador. FullCalendar acompanha o idioma da página. Datas/horas respeitam os formatos do WordPress e o fuso do plugin. Os títulos e locais vindos do Google e o nome personalizado da agenda não são traduzidos. Ficheiros POT, PO, MO e JSON em languages. Alterações de idioma podem exigir limpeza da cache. Ainda não foi validada a integração com Loco Translate nem com os pacotes de idiomas do WordPress.org.
+
+SERVIÇOS EXTERNOS E LICENÇAS
+O servidor utiliza https://oauth2.googleapis.com/token e https://www.googleapis.com/calendar/v3/ com a chave configurada pelo administrador. Aplicam-se os termos e política de privacidade da Google (https://developers.google.com/terms e https://policies.google.com/privacy). Não há telemetria nem plataforma intermediária. Licença GPL-2.0-or-later; licença FullCalendar incluída. Os 32 recursos correspondem ao arquivo FullCalendar fornecido para o projeto. Fontes oficiais: https://github.com/fullcalendar/fullcalendar/releases/tag/v7.1.5 e https://fullcalendar.io/license . O autor confirma ter descarregado o arquivo original diretamente do repositório oficial online. O SHA-256 local consta de THIRD-PARTY-NOTICES.txt; não foi verificada uma assinatura autenticada do fornecedor. As versões e os avisos legais das dependências de execução identificadas foram verificados; consultar THIRD-PARTY-NOTICES.txt. Não foi reproduzida independentemente a compilação do fornecedor.
+
+LIMITAÇÕES
+Os testes locais usaram funções WordPress e respostas HTTP simuladas e Chromium real. Em WordPress 7.2, PHP 8.4 e Divi, o autor reportou 36/36 testes da 0.9.1 e 9/9 da 0.9.2, sem erros nem avisos por justificar no Plugin Check. Em 12/12/2026, reportou 29/29 testes da 0.9.2 com MO corrigido em WordPress 6.4, PHP 8.2.29, MySQL 8.4.0 e Twenty Twenty-Four, no Local para Windows com MU Plugin Native CA auxiliar e TLS ativo. O auxiliar não integra a distribuição. Em 13/12/2026, o autor confirmou a validação funcional, instalação limpa, desinstalação definitiva, expiração e recuperação da cache e Plugin Check da revisão 1.0.0-list2 nos dois ambientes. A auditoria abrangente de acessibilidade permanece pendente. Não constitui auditoria de segurança. Múltiplos calendários, calendário litúrgico, serviços pastorais específicos e agregação de agendas continuam fora do âmbito atual. O slug é pretendido, ainda não reservado. Os requisitos mínimos não são recomendações de segurança para produção. Utilizar WordPress e PHP atualizados e com suporte. O suporte de segurança do PHP 8.2 termina a 31/12/2026: https://www.php.net/supported-versions.php .
+
+
+DESINSTALAÇÃO E RECUPERAÇÃO
+Desativar antes de eliminar e aguardar o fim de qualquer sincronização (pelo menos os 120 segundos de validade do bloqueio, em caso de dúvida). Em instalações simples, a desinstalação elimina a tarefa própria, cache, diagnóstico, token e bloqueio expirado, preservando as definições por defeito. Para remover também as definições, colocar define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true); no wp-config.php antes de eliminar, retirando a constante depois. Se houver um bloqueio ativo, a limpeza é interrompida; reinstalar, desativar, aguardar e eliminar novamente. Não existe limpeza automática de toda a rede multisite. Nunca são eliminados ficheiros de credenciais, dados do Google Calendar, configurações da Agenda Paroquial ou wp-config.php. Para voltar à 0.9.2 (com MO corrigido no WordPress 6.4): desativar, substituir pelo ZIP anterior, ativar, sincronizar e limpar caches. Manter backup.
+
+O aviso de eliminação apresentado pelo WordPress pode indicar que os dados serão apagados mesmo quando as definições são preservadas. A limpeza efetiva segue a política acima. Numa instalação migrada, a ativação seguinte pode voltar a importar as definições da Agenda Paroquial, mesmo após a remoção explícita das definições do The Gathering Bell. Para uma instalação realmente limpa, utiliza um ambiente novo de testes, sem opções legadas nem constantes que forneçam o ID do calendário. Numa instalação existente, efetua uma cópia de segurança da base de dados e confirma que a Agenda Paroquial já não é necessária antes de remover deliberadamente as três opções legadas (apgc_settings, apgc_display_settings, apgc_integration_settings). Não elimines estas opções numa atualização normal.
+
+ALTERAÇÕES 0.9.0
+Expiração efetiva dos eventos no navegador, mesmo com o rodapé oculto; rejeição de metadados inválidos; reforço da autenticação e validação de respostas Google; revisão de nonces, escapes e comentários de tradução; CSS da alternativa HTML carregado pelo WordPress; redução do trabalho de formatação REST; desinstalação controlada. Mantêm-se os shortcodes, opções, contrato REST e FullCalendar 7.1.5. Os sistemas de cache/CDN devem continuar a excluir os endpoints e as páginas em modo servidor. Limites de tráfego ao nível do servidor poderão ser necessários; não foi introduzido um limitador de pedidos PHP por IP.
+
+ALTERAÇÕES 0.9.1
+Registo do ambiente de testes WordPress 7.2 / PHP 8.4; justificação da constante DONOTCACHEPAGE; limites explícitos de 250 itens por página Google e 5000 por snapshot; remoção de eventos em falha de pedidos dinâmicos; consideração do cabeçalho HTTP Age na validade; melhoria da gestão do foco de teclado. A versão 0.9.1 foi validada pelo autor.
+
+
+ALTERAÇÕES 1.0.0
+Correção do cabeçalho MO português para WordPress 6.4, avisos legais verificados e documentação atualizada. Sem novas funcionalidades. A vista Lista do calendário gráfico adapta-se a contentores com menos de 640 píxeis CSS: data acima dos eventos, hora acima do título, títulos e locais com quebra de linha e barra de navegação ajustável. Espaçamento uniforme: 24 px acima da data, 8 px entre o cabeçalho e a lista de eventos, 12 px entre eventos e 16 px de margem lateral; separador entre dias preservado. 
+
+ALTERAÇÕES 0.9.2
+Deteção de falhas de escrita do snapshot de eventos na base de dados, diagnóstico correto da falha e preservação da última cache válida até à expiração. Um snapshot idêntico já persistido continua a ser aceite. Registo da proveniência do FullCalendar confirmada pelo autor e dos resultados da validação da 0.9.1. Sem alterações aos shortcodes, configurações, REST API ou bibliotecas.
+
+NOTAS DE VALIDAÇÃO OPERACIONAL
+Consultar THIRD-PARTY-NOTICES.txt: inventário e avisos legais originais das dependências de execução identificadas. A compilação original não foi reproduzida independentemente. Limitar tráfego ao nível do servidor/CDN/WAF nos namespaces REST e na alternativa pública, incluindo variantes rest_route. Não armazenar essas respostas em cache; preservar no-store, testar os limites com tráfego realista e não bloquear a atualização normal. Não existe limitador por IP na base de dados. Em ambiente de testes, validar navegação por teclado, foco após repetição/expiração, leitores de ecrã, ampliação/refluxo e contraste no tema real. Testar a desinstalação com e sem a constante de remoção explícita numa instalação descartável, preservando opções e tarefas alheias.

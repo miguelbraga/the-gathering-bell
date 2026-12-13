@@ -1,0 +1,12 @@
+.env
+.env.*
+wp-config.php
+*credentials*.json
+*service-account*.json
+*test-key*.json
+*.pem
+*.key
+__pycache__/
+.venv/
+node_modules/
+dist/

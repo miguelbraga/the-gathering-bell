@@ -1,0 +1,56 @@
+PASS classic 280
+PASS classic 320
+PASS classic 360
+PASS classic 390
+PASS classic 430
+PASS classic 640
+PASS classic 1024
+PASS classic container resize
+PASS classic English, hidden time/place
+PASS classic large font
+PASS classic view switching
+PASS breezy 280
+PASS breezy 320
+PASS breezy 360
+PASS breezy 390
+PASS breezy 430
+PASS breezy 640
+PASS breezy 1024
+PASS breezy container resize
+PASS breezy English, hidden time/place
+PASS breezy large font
+PASS breezy view switching
+PASS forma 280
+PASS forma 320
+PASS forma 360
+PASS forma 390
+PASS forma 430
+PASS forma 640
+PASS forma 1024
+PASS forma container resize
+PASS forma English, hidden time/place
+PASS forma large font
+PASS forma view switching
+PASS monarch 280
+PASS monarch 320
+PASS monarch 360
+PASS monarch 390
+PASS monarch 430
+PASS monarch 640
+PASS monarch 1024
+PASS monarch container resize
+PASS monarch English, hidden time/place
+PASS monarch large font
+PASS monarch view switching
+PASS pulse 280
+PASS pulse 320
+PASS pulse 360
+PASS pulse 390
+PASS pulse 430
+PASS pulse 640
+PASS pulse 1024
+PASS pulse container resize
+PASS pulse English, hidden time/place
+PASS pulse large font
+PASS pulse view switching
+TOTAL 55

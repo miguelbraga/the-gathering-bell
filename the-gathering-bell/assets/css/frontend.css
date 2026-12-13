@@ -1,0 +1,9 @@
+.gathering-bell-live-list,.gathering-bell-calendar{min-width:0;max-width:100%}
+.gathering-bell-live-list [hidden],.gathering-bell-calendar [hidden]{display:none!important}
+.gathering-bell-live-status{margin:0 0 .65rem;min-height:1.4em}
+.gathering-bell-live-list[aria-busy=true] .gathering-bell-live-results{min-height:4rem}
+.gathering-bell-live-retry{padding:.45rem .8rem;border:1px solid currentColor;border-radius:.25rem;background:transparent;color:inherit;cursor:pointer;margin:0 0 .65rem}
+.gathering-bell-live-retry:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.gathering-bell-live-fallback{margin:.65rem 0}
+
+.gathering-bell-live-list:focus-visible,.gathering-bell-calendar:focus-visible,.gathering-bell-live-fallback a:focus-visible{outline:2px solid currentColor;outline-offset:3px}

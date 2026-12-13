@@ -1,0 +1,4 @@
+PASS uninstall retain
+PASS uninstall purge
+PASS uninstall locked
+PASS uninstall multisite

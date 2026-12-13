@@ -1,0 +1,4 @@
+PASS legacy POMO header offsets (including zero-sized hash table)
+PASS string table bounds, terminators and UTF-8
+PASS PO/MO equivalence, Settings translation and release metadata
+PASS eight JS translation JSON files

@@ -1,0 +1,67 @@
+PASS sanitize title
+PASS opaque public identifier
+PASS stable ID
+PASS reject visibility 'private'
+PASS reject visibility 'confidential'
+PASS reject visibility 'unexpected'
+PASS reject visibility NULL
+PASS reject status 'cancelled'
+PASS reject status 'tentative'
+PASS reject status NULL
+PASS reject malformed event type
+PASS reject malformed start object
+PASS reject invalid all-day date
+PASS reject invalid timed date
+PASS REST invalid date
+PASS REST excessive range
+PASS REST 93 days
+PASS REST valid bounds
+PASS REST invalid args ["501","7"]
+PASS REST invalid args ["5","367"]
+PASS REST invalid args [["5"],"7"]
+PASS REST invalid args ["-1","1"]
+PASS REST invalid args ["1","1.0"]
+PASS valid cache
+PASS reject invalid/expired cache 1797115592
+PASS reject invalid/expired cache 1797117452
+PASS reject invalid/expired cache 'not a date'
+PASS fresh metadata
+PASS metadata expiry
+PASS hidden footer retains expiry metadata
+PASS REST minimization
+PASS sort, deduplicate and skip invalid rows
+PASS limit after filtering and sorting
+PASS REST response freshness header
+PASS REST events response
+PASS empty result still has freshness
+PASS valid CORS newline preserved
+PASS reject CORS path
+PASS reject primary calendar alias
+PASS reject cache shorter than interval
+PASS deny unauthorized TheGatheringBell\Core
+PASS deny invalid nonce TheGatheringBell\Core
+PASS deny unauthorized TheGatheringBell\Display
+PASS deny invalid nonce TheGatheringBell\Display
+PASS deny unauthorized TheGatheringBell\Integration
+PASS deny invalid nonce TheGatheringBell\Integration
+PASS HTTP 401 clears cache and token
+PASS release lock after 401
+PASS HTTP 403 clears cache and token
+PASS release lock after 403
+PASS HTTP 404 clears cache and token
+PASS release lock after 404
+PASS non-reader clears cache and token
+PASS transient 500 retains valid snapshot
+PASS valid sync replaces cache, excludes private
+PASS oversized Google page does not replace valid snapshot
+PASS lock released after oversized page
+PASS reject oversized cached snapshot
+PASS cache plugin convention preserved
+PASS event foreground contrast calculation on 4096 colors, minimum 4.584
+PASS failed cache write preserves previous valid snapshot
+PASS failed cache write not recorded as success
+PASS lock released after failed cache write
+PASS successful recovery publishes empty snapshot
+PASS unchanged or renewed snapshot accepted
+PASS missing local credentials fail closed
+TOTAL 66

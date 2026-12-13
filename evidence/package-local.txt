@@ -1,0 +1,8 @@
+PASS 61 plugin files retained; 4 changed.
+PASS vendor, JS and translation files unchanged.
+Changed files:
+the-gathering-bell/assets/css/calendar.css
+the-gathering-bell/includes/class-display.php
+the-gathering-bell/readme-pt_PT.txt
+the-gathering-bell/readme.txt
+Installable SHA256: 0112c7716949905c1d2554ad13788601cc5996bfb216d3b9a7ae80e4646923b3

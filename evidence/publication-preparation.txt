@@ -1,0 +1,5 @@
+Compared against the maintainer-accepted list2 ZIP.
+61 plugin files; 59 byte-identical; 2 documentation files changed.
+the-gathering-bell/readme-pt_PT.txt
+the-gathering-bell/readme.txt
+No runtime code, translations, or vendor assets changed. This does not constitute a new real WordPress test.

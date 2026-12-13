@@ -1,0 +1,148 @@
+.gathering-bell-calendar{--gathering-bell-event-color:#487ca9;--gathering-bell-event-text:#fff;--gathering-bell-radius:4px;--gathering-bell-font:14px;max-width:100%;min-width:0;font:inherit}
+.gathering-bell-calendar [hidden]{display:none!important}
+.gathering-bell-calendar .gathering-bell-calendar-zone{font-size:.875em;margin:0 0 .75rem;opacity:.85}
+.gathering-bell-calendar .gathering-bell-calendar-mount > div{font-size:var(--gathering-bell-font)}
+.gathering-bell-calendar .gathering-bell-event{font-size:var(--gathering-bell-font)}
+.gathering-bell-calendar .gathering-bell-event:focus-visible,.gathering-bell-calendar button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.gathering-bell-calendar .gathering-bell-toolbar{flex-wrap:wrap;gap:.5rem}
+.gathering-bell-calendar .gathering-bell-toolbar > div{flex-wrap:wrap;min-width:0}
+.gathering-bell-calendar .gathering-bell-toolbar button{white-space:nowrap}
+.gathering-bell-calendar .gathering-bell-list-location{display:block;font-size:.9em;font-weight:normal;opacity:.85;overflow-wrap:anywhere}
+.gathering-bell-calendar .gathering-bell-event-dialog{box-sizing:border-box;width:min(34rem,calc(100vw - 2rem));max-height:calc(100vh - 2rem);overflow:auto;border:1px solid #bbb;border-radius:.5rem;padding:1.25rem;background:#fff;color:#202124;box-shadow:0 12px 40px #0004}
+.gathering-bell-calendar .gathering-bell-event-dialog:not([open]){display:none}
+.gathering-bell-calendar .gathering-bell-event-dialog::backdrop{background:#0007}
+.gathering-bell-calendar .gathering-bell-event-dialog form{display:flex;justify-content:flex-end;margin-bottom:.75rem}
+.gathering-bell-calendar .gathering-bell-event-dialog h3{margin:.5rem 0;overflow-wrap:anywhere;color:inherit}
+.gathering-bell-calendar .gathering-bell-event-dialog p{margin:.5rem 0;overflow-wrap:anywhere}
+.gathering-bell-calendar .gathering-bell-close{padding:.45rem .75rem;background:#fff;color:#222;border:1px solid #777;border-radius:.25rem;cursor:pointer}
+@media(max-width:639px){.gathering-bell-calendar .gathering-bell-toolbar{justify-content:center;flex-direction:column;align-items:stretch}.gathering-bell-calendar .gathering-bell-toolbar > div{justify-content:center}}
+
+/* FullCalendar 7 list layout. Scope by calendar and semantic list structure,
+   not generated theme class names. Keep the vendor stylesheet unmodified. */
+.gathering-bell-calendar .gathering-bell-calendar-mount {
+    container: gathering-bell-calendar / inline-size;
+    min-width: 0;
+    max-width: 100%;
+}
+.gathering-bell-calendar .gathering-bell-list-date-compact { display: none; }
+.gathering-bell-calendar .gathering-bell-list-title,
+.gathering-bell-calendar .gathering-bell-list-location {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+}
+.gathering-bell-calendar .gathering-bell-event:has(.gathering-bell-list-title) {
+    min-width: 0;
+    height: auto;
+}
+.gathering-bell-calendar .gathering-bell-event :has(> .gathering-bell-list-title) {
+    min-width: 0;
+    white-space: normal;
+    height: auto;
+}
+.gathering-bell-calendar .gathering-bell-freshness { white-space: normal; }
+
+/* The layout responds to the actual mount width, including narrow desktop columns. */
+@container gathering-bell-calendar (width < 640px) {
+    .gathering-bell-calendar .gathering-bell-toolbar {
+        justify-content: center;
+        flex-direction: column;
+        align-items: stretch;
+        gap: .375rem;
+    }
+    .gathering-bell-calendar .gathering-bell-toolbar > div {
+        justify-content: center;
+        gap: .25rem;
+    }
+    .gathering-bell-calendar .gathering-bell-toolbar > div > div {
+        max-width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .gathering-bell-calendar [role="listitem"]:has(> [data-date] + [role="list"]) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        gap: 8px;
+    }
+    .gathering-bell-calendar [role="listitem"] > [data-date]:has(+ [role="list"]) {
+        position: static;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        min-height: 0;
+        box-sizing: border-box;
+        flex: 0 0 auto;
+        padding: 24px 16px 0;
+        margin: 0;
+        border-block-end: 0;
+        align-items: flex-start;
+        justify-content: flex-start;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .gathering-bell-calendar [data-date]:has(.gathering-bell-list-date-compact) > :first-child {
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        margin: 0;
+        text-align: start;
+        justify-content: flex-start;
+        white-space: normal;
+        font-size: 1em;
+        font-weight: 600;
+    }
+    .gathering-bell-calendar [data-date]:has(.gathering-bell-list-date-compact) > :not(:first-child),
+    .gathering-bell-calendar .gathering-bell-list-date-full { display: none; }
+    .gathering-bell-calendar .gathering-bell-list-date-compact { display: inline; }
+    .gathering-bell-calendar [data-date] + [role="list"] {
+        width: 100%;
+        box-sizing: border-box;
+        max-width: none;
+        min-width: 0;
+        flex: 0 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 16px 16px;
+        margin: 0;
+        border-block: 0;
+    }
+    .gathering-bell-calendar [data-date] + [role="list"] > [role="listitem"] {
+        margin: 0;
+        min-width: 0;
+    }
+    .gathering-bell-calendar .gathering-bell-event:has(.gathering-bell-list-title) {
+        width: 100%;
+        box-sizing: border-box;
+        max-width: 100%;
+        align-items: stretch;
+    }
+    .gathering-bell-calendar .gathering-bell-event :has(> .gathering-bell-list-title) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: .15em;
+        flex: 1 1 auto;
+        max-width: 100%;
+    }
+    .gathering-bell-calendar .gathering-bell-list-time,
+    .gathering-bell-calendar .gathering-bell-list-title {
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        flex: 0 1 auto;
+        white-space: normal;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+    .gathering-bell-calendar .gathering-bell-list-time { font-size: .85em; font-weight: normal; }
+    .gathering-bell-calendar .gathering-bell-list-title { font-weight: 600; }
+}

@@ -1,0 +1,7 @@
+.gathering-bell-freshness{font-size:.875em;line-height:1.45;margin:.8rem 0 0;color:inherit;overflow-wrap:anywhere}
+.gathering-bell-freshness[hidden]{display:none!important}
+.gathering-bell-freshness-esquerda{text-align:left}.gathering-bell-freshness-centro{text-align:center}.gathering-bell-freshness-direita{text-align:right}
+.gathering-bell-freshness-date,.gathering-bell-freshness-state{display:block}
+.gathering-bell-freshness-date:empty,.gathering-bell-freshness-state:empty{display:none}
+.gathering-bell-freshness-state{font-size:.95em}
+.gathering-bell-freshness[data-state=stale] .gathering-bell-freshness-state,.gathering-bell-freshness[data-state=expired] .gathering-bell-freshness-state,.gathering-bell-freshness[data-state=unavailable] .gathering-bell-freshness-state{font-weight:600}

@@ -1,0 +1,20 @@
+PASS dynamic list footer hidden
+PASS dynamic list expires and offers retry
+PASS valid retry restores list
+PASS keyboard retry transfers focus to agenda
+PASS missing header rejects event
+PASS expired header rejects event
+PASS HTTP Age rejects expired cached response
+PASS empty response retains valid freshness
+PASS 503 does not display event
+PASS server list expires with footer disabled
+PASS actual FullCalendar dynamic renders event
+PASS event dialog opens
+PASS calendar expiry clears events and dialog
+PASS expiry moves keyboard focus to retry
+PASS calendar retry restores events
+PASS server calendar renders
+PASS server calendar and embedded data removed on expiry
+PASS expired server snapshot blocked before calendar initialization
+PASS no uncaught browser errors: []
+TOTAL 19

@@ -1,0 +1,166 @@
+{
+  "source_archive_sha256": "4abf8af2bf295b5edd1c1675e9c37a095d2316b0bf0bb1f83e59fc737efeb270",
+  "importers": {
+    "packages/vanilla": {
+      "dependencies": {
+        "@full-ui/headless-calendar": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../headless-calendar/dist"
+        },
+        "@fullcalendar/core": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../core-types/dist"
+        },
+        "preact": {
+          "specifier": "^10.29.8",
+          "version": "10.29.8"
+        }
+      },
+      "devDependencies": {
+        "@fullcalendar-scripts/standard": {
+          "specifier": "workspace:*",
+          "version": "link:../../scripts"
+        },
+        "@fullcalendar/preact": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../preact/dist"
+        },
+        "@types/archiver": {
+          "specifier": "^5.3.4",
+          "version": "5.3.4"
+        },
+        "archiver": {
+          "specifier": "^7.0.1",
+          "version": "7.0.1"
+        },
+        "globby": {
+          "specifier": "^13.1.2",
+          "version": "13.2.2"
+        },
+        "handlebars": {
+          "specifier": "^4.1.2",
+          "version": "4.7.8"
+        },
+        "temporal-polyfill": {
+          "specifier": "^1.0.7",
+          "version": "1.0.7"
+        }
+      },
+      "publishDirectory": "./dist"
+    },
+    "packages/preact": {
+      "dependencies": {
+        "@full-ui/headless-calendar": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../headless-calendar/dist"
+        },
+        "@fullcalendar/core": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../core-types/dist"
+        }
+      },
+      "devDependencies": {
+        "@fullcalendar-scripts/standard": {
+          "specifier": "workspace:*",
+          "version": "link:../../scripts"
+        },
+        "globby": {
+          "specifier": "^13.1.2",
+          "version": "13.2.2"
+        },
+        "handlebars": {
+          "specifier": "^4.1.2",
+          "version": "4.7.8"
+        },
+        "preact": {
+          "specifier": "^10.29.8",
+          "version": "10.29.8"
+        },
+        "temporal-polyfill": {
+          "specifier": "^1.0.7",
+          "version": "1.0.7"
+        }
+      },
+      "publishDirectory": "./dist"
+    },
+    "packages/core-types": {
+      "devDependencies": {
+        "@full-ui/headless-calendar": {
+          "specifier": "workspace:7.1.5",
+          "version": "link:../headless-calendar/dist"
+        },
+        "@fullcalendar-scripts/standard": {
+          "specifier": "workspace:*",
+          "version": "link:../../scripts"
+        },
+        "temporal-polyfill": {
+          "specifier": "^1.0.7",
+          "version": "1.0.7"
+        }
+      },
+      "publishDirectory": "./dist"
+    },
+    "packages/headless-calendar": {
+      "devDependencies": {
+        "@fullcalendar-scripts/standard": {
+          "specifier": "workspace:*",
+          "version": "link:../../scripts"
+        },
+        "temporal-polyfill": {
+          "specifier": "^1.0.7",
+          "version": "1.0.7"
+        },
+        "typescript": {
+          "specifier": "^4.8.2",
+          "version": "4.9.5"
+        },
+        "vitest": {
+          "specifier": "^4.0.16",
+          "version": "4.0.18(@opentelemetry/api@1.9.1)(@types/node@24.10.9)(@vitest/browser-playwright@4.0.18)(jiti@2.6.1)(jsdom@27.4.0)(less@4.5.1)(lightningcss@1.32.0)(sass@1.99.0)(stylus@0.62.0)(terser@5.46.0)(yaml@2.8.3)"
+        }
+      },
+      "publishDirectory": "./dist"
+    }
+  },
+  "packages": {
+    "preact@10.29.8": {
+      "resolution": {
+        "integrity": "sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q=="
+      },
+      "peerDependencies": {
+        "preact-render-to-string": ">=5"
+      },
+      "peerDependenciesMeta": {
+        "preact-render-to-string": {
+          "optional": true
+        }
+      }
+    },
+    "temporal-polyfill@1.0.7": {
+      "resolution": {
+        "integrity": "sha512-/qHG5yJUCFRAYrlo/4zgFsV7p+cSnGJjtpd3c3sKB3ayuIln3U0nthfKa9MoMl0nY7NAjrru5/w0BMjcAxg9MA=="
+      }
+    },
+    "temporal-utils@1.0.4": {
+      "resolution": {
+        "integrity": "sha512-4mAcgbWlaxe+gn23gk8g0iHxCVGVOhKzSCfF5HM3lfvH8BdT+/pBmH/R/E4CrIse+koUgs8ThkPzCLnui6Fi8w=="
+      }
+    },
+    "temporal-spec@1.0.1": {
+      "resolution": {
+        "integrity": "sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg=="
+      }
+    }
+  },
+  "snapshots": {
+    "preact@10.29.8": {},
+    "temporal-polyfill@1.0.7": {
+      "dependencies": {
+        "temporal-spec": "1.0.1",
+        "temporal-utils": "1.0.4"
+      }
+    },
+    "temporal-utils@1.0.4": {},
+    "temporal-spec@1.0.1": {}
+  }
+}

@@ -1,0 +1,6 @@
+No syntax errors detected in the-gathering-bell/includes/class-display.php
+No syntax errors detected in the-gathering-bell/includes/class-rest-api.php
+No syntax errors detected in the-gathering-bell/includes/class-integration.php
+No syntax errors detected in the-gathering-bell/includes/class-freshness.php
+No syntax errors detected in the-gathering-bell/the-gathering-bell.php
+No syntax errors detected in the-gathering-bell/uninstall.php

@@ -1,0 +1,5 @@
+# Security policy — draft, pending activation
+
+Before submitting the plugin, the maintainer must enable GitHub private vulnerability reporting for `miguelbraga/the-gathering-bell` and verify the private reporting form. Once enabled, use Security → Report a vulnerability instead of public issues. Supply version, environment, minimal fictitious reproduction and impact. Never attach credentials, private events or tokens. Revoke exposed Google service account keys and rotate them separately. No response-time commitment is implied. This draft does not claim an active contact channel.
+
+Only share a separate publication calendar with a dedicated reader service account. Store its JSON key outside every public root, restrict permissions and protect backups. Public REST is read-only and intentionally unauthenticated; CORS is not authentication. Exclude REST and the fallback from caches, and exclude server-rendered agenda pages. Apply appropriate server/WAF rate limits after testing normal polling. Data already received cannot be recalled. Plugin Check and simulated tests do not certify security.

@@ -1,0 +1,7 @@
+Metadata preparation: WordPress.org contributor miguelbraga confirmed; GitHub owner miguelbraga confirmed; repository URL planned, not accessible.
+PASS: 61 installable files, 59 byte-identical to accepted list2.
+Changed only: the-gathering-bell/readme-pt_PT.txt, the-gathering-bell/readme.txt.
+PASS: readme UTF-8 length 8505 bytes; five tags; short description <=150 characters; stable tag 1.0.0; contributor header.
+PASS: ZIP integrity.
+ZIP SHA256: 4fc69e94f922892ec7989f79674ca6c85d673f851087c7e726a9f49edcc46771
+Official readme validator, final Plugin Check, live public links and security reporting remain to be verified. No new runtime tests performed; executable files unchanged.

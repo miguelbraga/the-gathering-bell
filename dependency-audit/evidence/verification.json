@@ -1,0 +1,175 @@
+{
+  "scope": "Static import/re-export traversal; not a rebuild or exhaustive binary provenance proof",
+  "archives": {
+    "preact": {
+      "version": "10.29.8",
+      "declared_license": "MIT",
+      "archive": "preact-10.29.8.tgz",
+      "sha256": "b18cb0a457f3d43c7bb30391a74ade7d13e03bc6e77915e061c70c0fe1123299",
+      "sha512_sri": "sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==",
+      "lockfile_match": true,
+      "license_sha256": "1fe6958409c8c257a70c587a18b6f7f412b179b456630790d30b2ec9a8e4b7d4",
+      "source": "preactjs/preact",
+      "registry_url": "https://registry.npmjs.org/preact/-/preact-10.29.8.tgz"
+    },
+    "temporal-polyfill": {
+      "version": "1.0.7",
+      "declared_license": "MIT",
+      "archive": "temporal-polyfill-1.0.7.tgz",
+      "sha256": "daaa9c332f9cd7a43989524e59054154b2167f5ed5a6053ce79f4680c6616d83",
+      "sha512_sri": "sha512-/qHG5yJUCFRAYrlo/4zgFsV7p+cSnGJjtpd3c3sKB3ayuIln3U0nthfKa9MoMl0nY7NAjrru5/w0BMjcAxg9MA==",
+      "lockfile_match": true,
+      "license_sha256": "c29814b29591d08896b63870ffdd652785f5b2e3f902860645f00871b596068d",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/fullcalendar/temporal-polyfill.git",
+        "directory": "polyfill"
+      },
+      "registry_url": "https://registry.npmjs.org/temporal-polyfill/-/temporal-polyfill-1.0.7.tgz"
+    },
+    "temporal-utils": {
+      "version": "1.0.4",
+      "declared_license": "MIT",
+      "archive": "temporal-utils-1.0.4.tgz",
+      "sha256": "97598a4f5524b3639c982895253470533c0f6fb952431a7e84ce85a174b641dc",
+      "sha512_sri": "sha512-4mAcgbWlaxe+gn23gk8g0iHxCVGVOhKzSCfF5HM3lfvH8BdT+/pBmH/R/E4CrIse+koUgs8ThkPzCLnui6Fi8w==",
+      "lockfile_match": true,
+      "license_sha256": "c29814b29591d08896b63870ffdd652785f5b2e3f902860645f00871b596068d",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/fullcalendar/temporal-polyfill.git",
+        "directory": "utils"
+      },
+      "registry_url": "https://registry.npmjs.org/temporal-utils/-/temporal-utils-1.0.4.tgz"
+    },
+    "temporal-spec": {
+      "version": "1.0.1",
+      "declared_license": "Apache-2.0",
+      "archive": "temporal-spec-1.0.1.tgz",
+      "sha256": "a23ed4562164599a38fd6e64c5e50d1c9c908b0d9d32c747434be43726a70064",
+      "sha512_sri": "sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==",
+      "lockfile_match": true,
+      "license_sha256": "fea66f1be8df22727cd9750a85865270949107151b6414986c23ebe1929f66b3",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/fullcalendar/temporal-polyfill.git",
+        "directory": "spec"
+      },
+      "registry_url": "https://registry.npmjs.org/temporal-spec/-/temporal-spec-1.0.1.tgz"
+    }
+  },
+  "vendor_files_byte_identical": 32,
+  "temporal_entry_points": [
+    "temporal-polyfill/fns/Instant.js",
+    "temporal-polyfill/fns/PlainDateTime.js",
+    "temporal-polyfill/fns/ZonedDateTime.js"
+  ],
+  "static_import_graph": {
+    "temporal-polyfill/chunks/apiHelpers.js": [
+      "temporal-polyfill/chunks/internal.js",
+      "temporal-utils/dist/protected.js",
+      "temporal-utils/dist/protected-error-messages.js"
+    ],
+    "temporal-polyfill/chunks/funcApi-native.js": [
+      "temporal-polyfill/chunks/root.js",
+      "temporal-utils/dist/index.js",
+      "temporal-polyfill/chunks/apiHelpers.js",
+      "temporal-polyfill/chunks/internal.js",
+      "temporal-polyfill/chunks/funcApi.js"
+    ],
+    "temporal-polyfill/chunks/funcApi-shim.js": [
+      "temporal-polyfill/chunks/apiHelpers.js",
+      "temporal-utils/dist/protected-error-messages.js",
+      "temporal-utils/dist/protected.js",
+      "temporal-polyfill/chunks/internal.js",
+      "temporal-polyfill/chunks/funcApi.js"
+    ],
+    "temporal-polyfill/chunks/funcApi.js": [
+      "temporal-polyfill/chunks/apiHelpers.js",
+      "temporal-polyfill/chunks/internal.js"
+    ],
+    "temporal-polyfill/chunks/internal.js": [
+      "temporal-utils/dist/protected.js",
+      "temporal-utils/dist/protected.js",
+      "temporal-utils/dist/protected-error-messages.js"
+    ],
+    "temporal-polyfill/chunks/root.js": [],
+    "temporal-polyfill/fns/Instant.js": [
+      "temporal-polyfill/chunks/root.js",
+      "temporal-polyfill/chunks/funcApi-native.js",
+      "temporal-polyfill/chunks/funcApi-shim.js",
+      "temporal-polyfill/chunks/funcApi.js"
+    ],
+    "temporal-polyfill/fns/PlainDateTime.js": [
+      "temporal-polyfill/chunks/root.js",
+      "temporal-polyfill/chunks/funcApi-native.js",
+      "temporal-polyfill/chunks/funcApi-shim.js",
+      "temporal-polyfill/chunks/funcApi.js"
+    ],
+    "temporal-polyfill/fns/ZonedDateTime.js": [
+      "temporal-polyfill/chunks/root.js",
+      "temporal-polyfill/chunks/funcApi-native.js",
+      "temporal-polyfill/chunks/funcApi-shim.js",
+      "temporal-polyfill/chunks/funcApi.js"
+    ],
+    "temporal-utils/dist/diff.js": [],
+    "temporal-utils/dist/endOf.js": [
+      "temporal-utils/dist/startOf.js",
+      "temporal-utils/dist/utils.js"
+    ],
+    "temporal-utils/dist/errorMessages.js": [],
+    "temporal-utils/dist/index.js": [
+      "temporal-utils/dist/with.js",
+      "temporal-utils/dist/round.js",
+      "temporal-utils/dist/startOf.js",
+      "temporal-utils/dist/endOf.js",
+      "temporal-utils/dist/diff.js"
+    ],
+    "temporal-utils/dist/protected-error-messages.js": [
+      "temporal-utils/dist/errorMessages.js"
+    ],
+    "temporal-utils/dist/protected.js": [
+      "temporal-utils/dist/utils.js"
+    ],
+    "temporal-utils/dist/round.js": [
+      "temporal-utils/dist/errorMessages.js",
+      "temporal-utils/dist/startOf.js",
+      "temporal-utils/dist/utils.js"
+    ],
+    "temporal-utils/dist/startOf.js": [
+      "temporal-utils/dist/with.js"
+    ],
+    "temporal-utils/dist/utils.js": [
+      "temporal-utils/dist/errorMessages.js"
+    ],
+    "temporal-utils/dist/with.js": [
+      "temporal-utils/dist/errorMessages.js",
+      "temporal-utils/dist/utils.js"
+    ]
+  },
+  "excluded_extended_calendar_markers_in_all_vendor_js": {
+    "createCopticFamilyCalendar": 0,
+    "hebrewDelay1": 0,
+    "hebrewStartOfYear": 0,
+    "persianMonthStarts": 0,
+    "islamicToJulianDay": 0,
+    "1824665": 0,
+    "1723856": 0,
+    "1948440": 0,
+    "internationalized/date": 0,
+    "Adobe": 0,
+    "Apache License": 0
+  },
+  "runtime_positive_markers": [
+    "function toFiniteNumber(arg, entityName",
+    "function toIntegerWithTrunc(arg, entityName",
+    "const NativeTemporal = globalThis.Temporal",
+    "PlainDateTimeRecord",
+    "Non-positive ${entityName}"
+  ],
+  "temporal_spec_js_bytes": {
+    "index.js": 0,
+    "global.js": 0
+  },
+  "plugin_contains_d_ts": false
+}

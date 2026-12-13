@@ -1,0 +1,1100 @@
+# Translations template for The Gathering Bell.
+# Copyright (C) 2026 Miguel Braga
+# This file is distributed under the same license as the The Gathering Bell project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: The Gathering Bell 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: includes/class-display.php:106 includes/class-rest-api.php:61 the-gathering-bell.php:454
+msgid " to "
+msgstr ""
+
+#: includes/class-display.php:106 includes/class-rest-api.php:61 the-gathering-bell.php:454
+msgid " · All day"
+msgstr ""
+
+#: includes/class-display.php:161
+msgid " · One calendar for publication"
+msgstr ""
+
+#: the-gathering-bell.php:535
+msgid " · One calendar for publication · Never connect the private pastoral calendar."
+msgstr ""
+
+#: assets/js/calendar.js:41
+msgid " · Upcoming events"
+msgstr ""
+
+#: includes/class-display.php:153
+msgid " · Upcoming events through "
+msgstr ""
+
+#. 1: Localized date, 2: Localized time.
+#: includes/class-freshness.php:42
+msgid "%1$s at %2$s"
+msgstr ""
+
+#. 1: API stage, 2: HTTP status code, 3: Diagnostic explanation.
+#: the-gathering-bell.php:140
+msgid "%1$s: HTTP %2$s. %3$s"
+msgstr ""
+
+#. %d: Number of minutes elapsed.
+#: assets/js/freshness.js:14 includes/class-freshness.php:52
+#, python-format
+msgid "%d minute ago"
+msgid_plural "%d minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-display.php:176
+msgid ""
+". The time zone and horizon are configured in Settings. In server mode, exclude pages from full-"
+"page caching. In dynamic mode, exclude endpoints and clear page caches after appearance changes."
+msgstr ""
+
+#: the-gathering-bell.php:574
+msgid "1 minute"
+msgstr ""
+
+#: the-gathering-bell.php:576
+msgid "1 month"
+msgstr ""
+
+#: the-gathering-bell.php:574
+msgid "10 minutes"
+msgstr ""
+
+#: the-gathering-bell.php:576
+msgid "12 months"
+msgstr ""
+
+#: the-gathering-bell.php:574 the-gathering-bell.php:575
+msgid "15 minutes"
+msgstr ""
+
+#: the-gathering-bell.php:576
+msgid "3 months"
+msgstr ""
+
+#: the-gathering-bell.php:574 the-gathering-bell.php:575
+msgid "30 minutes"
+msgstr ""
+
+#: the-gathering-bell.php:574 the-gathering-bell.php:575
+msgid "5 minutes"
+msgstr ""
+
+#: the-gathering-bell.php:576
+msgid "6 months"
+msgstr ""
+
+#: the-gathering-bell.php:575
+msgid "60 minutes"
+msgstr ""
+
+#: the-gathering-bell.php:123
+msgid ": HTTPS connection failed."
+msgstr ""
+
+#: the-gathering-bell.php:130
+msgid ": Invalid JSON response."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Actual scheduled interval"
+msgstr ""
+
+#: includes/class-freshness.php:22
+msgid "Alignment"
+msgstr ""
+
+#: assets/js/calendar.js:74
+msgid "All day"
+msgstr ""
+
+#: includes/class-integration.php:118
+msgid "Allowed external JavaScript origins"
+msgstr ""
+
+#: includes/class-display.php:23
+msgid "Appearance"
+msgstr ""
+
+#: includes/class-display.php:166
+msgid "Appearance preferences"
+msgstr ""
+
+#: the-gathering-bell.php:582
+msgid "Applies to [gathering_bell_upcoming] without a limit parameter."
+msgstr ""
+
+#: the-gathering-bell.php:575
+msgid ""
+"At least as long as the interval. A longer lifetime may extend publication of changed or "
+"withdrawn events."
+msgstr ""
+
+#: the-gathering-bell.php:125
+msgid "Authentication denied."
+msgstr ""
+
+#: includes/class-display.php:156
+msgid "Automatic"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Automatic WP-Cron"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Available"
+msgstr ""
+
+#: assets/js/freshness.js:68 includes/class-freshness.php:72
+msgid "Awaiting calendar update."
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Awaiting update"
+msgstr ""
+
+#: includes/class-integration.php:97
+msgid "Back to website"
+msgstr ""
+
+#: includes/class-display.php:58
+msgid "Breezy — Amber"
+msgstr ""
+
+#: includes/class-display.php:58
+msgid "Breezy — Emerald"
+msgstr ""
+
+#: includes/class-display.php:58
+msgid "Breezy — Indigo"
+msgstr ""
+
+#: includes/class-display.php:58
+msgid "Breezy — Rose"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Cache age"
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Cache and diagnostics cleared. The next synchronization may refill the cache."
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Cache status"
+msgstr ""
+
+#: the-gathering-bell.php:554 the-gathering-bell.php:598
+msgid "Cached events"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Cached token"
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Calendar configured"
+msgstr ""
+
+#: the-gathering-bell.php:554 the-gathering-bell.php:569
+msgid "Calendar name"
+msgstr ""
+
+#: assets/js/calendar.js:123
+msgid "Calendar settings changed. Refresh the page."
+msgstr ""
+
+#: includes/class-display.php:132 includes/class-integration.php:92 includes/class-rest-api.php:38
+#: the-gathering-bell.php:438
+msgid "Calendar temporarily unavailable."
+msgstr ""
+
+#: assets/js/freshness.js:37 assets/js/frontend.js:23
+msgid "Calendar temporarily unavailable. Try again."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Calendar view"
+msgstr ""
+
+#: includes/class-freshness.php:22
+msgid "Center"
+msgstr ""
+
+#: the-gathering-bell.php:126
+msgid "Check the API, permissions and quotas."
+msgstr ""
+
+#: the-gathering-bell.php:127
+msgid "Check the calendar ID and sharing settings."
+msgstr ""
+
+#: includes/class-display.php:57
+msgid "Classic — original"
+msgstr ""
+
+#: the-gathering-bell.php:599
+msgid "Clear cache and diagnostics"
+msgstr ""
+
+#: the-gathering-bell.php:600
+msgid ""
+"Clearing the cache does not remove the calendar or credentials. WP-Cron or an on-demand request "
+"may refill it."
+msgstr ""
+
+#: assets/js/calendar.js:74 includes/class-display.php:153
+msgid "Close"
+msgstr ""
+
+#: admin-shortcodes.js:52
+msgid "Code selected. Copy with Ctrl+C or Cmd+C."
+msgstr ""
+
+#: the-gathering-bell.php:556
+msgid "Configure calendar"
+msgstr ""
+
+#: admin-shortcodes.js:49
+msgid "Copied."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Copy shortcode"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Copy the generated code into a Divi text module or Shortcode block."
+msgstr ""
+
+#: includes/class-display.php:173
+msgid "Corner radius (px)"
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Could not confirm that settings were saved."
+msgstr ""
+
+#: the-gathering-bell.php:89
+msgid "Could not initialize the calendar schedule. Check the configuration and try again."
+msgstr ""
+
+#: includes/class-display.php:162 includes/class-integration.php:114
+msgid "Could not save settings."
+msgstr ""
+
+#: the-gathering-bell.php:131
+msgid "Could not sign the authentication request."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Credentials configured"
+msgstr ""
+
+#: the-gathering-bell.php:583
+msgid "Credentials:"
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Daily"
+msgstr ""
+
+#: includes/class-freshness.php:21
+msgid "Date and time"
+msgstr ""
+
+#: includes/class-freshness.php:21
+msgid "Date, time and elapsed time"
+msgstr ""
+
+#: assets/js/calendar.js:72
+msgid "Day"
+msgstr ""
+
+#: the-gathering-bell.php:87
+msgid "Deactivate Agenda Paroquial before activating The Gathering Bell."
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-freshness.php:94 the-gathering-bell.php:590
+msgid "Default"
+msgstr ""
+
+#: the-gathering-bell.php:582
+msgid "Default upcoming events limit"
+msgstr ""
+
+#: the-gathering-bell.php:471 the-gathering-bell.php:556 the-gathering-bell.php:594
+msgid "Diagnostics"
+msgstr ""
+
+#: includes/class-integration.php:117 the-gathering-bell.php:554 the-gathering-bell.php:598
+msgid "Disabled"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Disabled in global configuration"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Display type"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Dynamic"
+msgstr ""
+
+#: includes/class-integration.php:116
+msgid "Dynamic (REST API)"
+msgstr ""
+
+#: includes/class-integration.php:65
+msgid "Dynamic loading requires JavaScript."
+msgstr ""
+
+#: includes/class-freshness.php:21
+msgid "Elapsed time"
+msgstr ""
+
+#: includes/class-display.php:174 the-gathering-bell.php:554 the-gathering-bell.php:598
+msgid "Enabled"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Enabled (request-dependent)"
+msgstr ""
+
+#: admin-shortcodes.js:21
+msgid "Enter a whole-number height between 300 and 1200 px."
+msgstr ""
+
+#: admin-shortcodes.js:28
+msgid "Enter a whole-number limit between 1 and 500."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Entire configured horizon"
+msgstr ""
+
+#: includes/class-display.php:153 includes/class-display.php:156
+msgid "Event details"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Event limit (optional)"
+msgstr ""
+
+#: includes/class-integration.php:121
+msgid ""
+"Exclude these endpoints and admin-post.php from caches and CDNs; check Cache-Control: no-store. "
+"Clear page caches after plugin updates and appearance or integration changes. WP-Cron changes are"
+" not needed."
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Expired"
+msgstr ""
+
+#: assets/js/frontend.js:7
+msgid "External endpoint"
+msgstr ""
+
+#: includes/class-display.php:166
+msgid "Files missing — reinstall the ZIP"
+msgstr ""
+
+#: includes/class-display.php:166
+msgid "Files present"
+msgstr ""
+
+#: includes/class-display.php:59
+msgid "Forma — Blue"
+msgstr ""
+
+#: includes/class-display.php:59
+msgid "Forma — Green"
+msgstr ""
+
+#: includes/class-display.php:59
+msgid "Forma — Purple"
+msgstr ""
+
+#: includes/class-display.php:59
+msgid "Forma — Red"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Free"
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Fresh"
+msgstr ""
+
+#: the-gathering-bell.php:556
+msgid "Generate shortcodes"
+msgstr ""
+
+#: assets/js/calendar.js:73
+msgid "Go to today"
+msgstr ""
+
+#: the-gathering-bell.php:569
+msgid "Google Calendar ID"
+msgstr ""
+
+#: includes/class-display.php:156
+msgid "Height (px, optional)"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "ID configured"
+msgstr ""
+
+#: the-gathering-bell.php:600
+msgid ""
+"In dynamic mode, exclude REST endpoints and the fallback list from caches and CDNs. In server "
+"mode, exclude pages containing shortcodes. External cron is not required."
+msgstr ""
+
+#: includes/class-integration.php:116
+msgid "In server mode, exclude pages from full-page caching."
+msgstr ""
+
+#: assets/js/freshness.js:49 assets/js/freshness.js:68
+msgid "Information has expired. Refresh the page."
+msgstr ""
+
+#: assets/js/freshness.js:68 includes/class-freshness.php:72
+msgid "Information up to date."
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Initial view"
+msgstr ""
+
+#: includes/class-integration.php:99
+msgid "Integration"
+msgstr ""
+
+#: includes/class-rest-api.php:38
+msgid "Invalid parameters."
+msgstr ""
+
+#: includes/class-integration.php:81
+msgid "Invalid request."
+msgstr ""
+
+#: the-gathering-bell.php:124
+msgid "Invalid request; check credentials and the server clock."
+msgstr ""
+
+#: assets/js/frontend.js:39
+msgid "Invalid response"
+msgstr ""
+
+#: includes/class-display.php:162
+msgid "Invalid settings."
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid ""
+"Invalid settings. Check the ID, limits and maximum cache age (at least the synchronization "
+"interval)."
+msgstr ""
+
+#: includes/class-integration.php:114
+msgid "Invalid settings. Check the origin addresses."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Last attempt"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Last attempt duration"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Last attempt source"
+msgstr ""
+
+#: the-gathering-bell.php:554
+msgid "Last result"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Last successful synchronization"
+msgstr ""
+
+#: assets/js/freshness.js:62 includes/class-freshness.php:74
+msgid "Last synchronization date unavailable."
+msgstr ""
+
+#. %s: Localized date and time of the last successful synchronization.
+#: assets/js/freshness.js:65 includes/class-freshness.php:68
+#, python-format
+msgid "Last synchronization: %s"
+msgstr ""
+
+#: includes/class-freshness.php:22
+msgid "Left"
+msgstr ""
+
+#: assets/js/calendar.js:72 includes/class-display.php:156 includes/class-display.php:168
+msgid "List"
+msgstr ""
+
+#: assets/js/frontend.js:23 includes/class-integration.php:68
+msgid "Loading calendar…"
+msgstr ""
+
+#: includes/class-integration.php:116 the-gathering-bell.php:590
+msgid "Loading method"
+msgstr ""
+
+#: includes/class-display.php:166
+msgid "Local libraries"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Lock"
+msgstr ""
+
+#: includes/class-display.php:172
+msgid "Main color"
+msgstr ""
+
+#: the-gathering-bell.php:597
+msgid "Manual"
+msgstr ""
+
+#: the-gathering-bell.php:575
+msgid "Maximum cache age"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Missing or expired"
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Mobile view"
+msgstr ""
+
+#: includes/class-display.php:60
+msgid "Monarch — Blue"
+msgstr ""
+
+#: includes/class-display.php:60
+msgid "Monarch — Green"
+msgstr ""
+
+#: includes/class-display.php:60
+msgid "Monarch — Purple"
+msgstr ""
+
+#: includes/class-display.php:60
+msgid "Monarch — Red"
+msgstr ""
+
+#: includes/class-display.php:60
+msgid "Monarch — Yellow"
+msgstr ""
+
+#: assets/js/calendar.js:72
+msgid "Month"
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Monthly"
+msgstr ""
+
+#: includes/class-display.php:156
+msgid "Navigation"
+msgstr ""
+
+#: the-gathering-bell.php:86
+msgid "Network activation is not supported. Activate separately on each site."
+msgstr ""
+
+#: assets/js/calendar.js:73
+msgid "Next"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Next WP-Cron task"
+msgstr ""
+
+#: includes/class-freshness.php:19 includes/class-freshness.php:20 the-gathering-bell.php:554
+#: the-gathering-bell.php:598
+msgid "No"
+msgstr ""
+
+#: the-gathering-bell.php:554 the-gathering-bell.php:598
+msgid "No data"
+msgstr ""
+
+#: assets/js/calendar.js:74 assets/js/frontend.js:23
+msgid "No events in this period."
+msgstr ""
+
+#: includes/class-display.php:166
+msgid ""
+"No library downloads are required. If files are missing, an HTML list is shown. The custom event "
+"color overrides the palette event color."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "No task"
+msgstr ""
+
+#: includes/class-display.php:135 includes/class-integration.php:93 the-gathering-bell.php:446
+msgid "No upcoming events."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Not attempted yet"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Not scheduled"
+msgstr ""
+
+#: the-gathering-bell.php:132
+msgid "OAuth: missing token."
+msgstr ""
+
+#: the-gathering-bell.php:597
+msgid "On demand"
+msgstr ""
+
+#: the-gathering-bell.php:554 the-gathering-bell.php:581 the-gathering-bell.php:598
+msgid "On-demand updates"
+msgstr ""
+
+#: includes/class-integration.php:119
+msgid ""
+"Open the addresses below to test real responses. The info endpoint shows the last valid cache "
+"without starting a synchronization."
+msgstr ""
+
+#: includes/class-integration.php:118
+msgid ""
+"Optional, one origin per line (e.g. https://example.org). No paths, credentials or trailing "
+"slashes. Does not restrict server-to-server requests to the public API. The website itself is "
+"allowed."
+msgstr ""
+
+#: the-gathering-bell.php:466 the-gathering-bell.php:552
+msgid "Overview"
+msgstr ""
+
+#: the-gathering-bell.php:120
+msgid "PHP cannot access the credentials file."
+msgstr ""
+
+#: the-gathering-bell.php:133
+msgid "Page limit reached; no partial event list was published."
+msgstr ""
+
+#: includes/class-integration.php:73 includes/class-integration.php:89 the-gathering-bell.php:590
+msgid "Pastoral agenda"
+msgstr ""
+
+#: includes/class-display.php:153
+msgid "Pastoral calendar"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Period"
+msgstr ""
+
+#: includes/class-display.php:81 includes/class-integration.php:101 the-gathering-bell.php:477
+#: the-gathering-bell.php:514
+msgid "Permission denied."
+msgstr ""
+
+#: the-gathering-bell.php:580
+msgid ""
+"Prefer a geographic time zone (e.g. Europe/Lisbon) to account for daylight saving time. Use the "
+"calendar time zone for all-day events."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Present (time validity)"
+msgstr ""
+
+#: assets/js/calendar.js:73
+msgid "Previous"
+msgstr ""
+
+#: includes/class-integration.php:119
+msgid "Public endpoints"
+msgstr ""
+
+#: includes/class-integration.php:113
+msgid "Public read-only REST API. Never connect the private pastoral calendar."
+msgstr ""
+
+#: the-gathering-bell.php:4
+msgid "Publish Catholic pastoral calendars and community events from a privately shared Google Calendar."
+msgstr ""
+
+#: includes/class-display.php:61
+msgid "Pulse — Blue"
+msgstr ""
+
+#: includes/class-display.php:61
+msgid "Pulse — Green"
+msgstr ""
+
+#: includes/class-display.php:61
+msgid "Pulse — Purple"
+msgstr ""
+
+#: includes/class-display.php:61
+msgid "Pulse — Red"
+msgstr ""
+
+#: includes/class-integration.php:116
+msgid "Refresh open page"
+msgstr ""
+
+#: the-gathering-bell.php:581
+msgid "Refresh when the cache expires and a calendar is requested"
+msgstr ""
+
+#: the-gathering-bell.php:128
+msgid "Request limit reached."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Result"
+msgstr ""
+
+#: includes/class-freshness.php:22
+msgid "Right"
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Running"
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Same as desktop"
+msgstr ""
+
+#: includes/class-display.php:176
+msgid "Save appearance"
+msgstr ""
+
+#: includes/class-integration.php:119
+msgid "Save integration"
+msgstr ""
+
+#: the-gathering-bell.php:584
+msgid "Save settings"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Server"
+msgstr ""
+
+#: includes/class-integration.php:116
+msgid "Server (PHP)"
+msgstr ""
+
+#: the-gathering-bell.php:467 the-gathering-bell.php:565
+msgid "Settings"
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Settings saved, but scheduling could not be confirmed. See Diagnostics."
+msgstr ""
+
+#: includes/class-display.php:162 includes/class-integration.php:114
+msgid "Settings saved. Clear the page cache to apply changes."
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Settings saved. If the source, horizon or time zone changed, synchronize again."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Shortcode"
+msgstr ""
+
+#: includes/class-display.php:176
+msgid "Shortcode:"
+msgstr ""
+
+#: the-gathering-bell.php:468 the-gathering-bell.php:588
+msgid "Shortcodes"
+msgstr ""
+
+#: includes/class-freshness.php:20
+msgid "Show information status"
+msgstr ""
+
+#: includes/class-freshness.php:19
+msgid "Show last synchronization"
+msgstr ""
+
+#: includes/class-display.php:174
+msgid "Show location in list view"
+msgstr ""
+
+#: includes/class-display.php:174
+msgid "Show times on calendar events"
+msgstr ""
+
+#: includes/class-display.php:136
+msgid "Showing the first 500 events."
+msgstr ""
+
+#: the-gathering-bell.php:134
+msgid "Synchronization completed."
+msgstr ""
+
+#: the-gathering-bell.php:554 the-gathering-bell.php:574
+msgid "Synchronization interval"
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Synchronization is in progress. Try again when it finishes."
+msgstr ""
+
+#: the-gathering-bell.php:538
+msgid "Synchronization requested. See the result below; an active lock may prevent the attempt."
+msgstr ""
+
+#: the-gathering-bell.php:122
+msgid "Synchronization time limit reached."
+msgstr ""
+
+#: the-gathering-bell.php:555 the-gathering-bell.php:599
+msgid "Synchronize now"
+msgstr ""
+
+#: includes/class-display.php:173
+msgid "Text size (px)"
+msgstr ""
+
+#: the-gathering-bell.php:3
+msgid "The Gathering Bell"
+msgstr ""
+
+#: the-gathering-bell.php:82
+msgid "The Gathering Bell is disabled while Agenda Paroquial is active. Deactivate the old plugin first."
+msgstr ""
+
+#: includes/class-display.php:161
+msgid "The Gathering Bell — Appearance"
+msgstr ""
+
+#: includes/class-integration.php:113
+msgid "The Gathering Bell — Integration"
+msgstr ""
+
+#: the-gathering-bell.php:193
+msgid "The Gathering Bell: "
+msgstr ""
+
+#: the-gathering-bell.php:192
+msgid "The Gathering Bell: 5 minutes (legacy)"
+msgstr ""
+
+#: the-gathering-bell.php:119
+msgid "The PHP OpenSSL extension is unavailable."
+msgstr ""
+
+#: the-gathering-bell.php:121
+msgid "The credentials file must be outside the public web root and WordPress installation."
+msgstr ""
+
+#: the-gathering-bell.php:566
+msgid ""
+"The legacy credentials constant is still accepted on this migrated site. Use "
+"GATHERING_BELL_GOOGLE_CREDENTIALS when ready."
+msgstr ""
+
+#: includes/class-display.php:171
+msgid "The palette defines calendar elements; the main color below customizes events."
+msgstr ""
+
+#: includes/class-display.php:169
+msgid "Theme and palette"
+msgstr ""
+
+#: the-gathering-bell.php:574
+msgid "This is also the normal cache lifetime. WP-Cron depends on requests to WordPress."
+msgstr ""
+
+#: includes/class-freshness.php:21
+msgid "Time format"
+msgstr ""
+
+#: the-gathering-bell.php:576
+msgid "Time horizon"
+msgstr ""
+
+#: the-gathering-bell.php:580 the-gathering-bell.php:598
+msgid "Time zone"
+msgstr ""
+
+#: assets/js/calendar.js:41 includes/class-display.php:153
+msgid "Time zone: "
+msgstr ""
+
+#: assets/js/calendar.js:72 the-gathering-bell.php:590
+msgid "Today"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Today and the next 29 days"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Today and the next 6 days"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Today and the next 89 days"
+msgstr ""
+
+#: includes/class-integration.php:68
+msgid "Try again"
+msgstr ""
+
+#: the-gathering-bell.php:129
+msgid "Try again later."
+msgstr ""
+
+#: the-gathering-bell.php:598
+msgid "Unavailable"
+msgstr ""
+
+#: the-gathering-bell.php:135
+msgid "Unexpected synchronization error."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "Upcoming events"
+msgstr ""
+
+#: includes/class-display.php:175 includes/class-freshness.php:92
+msgid "Update information"
+msgstr ""
+
+#: assets/js/freshness.js:68 includes/class-freshness.php:75
+msgid "Update status unavailable."
+msgstr ""
+
+#. %s: Localized elapsed time, for example 5 minutes ago.
+#: assets/js/freshness.js:65 includes/class-freshness.php:64
+#, python-format
+msgid "Updated %s"
+msgstr ""
+
+#: the-gathering-bell.php:571
+msgid ""
+"Use only a calendar intended for publication, shared with the service account as a reader. Leave "
+"empty to disable publication. The saved ID takes precedence over the legacy constant."
+msgstr ""
+
+#: includes/class-display.php:161 the-gathering-bell.php:535
+msgid "Version"
+msgstr ""
+
+#: includes/class-display.php:156
+msgid "View selector"
+msgstr ""
+
+#: includes/class-integration.php:65
+msgid "View the calendar as a list"
+msgstr ""
+
+#: assets/js/calendar.js:72
+msgid "Week"
+msgstr ""
+
+#: includes/class-display.php:156 includes/class-display.php:168
+msgid "Weekly"
+msgstr ""
+
+#: assets/js/calendar.js:72
+msgid "Wk"
+msgstr ""
+
+#: the-gathering-bell.php:577
+msgid "WordPress time zone ("
+msgstr ""
+
+#: includes/class-freshness.php:19 includes/class-freshness.php:20 the-gathering-bell.php:554
+#: the-gathering-bell.php:598
+msgid "Yes"
+msgstr ""
+
+#: the-gathering-bell.php:583
+msgid "in wp-config.php. Keep the JSON file outside the public web root."
+msgstr ""
+
+#: includes/class-display.php:166
+msgid "included in the ZIP with five themes, palettes and translations. Status:"
+msgstr ""
+
+#: assets/js/freshness.js:14 includes/class-freshness.php:49
+msgid "less than 1 minute ago"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "shows up to 20 ongoing or future events, from today through the next six days."
+msgstr ""
+
+#: the-gathering-bell.php:583
+msgid "the path remains defined by the constant"
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid "uses the Appearance settings."
+msgstr ""
+
+#: the-gathering-bell.php:590
+msgid ""
+"uses the configured limit. Without days, it uses the synchronized horizon. The limit is applied "
+"after the date filter. The shortcode"
+msgstr ""
+
+#: the-gathering-bell.php:115
+msgid "Configure the calendar ID in the plugin settings and the credentials path in wp-config.php."
+msgstr ""
+
+#: the-gathering-bell.php:116
+msgid "Invalid service account JSON file."
+msgstr ""
+
+#: the-gathering-bell.php:117
+msgid "Calendar API: invalid event list."
+msgstr ""
+
+#: the-gathering-bell.php:118
+msgid "Calendar API: the reader role is required exactly."
+msgstr ""
+

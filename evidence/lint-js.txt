@@ -1,0 +1,4 @@
+PASS the-gathering-bell/admin-shortcodes.js
+PASS the-gathering-bell/assets/js/calendar.js
+PASS the-gathering-bell/assets/js/freshness.js
+PASS the-gathering-bell/assets/js/frontend.js
