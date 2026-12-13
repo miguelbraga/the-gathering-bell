@@ -1,6 +1,6 @@
 === The Gathering Bell ===
 Contributors: miguelbraga
-Tags: calendar, catholic, parish, google calendar, events
+Tags: calendar, catholic, church, google calendar, events
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
