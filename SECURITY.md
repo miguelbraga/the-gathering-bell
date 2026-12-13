@@ -1,5 +1,15 @@
-# Security policy — draft, pending activation
+# Security policy
 
-Before submitting the plugin, the maintainer must enable GitHub private vulnerability reporting for `miguelbraga/the-gathering-bell` and verify the private reporting form. Once enabled, use Security → Report a vulnerability instead of public issues. Supply version, environment, minimal fictitious reproduction and impact. Never attach credentials, private events or tokens. Revoke exposed Google service account keys and rotate them separately. No response-time commitment is implied. This draft does not claim an active contact channel.
+## Reporting a vulnerability
 
-Only share a separate publication calendar with a dedicated reader service account. Store its JSON key outside every public root, restrict permissions and protect backups. Public REST is read-only and intentionally unauthenticated; CORS is not authentication. Exclude REST and the fallback from caches, and exclude server-rendered agenda pages. Apply appropriate server/WAF rate limits after testing normal polling. Data already received cannot be recalled. Plugin Check and simulated tests do not certify security.
+Please report suspected security vulnerabilities privately through [GitHub private vulnerability reporting](https://github.com/miguelbraga/the-gathering-bell/security/advisories/new). In the repository's Security and quality section, open Advisories and select Report a vulnerability. Do not disclose security-sensitive details in public issues or pull requests.
+
+Include the plugin version, WordPress and PHP versions, a description of the impact and minimal steps to reproduce the issue using fictitious data. Never include Google service account keys, access tokens, private calendar events or other confidential data.
+
+The maintainer will review reports and coordinate remediation and disclosure as appropriate. No fixed response or remediation timeframe is promised. If a Google service account key has been exposed, revoke it and rotate the credentials separately.
+
+## Secure deployment
+
+Only share a separate publication calendar with a dedicated reader service account. Store its JSON key outside every public root, restrict permissions and protect backups. Public REST is read-only and intentionally unauthenticated; CORS is not authentication. Exclude REST and the fallback from caches, and exclude server-rendered agenda pages. Apply appropriate server/WAF rate limits after testing normal polling. Data already received cannot be recalled.
+
+Use maintained, security-supported WordPress and PHP versions. Plugin Check and simulated tests do not certify security.
