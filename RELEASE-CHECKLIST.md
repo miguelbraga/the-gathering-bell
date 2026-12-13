@@ -14,10 +14,10 @@ Status 2026-12-13. Technically accepted by the maintainer; not a public release.
 | Accessibility | User acceptance passed keyboard/zoom/screen reader cases; broader WCAG 2.2 AA audit incomplete. |
 | Vendor provenance | Author reports official download; 32 distributed files match supplied archive; four npm archives match source lockfile hashes; original identified runtime notices integrated. No independent reproduction of compiled bundle. See dependency-audit/. SBOM not fully schema-validated. |
 | Documentation | Bilingual guide, reference, FAQ and release notes updated to clarify uninstall and legacy reimport. Review exact Google Cloud screens and support policy. |
-| Identity | Maintainer confirms vectorization completed; vector files not supplied in this session. Export licensed directory assets and capture real fictional-event screenshots. |
+| Identity | Revised vector identity supplied and uniform palette validated; directory icons and banners prepared. Maintainer confirmed rights and GPL-2.0-or-later distribution of official icons, banners and screenshots on 2026-12-13; see ARTWORK-LICENSE.md. Final screenshot files and source artwork distribution still to be verified. |
 | Public repository | Public source pushed and initial commit 4dfe136abcc91daae883ee7a6f7aa951be4b405f verified with 111 files on 2026-12-13. Maintainer screenshot confirms private vulnerability reporting enabled; SECURITY.md finalized. Reporter-side form not independently tested. |
 | WordPress.org account | Confirmed miguelbraga; Contributors header added. |
 | Domains/brand | Maintainer elected to defer both domain registrations. Slug not reserved. |
-| Submission | After the remaining gates, submit final ZIP at https://wordpress.org/plugins/developers/add/; respond to review; use assigned slug. |
+| Submission | Maintainer reported submission of the 1.0.0-submission-church ZIP to WordPress.org on 2026-12-13 after a successful readme validation and Plugin Check. Official review pending; respond to review and confirm assigned slug. |
 
 References: https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/ and https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/ . Artwork stays outside the installable distribution. Passing Plugin Check does not grant approval.
