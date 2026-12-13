@@ -15,7 +15,7 @@ Status 2026-12-13. Technically accepted by the maintainer; not a public release.
 | Vendor provenance | Author reports official download; 32 distributed files match supplied archive; four npm archives match source lockfile hashes; original identified runtime notices integrated. No independent reproduction of compiled bundle. See dependency-audit/. SBOM not fully schema-validated. |
 | Documentation | Bilingual guide, reference, FAQ and release notes updated to clarify uninstall and legacy reimport. Review exact Google Cloud screens and support policy. |
 | Identity | Maintainer confirms vectorization completed; vector files not supplied in this session. Export licensed directory assets and capture real fictional-event screenshots. |
-| Public repository | Public repository miguelbraga/the-gathering-bell verified accessible with write permission on 2026-12-13; source prepared for initial push. Verify the pushed files and public URLs; enable private security reporting. |
+| Public repository | Public source pushed and initial commit 4dfe136abcc91daae883ee7a6f7aa951be4b405f verified with 111 files on 2026-12-13. Maintainer screenshot confirms private vulnerability reporting enabled; SECURITY.md finalized. Reporter-side form not independently tested. |
 | WordPress.org account | Confirmed miguelbraga; Contributors header added. |
 | Domains/brand | Maintainer elected to defer both domain registrations. Slug not reserved. |
 | Submission | After the remaining gates, submit final ZIP at https://wordpress.org/plugins/developers/add/; respond to review; use assigned slug. |
