@@ -5,7 +5,23 @@ Snapshot 2026-12-15. No future version numbers, deadlines or implementation scop
 ## Current priority: first public release
 Follow PROJECT-STATUS.md and RELEASING.md. Do not implement new functionality while waiting. Review requests or concrete security/compatibility defects take precedence, under maintainer authorization.
 
-## Proposed development infrastructure priorities
+## Development infrastructure after A3
+
+[PR #3](https://github.com/miguelbraga/the-gathering-bell/pull/3) completed the unified runner and established the Windows reference for items 1 and 2 below. Linux and macOS remain intended targets pending full validation. See the [post-merge evidence](evidence/validation.md#post-merge-validation-of-pr-3).
+
+The next development stage is A4, continuous integration with GitHub Actions (item 5). Reassess A35-002 and A35-003 before implementing any workflow. Workflow design and implementation require separate authorization. Automated release publication remains excluded.
+
+| A3 review item | Status |
+|---|---|
+| A35-001 | Fixed and integrated. The runner verifies assertions in Python product processes. |
+| A35-002 | Before CI, reassess the lack of an outer timeout for the standalone Chromium probe. |
+| A35-003 | Before CI, reassess the Windows process manager's reliance on the private CPython `Popen._handle` attribute. |
+| A35-004 | Fixed and integrated. The runner enforces initial and final Git cleanliness with `--require-clean`. |
+| A35-005 | Future hardening of JSON report destinations against concurrent path changes. |
+| A35-006 | Improve consistency checks across recorded tool and browser versions. |
+| A3-D12 | Additional offline controls remain conditional on demonstrating equivalent test scenarios and preserving security protections. |
+
+## Original development infrastructure proposals
 
 1. Pin development dependencies and record the matching browser revision across supported test platforms.
 2. Unify test execution, environment checks, sandbox verification, per-command exit codes and reporting.
