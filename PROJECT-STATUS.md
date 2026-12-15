@@ -5,11 +5,15 @@ Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an indep
 ## Release 1.0.0
 - Runtime revision list2 accepted by the maintainer. On 2026-12-13 the maintainer reported successful real-installation validation, controlled uninstall, clean setup, synchronization, cache expiry/recovery, i18n and responsive checks in WordPress 6.4 / PHP 8.2.29 / Twenty Twenty-Four and WordPress 7.2 / PHP 8.4 / Divi.
 - Final distribution candidate: the-gathering-bell-1.0.0-submission-church.zip. The maintainer reported the official readme validator and Plugin Check passed (no errors or warnings requiring justification), then reported submission on 2026-12-13. The directory review response is not available in this repository. Do not claim approval, assigned slug, publication date or public installability.
-- Main baseline inspected for this handoff: a5c146ed33e79271b5d5357d1aaf77a447e085a7. The published repository includes the corrected church directory tag and the artwork licensing declaration. The submitted artifact itself has not been independently byte-compared against this baseline during this documentation task.
+- Main baseline inspected for this handoff: a5c146ed33e79271b5d5357d1aaf77a447e085a7. The published repository includes the corrected church directory tag and the artwork licensing declaration. The original handoff did not compare the submitted archive. See the later local verification below.
 - Keep the 1.0.0 distribution frozen; no new functionality, design alterations, dependency changes or release metadata updates until expressly authorized. Review requests and security/compatibility defects may be handled in separately approved tasks.
 - Source code is public; SECURITY.md is finalized and the maintainer confirmed private vulnerability reporting enabled. Reporter-side form still not independently tested.
 - Identity is approved: Deep Blue #0B3D6E, Warm Gold #D4A73A, Soft Ivory #F9F5E8, Charcoal #334155 and Stone #D9D6CC. Maintainer confirmed GPL-2.0-or-later distribution of official icons, banners and screenshots. Brand source and final 12-file SVN assets ZIP were prepared outside the repository. Eight screenshots and a separate readme proposal were accepted in the conversation; verify actual files before publishing, do not assume they are already committed.
 - Intended slug the-gathering-bell; both domain registrations deferred. No official v1.0.0 tag should be created before the final reviewed package is identified and the maintainer authorizes release.
+
+## Codex baseline (2026-12-15)
+- On Windows, Codex used Local PHP with process-only OpenSSL, a dedicated Python environment, sandboxed Playwright Chromium and Node.js. The [automated validation](evidence/validation.md) at commit `e9820b3f2f6f9a6fc3a5db2d5b158989846597ae` passed 173/173 checks and 10/10 syntax checks. See [setup and limits](TESTING.md).
+- [Local provenance](evidence/release-provenance.md) confirmed all 61 candidate files against Git and all 32 third-party hashes. WordPress.org receipt of those exact bytes and official approval remain unconfirmed.
 
 ## Remaining publication work
 1. Obtain WordPress.org response and follow reviewer instructions. If approved, verify assigned slug and SVN access.
