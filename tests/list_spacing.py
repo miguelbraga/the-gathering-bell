@@ -1,7 +1,6 @@
 """Verify grouping and spacing of real FullCalendar list DOM in Chromium."""
 from mobile_list import fixture, inspect
-from playwright.sync_api import sync_playwright
-import os
+from browser_support import launch_chromium
 
 geometry = '''() => {
  const r = e => e.getBoundingClientRect();
@@ -29,8 +28,7 @@ geometry = '''() => {
 }'''
 
 if __name__ == '__main__':
- with sync_playwright() as pw:
-    browser = pw.chromium.launch(headless=True, **({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
+ with launch_chromium() as browser:
     page = browser.new_page(viewport={'width':1280,'height':1000})
     errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
     count=0
@@ -50,4 +48,4 @@ if __name__ == '__main__':
         assert all(row['groupBorder']>=1 for row in rows[:-1]),(theme,width,rows)
         count+=1;print('PASS spacing',theme,width,flush=True)
     assert not errors,errors
-    browser.close();print('TOTAL',count)
+ print('TOTAL',count)
