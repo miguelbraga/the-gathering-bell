@@ -21,3 +21,25 @@ Re-ran 66 isolated PHP regression checks, 19 Chromium regression checks, 4 isola
 ## Final maintainer acceptance — 2026-12-13
 
 These results were reported by the maintainer from real installations; they were not independently reproduced in this documentation session. The exact accepted installable ZIP SHA-256 is `0112c7716949905c1d2554ad13788601cc5996bfb216d3b9a7ae80e4646923b3` (1.0.0-responsive-list2). Initial final functional checks: 13/13 on WP 6.4 / PHP 8.2.29; 12/13 on WP 7.2 / PHP 8.4, with cache expiry/recovery subsequently validated. Plugin Check: no errors or unjustified warnings on either. Controlled explicit uninstall verified option and cron removal in both environments. Clean installation: 11/11 controlled checks passed in Local. On the Divi environment, the retained three apgc_* options and migration marker explained reimport after reinstall; after backup and legacy option removal, all four remaining checks passed (no inherited settings, correct defaults, calendar ID entered from scratch, first successful sync). Responsive presentation, both languages, five themes, shortcode and REST checks were reported as passed. Earlier pending statements above are historical, superseded by these reports. WordPress native deletion warning and legacy reimport are clarified in documentation. No runtime files changed in the documentation preparation. Publication and account details remain outstanding.
+
+## Codex on Windows — 2026-12-15
+
+Tested commit `e9820b3f2f6f9a6fc3a5db2d5b158989846597ae`, installable tree `25559f3659714e5fca30084717b311857b01d4e1`. The working tree was clean before and after the run.
+
+Environment: PowerShell 7.7.0, Git 2.56.1.windows.2, Local PHP 8.2.29 x64 with OpenSSL 3.0.15 loaded per invocation, Python 3.12.10 (`-X utf8 -B`, optimization 0), virtual environment pip 25.0.1, Playwright 1.66.0, greenlet 3.5.6, Babel 2.18.0, Chromium Headless Shell 160.0.8195.19 (build 1259) and Node.js 24.24.0.
+
+| Suite | Passed |
+|---|---:|
+| PHP regression | 66/66 |
+| Uninstall (normal, purge, locked, multisite) | 4/4 |
+| Browser regression | 19/19 |
+| Responsive list | 55/55 |
+| List spacing | 25/25 |
+| Translations | 4/4 |
+| Automated subtotal | 173/173 |
+| Syntax (6 PHP, 4 own JS) | 10/10 |
+| Total | 183/183 |
+
+The initial three browser launches exited 1 before functional checks because the diagnostic CDP command required `--enable-automation`. Adding that flag allowed inspection of the actual launch arguments. Each final browser run requested the Chromium sandbox and reported no checked sandbox-disabling flags. All final commands exited 0. No checks were skipped. See the [temporary Windows procedure](../TESTING.md).
+
+PHP used simulated WordPress, database and provider calls. Chromium used bundled FullCalendar and simulated REST/i18n. Coverage included five themes with one palette each. No live WordPress, Google, physical device, other browser engine or independent OS sandbox audit was part of this run. [Archive verification](release-provenance.md) was a separate operation.
