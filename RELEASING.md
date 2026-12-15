@@ -1,0 +1,28 @@
+# Release procedure (human-controlled)
+
+Use PROJECT-STATUS.md for live-as-recorded state, RELEASE-CHECKLIST.md and PUBLICATION-NEXT-STEPS.md for historical evidence and procedures. The current WordPress.org review is pending according to the maintainer; never infer approval from Plugin Check.
+
+## During review
+- Preserve the exact submitted package and its version; do not replace it silently with a newly generated archive. Capture the official review message, identify the requested change, agree scope, and use an isolated branch.
+- If a reviewer requires corrections, update relevant code, docs and tests only, validate affected behavior on staging, confirm readme and Plugin Check, compare distribution to source, and obtain maintainer approval before resubmission.
+- Keep graphic assets separate. The final screenshots captions proposal is not yet part of the submitted readme. Coordinate incorporation with review; validate the updated exact readme and ZIP. Verify the 12 approved assets and corresponding editable source/licensing before publication.
+
+## Preparing an approved candidate
+1. Identify exact commit and authorized version. Review diffs, migration compatibility, security, accessibility, translations, license notices and dependency changes; apply version metadata consistently only when authorized.
+2. Run TESTING.md applicable checks and actual staging acceptance. Record evidence with limitations. Confirm official readme validation and Plugin Check for the actual candidate.
+3. Run python tools/package.py. Verify archive contains only the-gathering-bell/ plugin files, no credentials, private data, tests, CI files or directory artwork. Check filenames, content and checksum; compare with the accepted source commit. Preserve original reviewed ZIP and SHA-256. ZIP integrity alone is not release acceptance; script is not deterministic at byte level yet.
+4. Confirm maintainer approval and WordPress.org response. Intended slug the-gathering-bell is not confirmed until assigned. Do not publish or tag before approval.
+
+## WordPress.org distribution
+Follow official SVN instructions received by the maintainer. Trunk and tags/1.0.0 contain the plugin contents, with the plugin entry file directly inside each; directory artwork belongs in assets/ alongside trunk and tags. Use icon-128x128.png, icon-256x256.png, banner-772x250.png, banner-1544x500.png and the eight consecutively numbered screenshots matching the readme. Keep corresponding artwork source available under ARTWORK-LICENSE.md, subject to verified rights. Do not include production screenshots or sensitive metadata.
+Confirm readme Stable tag, exact approved files, SVN changes and any release confirmation requirements. Only the maintainer or explicitly authorized operator may perform actual submission, SVN commit or release confirmation. Never assume public availability merely from a commit. Verify the listing, download, version, images and installation.
+
+## GitHub and announcement
+After confirming the actual public distribution, tag v1.0.0 at the matching source commit (not an unrelated docs-only commit if runtime differs) and create release notes with verified link, artifact/checksum if approved, and known limitations. No tag or release without explicit authorization. Announce only when the listing is available and installable. Track feedback and private security reports responsibly.
+
+Official references:
+- https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/
+- https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/
+- https://developer.wordpress.org/plugins/wordpress-org/plugin-assets/
+- https://wordpress.org/plugins/developers/readme-validator/
+Verify current instructions and account state at publication time. Do not invent dates, assigned slugs, approval or published artifacts.
