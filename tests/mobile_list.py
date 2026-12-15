@@ -1,10 +1,10 @@
 """Responsive list regression using the shipped FullCalendar and all five themes.
-Run with CHROMIUM_PATH=/path/to/chromium python tests/mobile_list.py.
+Run with managed Chromium: python -X utf8 -B tests/mobile_list.py.
 REST and WordPress integration are covered separately by browser.py/regression.php.
 """
 from pathlib import Path
-from playwright.sync_api import sync_playwright
-import datetime, html, json, os
+from browser_support import launch_chromium
+import datetime, html, json
 
 r=Path(__file__).resolve().parents[1]/'the-gathering-bell'
 assets=r/'assets'
@@ -73,8 +73,7 @@ inspect='''() => {
 }'''
 
 if __name__=='__main__':
- with sync_playwright() as pw:
-    browser=pw.chromium.launch(headless=True,**({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
+ with launch_chromium() as browser:
     page=browser.new_page(viewport={'width':1280,'height':1000});errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
     count=0
     for theme in ['classic','breezy','forma','monarch','pulse']:
@@ -104,4 +103,4 @@ if __name__=='__main__':
      page.get_by_text('Lista',exact=True).first.click();page.locator('.gathering-bell-list-title').first.wait_for();assert not page.evaluate(inspect)['clipping'],(theme,'return to list')
      count+=1;print('PASS',theme,'view switching',flush=True)
     assert not errors,errors
-    browser.close();print('TOTAL',count)
+ print('TOTAL',count)

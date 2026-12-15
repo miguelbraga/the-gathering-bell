@@ -4,20 +4,12 @@ Until 1.0.0, freeze features: fixes, accessibility, security, documentation and 
 
 ## Reference checks
 
-Follow [TESTING.md](TESTING.md) for the Windows commands, temporary sandbox procedure and acceptance gates. The [December validation](evidence/validation.md) used Local PHP 8.2.29 with OpenSSL loaded per process, Node.js 24.24.0 for syntax only (no npm), and a dedicated Python 3.12.10 virtual environment with Playwright 1.66.0, greenlet 3.5.6 and Babel 2.18.0. Babel is required even for read-only translation regression.
+Follow [TESTING.md](TESTING.md) for setup, PowerShell and unvalidated POSIX examples, result contracts and acceptance gates. Use a dedicated Python environment, requirements-dev.txt and the matching managed Chromium. Run Python with `-X utf8 -B` and assertions enabled. Keep the browser sandbox enabled. Obtain permission for any execution outside host isolation.
 
-Use `-X utf8 -B` with assertions enabled. Use the matching Chromium 160.0.8195.19 (build 1259). If Codex redirects the cache on Windows, set the browser path for the process only. Launch outside Codex process isolation only when authorized, keeping Chromium sandboxing enabled and verified. A unified runner is still proposed.
-
-For POSIX shells with PHP CLI and OpenSSL available, run the PHP checks from the repository root:
-
-```sh
-php tests/regression.php || exit 1
-for scenario in normal purge locked multisite; do
-  php tests/uninstall.php "$scenario" || exit 1
-done
-```
-
-Set `CHROMIUM_PATH` to an existing Chromium executable if desired. Linux system libraries may be needed. The PHP harness uses dummy temporary credentials, simulated WordPress/database/HTTP APIs and fictitious events. The browser test uses real FullCalendar, mocked REST and mocked WordPress i18n. Neither is a real WordPress integration test. Lint PHP and own JavaScript before changes; repeat Plugin Check and acceptance checks on staging. Record actual versions, database, theme and cache. Use native WordPress translation functions and preserve translator comments and vendor notices.
+1. Inspect Git status and the frozen plugin tree. Run `tools/verify-environment.py` with the appropriate runtime options. Add `--probe-browser` to verify actual launch arguments.
+2. Run the separate infrastructure unit tests and use `tools/run-checks.py` for focused checks during development. Before approval run all eight suites and review the summary, exit code and integrity. Record the revision, local changes, versions, skipped checks and limitations. A dry run or partial selection cannot establish the full baseline.
+3. For the Windows reference gate, use `--profile reference --require-clean` after an authorized commit. The runner requires a clean index and working tree at both ends and verifies assertions in Python product processes. Resolve optimization errors before retrying. Keep JSON reports outside the repository. Never change expected counts or the frozen tree to bypass failures.
+4. Automated simulations cannot establish WordPress integration. Repeat Plugin Check and staging acceptance as applicable. Record the database, theme and cache. Use native WordPress translation functions and preserve translator comments and vendor notices.
 
 ## Portuguese translation build
 

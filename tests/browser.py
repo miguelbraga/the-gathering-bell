@@ -1,6 +1,6 @@
-from playwright.sync_api import sync_playwright
+from browser_support import launch_chromium
 from pathlib import Path
-import json,html,datetime,time,os
+import json,html,datetime,time
 r=Path(__file__).resolve().parents[1]/'the-gathering-bell'
 def footer(meta=None,show=False):
  opts={'atualizacao':'sim' if show else 'nao','estado':'sim' if show else 'nao','formato_atualizacao':'absoluto','alinhamento_atualizacao':'direita'}
@@ -28,8 +28,7 @@ def check(v,desc):
  global count
  assert v,desc
  count+=1;print('PASS',desc,flush=True)
-with sync_playwright() as pw:
- browser=pw.chromium.launch(headless=True, **({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
+with launch_chromium() as browser:
  context=browser.new_context(viewport={'width':1000,'height':900}); page=context.new_page(); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
  response={'meta':meta(),'data':[event],'code':200}
  def load(body,calendar=False):
@@ -61,5 +60,4 @@ with sync_playwright() as pw:
  load(cal_html(False,meta(valid=3)),True);wait_title();check(page.locator('.gathering-bell-calendar-mount').is_visible(),'server calendar renders');page.wait_for_function("document.querySelector('.gathering-bell-calendar-mount').hidden && !document.querySelector('.gathering-bell-calendar-data')",timeout=6500);check(page.get_by_text('Information has expired. Refresh the page.',exact=True).first.is_visible(),'server calendar and embedded data removed on expiry')
  load(cal_html(False,meta(age=10,valid=3)),True);page.wait_for_function("!document.querySelector('.gathering-bell-calendar-data')",timeout=3000);check(page.locator('.gathering-bell-calendar-mount').is_hidden(),'expired server snapshot blocked before calendar initialization')
  check(not errors,'no uncaught browser errors: '+str(errors))
- browser.close()
 print('TOTAL',count)
