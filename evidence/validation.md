@@ -43,3 +43,23 @@ Environment: PowerShell 7.7.0, Git 2.56.1.windows.2, Local PHP 8.2.29 x64 with O
 The initial three browser launches exited 1 before functional checks because the diagnostic CDP command required `--enable-automation`. Adding that flag allowed inspection of the actual launch arguments. Each final browser run requested the Chromium sandbox and reported no checked sandbox-disabling flags. All final commands exited 0. No checks were skipped. See the [temporary Windows procedure](../TESTING.md).
 
 PHP used simulated WordPress, database and provider calls. Chromium used bundled FullCalendar and simulated REST/i18n. Coverage included five themes with one palette each. No live WordPress, Google, physical device, other browser engine or independent OS sandbox audit was part of this run. [Archive verification](release-provenance.md) was a separate operation.
+
+## Post-merge validation of PR 3
+
+This entry records the Windows run on 2026-12-15 after [PR #3](https://github.com/miguelbraga/the-gathering-bell/pull/3) merged into `main` at `b5eb18dd1b47d7cdefd2b525f832dc35a9fefee5`. A3.7 documented these results without rerunning the suites. The shared launcher replaced the temporary adapter described in the earlier Windows entry. See [current instructions](../TESTING.md).
+
+The Windows environment used Git 2.56.1.windows.2, CPython 3.12.10 in a virtual environment with `-X utf8 -B` and assertions enabled, Babel 2.18.0, Playwright 1.66.0, greenlet 3.5.6, Chromium Headless Shell 160.0.8195.19 (build 1259), Local PHP CLI 8.2.29 with OpenSSL 3.0.15 loaded per invocation, and Node.js 24.24.0.
+
+| Category | Passed |
+|---|---:|
+| Infrastructure unit tests (separate unittest run) | 57/57 |
+| Product regressions (66 PHP, 4 uninstall, 4 translations, 19 browser, 55 responsive list, 25 spacing) | 173/173 |
+| Product syntax checks (6 PHP, 4 JavaScript) | 10/10 |
+| Product subtotal (regressions plus syntax) | 183/183 |
+| Combined total (infrastructure plus product subtotal) | 240/240 |
+
+The unit tests exited 0. The product runner used `--profile reference --require-clean` and wrote a temporary JSON report outside the checkout. Its overall exit code was 0. No checks failed, were skipped, were interrupted or remained unverified. The eight suite results, timings, summary and exit code agreed between the console and JSON. The index and working tree were clean before and after validation.
+
+The installable Git tree remained `25559f3659714e5fca30084717b311857b01d4e1`. Independent comparisons before integration, after synchronization and after validation found identical paths and physical SHA-256 hashes for all 61 files. The runner also reported no additions, removals or modifications.
+
+The three browser suites requested Chromium sandboxing and verified launch arguments via CDP. OS confinement was not independently audited. DNS restrictions do not demonstrate complete network isolation. These local simulations did not exercise a live WordPress installation. Full Linux and macOS validation remains outstanding.

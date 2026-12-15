@@ -15,6 +15,14 @@ Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an indep
 - On Windows, Codex used Local PHP with process-only OpenSSL, a dedicated Python environment, sandboxed Playwright Chromium and Node.js. The [automated validation](evidence/validation.md) at commit `e9820b3f2f6f9a6fc3a5db2d5b158989846597ae` passed 173/173 checks and 10/10 syntax checks. See [setup and limits](TESTING.md).
 - [Local provenance](evidence/release-provenance.md) confirmed all 61 candidate files against Git and all 32 third-party hashes. WordPress.org receipt of those exact bytes and official approval remain unconfirmed.
 
+## A3 completed — unified development validation (2026-12-15)
+
+A3.1 defined the architecture. A3.2 added development dependency pins and environment diagnostics. A3.3 introduced a shared Chromium launcher. A3.4 unified product checks and reporting. A3.5 covered technical review, validation and documentation. A3.5.1 enforced Python child assertions and final Git cleanliness. A3.6 committed and validated the infrastructure on a clean checkout and opened [PR #3](https://github.com/miguelbraga/the-gathering-bell/pull/3).
+
+PR #3 integrated development commit `4b5d0b84adb3ff43bc44feb7761a523088dceb49` into `main` through merge commit `b5eb18dd1b47d7cdefd2b525f832dc35a9fefee5`. Local `main` advanced by fast-forward to match `origin/main`. The working tree and index were clean, and `dev/unified-validation` was retained locally and on GitHub.
+
+The [post-merge Windows run](evidence/validation.md#post-merge-validation-of-pr-3) passed 57 infrastructure tests and 183 product checks. All 61 files in the frozen 1.0.0 tree `25559f3659714e5fca30084717b311857b01d4e1` were preserved. WordPress.org approval and publication still await official confirmation. See the [roadmap](ROADMAP.md) for outstanding issues and the proposed A4 work.
+
 ## Remaining publication work
 1. Obtain WordPress.org response and follow reviewer instructions. If approved, verify assigned slug and SVN access.
 2. Recover and verify the approved artwork package, editable artwork sources and captions. Integrate the Screenshots section in coordination with review, validate exact readme/ZIP and keep source/distribution aligned.
