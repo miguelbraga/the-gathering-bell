@@ -63,3 +63,23 @@ The unit tests exited 0. The product runner used `--profile reference --require-
 The installable Git tree remained `25559f3659714e5fca30084717b311857b01d4e1`. Independent comparisons before integration, after synchronization and after validation found identical paths and physical SHA-256 hashes for all 61 files. The runner also reported no additions, removals or modifications.
 
 The three browser suites requested Chromium sandboxing and verified launch arguments via CDP. OS confinement was not independently audited. DNS restrictions do not demonstrate complete network isolation. These local simulations did not exercise a live WordPress installation. Full Linux and macOS validation remains outstanding.
+
+## Post-merge validation of PR 5
+
+On 2026-12-16, [PR #5](https://github.com/miguelbraga/the-gathering-bell/pull/5) integrated the supervisor hardening and POSIX ordering fix (`b5fdaaa6f17e751eff9baafe6238a0bf5c933ff2`) and the test portability fix (`01c2022a6c75d0adcc24bd3fb8cef766b3a34e48`). The Windows run tested merge commit `90d72fb83b8b217ee3683c93382a8cb3024c2da5` on `main`, using the Windows reference toolchain listed above.
+
+| Windows post-merge category | Passed |
+|---|---:|
+| Infrastructure unit tests (26.769 seconds) | 67/67 |
+| Product regressions | 173/173 |
+| Product syntax checks | 10/10 |
+| Product subtotal (46.234 seconds) | 183/183 |
+| Combined total | 250/250 |
+
+Both runs exited 0. The product runner used `--profile reference --require-clean`. All 19 suite commands exited 0, the console and external temporary JSON report agreed, and Git was clean before and after. The 61 installable paths and physical SHA-256 hashes matched the pre-merge inventory. The installable tree remained `25559f3659714e5fca30084717b311857b01d4e1`.
+
+### Independent Linux evidence
+
+The maintainer reported three real supervisor scenarios on Linux 6.18.64 with CPython 3.12.16: normal exit, timeout and `SIGINT`. The checks confirmed that an independent process was preserved. The reviewer ran the standalone scenarios from a partial copy of files taken from commit `b5fdaaa6f17e751eff9baafe6238a0bf5c933ff2` and verified their Git object IDs. The blob for `tools/process_control.py` was `811f227f154ae759bc833eed0a037cb540092273`.
+
+The independent unit run used the A4.0.3 correction reviewed at `01c2022a6c75d0adcc24bd3fb8cef766b3a34e48` on Linux 6.18.64 with CPython 3.12.16. It passed 67/67 tests in 16.194 seconds with zero failures or errors. The three real supervisor scenarios are separate from that unit count. The 183-check product suite remains unvalidated as a whole on Linux and macOS. Cleanup of separate descendant groups and abrupt supervisor termination remain open. A4.0.4 records this evidence without rerunning the suites.
