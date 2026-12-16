@@ -10,89 +10,172 @@ permissions:
 
 concurrency:
   group: windows-ci-pilot
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   windows-validation-pilot:
-    name: Windows cancellation trial
+    name: Windows validation pilot
     runs-on: windows-2025
-    timeout-minutes: 12
+    timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
     steps:
       - name: Check out the pilot revision
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Select Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12.10'
           architecture: x64
 
-      - name: Establish readiness of bounded synthetic processes
+      - name: Select Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          architecture: x64
+          package-manager-cache: false
+
+      - name: Provision PHP and Python dependencies
         run: |
           $ErrorActionPreference = 'Stop'
-          $trialRoot = Join-Path $env:RUNNER_TEMP ("tgb-cancel-" + [guid]::NewGuid().ToString('N'))
-          New-Item -ItemType Directory -Path $trialRoot | Out-Null
-          $fixture = Join-Path $trialRoot 'fixture.py'
-          @'
-          from pathlib import Path
-          import os
-          import subprocess
-          import sys
-          import time
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'Expected an x64 runner.' }
+          if ((git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Unexpected checkout.' }
+          if ((git --version) -cne 'git version 2.56.1.windows.2') { throw 'Unexpected runner Git version.' }
+          if ((python --version) -cne 'Python 3.12.10') { throw 'Unexpected Python version.' }
+          if ((node --version) -cne 'v24.24.0') { throw 'Unexpected Node.js version.' }
 
-          root = Path(__file__).parent
-          mode = sys.argv[1]
-          executable = [sys.executable, "-X", "utf8", "-B", __file__]
-
-          if mode == "supervisor":
-              sys.path.insert(0, str(Path.cwd() / "tools"))
-              import process_control
-              try:
-                  process_control.run_process([*executable, "parent"], 540, cwd=root)
-              finally:
-                  (root / "supervisor-finally").touch()
-          else:
-              if mode == "parent":
-                  subprocess.Popen([*executable, "child"], cwd=root)
-              (root / mode).write_text(str(os.getpid()), encoding="utf-8")
-              time.sleep(510)
-          '@ | Set-Content -LiteralPath $fixture -Encoding utf8
-          $python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
-          $supervisor = Start-Process -FilePath $python -ArgumentList "-X utf8 -B `"$fixture`" supervisor" -PassThru -WindowStyle Hidden
-          $control = Start-Process -FilePath $python -ArgumentList "-X utf8 -B `"$fixture`" control" -PassThru -WindowStyle Hidden
-          $deadline = [Diagnostics.Stopwatch]::StartNew()
-          do {
-            if ($supervisor.HasExited -or $control.HasExited) { throw 'Synthetic process exited before readiness.' }
-            $ready = @('parent', 'child', 'control' | Where-Object { Test-Path -LiteralPath (Join-Path $trialRoot $_) })
-            if ($ready.Count -eq 3) { break }
-            Start-Sleep -Milliseconds 250
-          } while ($deadline.Elapsed.TotalSeconds -lt 30)
-          if ($ready.Count -ne 3) { throw 'Readiness deadline expired.' }
-          foreach ($role in $ready) {
-            $processId = [int](Get-Content -LiteralPath (Join-Path $trialRoot $role) -Raw)
-            if (!(Get-Process -Id $processId -ErrorAction SilentlyContinue)) { throw "$role is not running." }
-            Write-Output "A40-004 ready: $role PID $processId"
+          $pilotRoot = Join-Path $env:RUNNER_TEMP ("tgb-pilot-" + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $pilotRoot | Out-Null
+          $phpArchive = Join-Path $pilotRoot 'php.zip'
+          $phpRoot = Join-Path $pilotRoot 'php'
+          $uri = 'https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip'
+          $sha256 = '38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6'
+          Invoke-WebRequest -Uri $uri -OutFile $phpArchive
+          if ((Get-FileHash -LiteralPath $phpArchive -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Unexpected SHA-256 for the official PHP archive.'
           }
-          "TGB_TRIAL_ROOT=$trialRoot" >> $env:GITHUB_ENV
-          "TGB_SUPERVISOR_PID=$($supervisor.Id)" >> $env:GITHUB_ENV
+          Expand-Archive -LiteralPath $phpArchive -DestinationPath $phpRoot
+          $php = Join-Path $phpRoot 'php.exe'
+          $ext = Join-Path $phpRoot 'ext'
+          $phpInfo = & $php -n -d "extension_dir=$ext" -d extension=openssl -r 'echo PHP_SAPI," ",PHP_VERSION; exit(function_exists("openssl_sign") ? 0 : 1);'
+          if ($phpInfo -cne 'cli 8.3.37') { throw 'Unexpected PHP CLI version.' }
 
-      - name: Observe readiness and await GitHub cancellation
+          $venv = Join-Path $pilotRoot 'venv'
+          python -X utf8 -B -m venv $venv
+          $py = Join-Path $venv 'Scripts/python.exe'
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: -r requirements-dev.txt
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check check
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $pilotRoot 'browsers'
+          & $py -X utf8 -B -m playwright install --only-shell chromium
+          "TGB_PILOT_ROOT=$pilotRoot" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH" >> $env:GITHUB_ENV
+
+      - name: Diagnose the environment and probe sandboxed Chromium
         run: |
-          Write-Output 'A40-004 ready: waiting for GitHub concurrency cancellation.'
-          try {
-            Wait-Process -Id ([int]$env:TGB_SUPERVISOR_PID) -Timeout 505 -ErrorAction Stop
-            throw 'The supervisor exited before GitHub cancelled the run.'
-          } finally {
-            foreach ($role in 'parent','child','control') {
-              $processId = [int](Get-Content -LiteralPath (Join-Path $env:TGB_TRIAL_ROOT $role) -Raw)
-              $running = $null -ne (Get-Process -Id $processId -ErrorAction SilentlyContinue)
-              Write-Output "A40-004 observer: $role running=$running"
-            }
-            $cleanup = Test-Path -LiteralPath (Join-Path $env:TGB_TRIAL_ROOT 'supervisor-finally')
-            Write-Output "A40-004 observer: supervisor finally marker=$cleanup"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $py = Join-Path $env:TGB_PILOT_ROOT 'venv/Scripts/python.exe'
+          $php = Join-Path $env:TGB_PILOT_ROOT 'php/php.exe'
+          $ext = Join-Path $env:TGB_PILOT_ROOT 'php/ext'
+          $opts = @('--profile', 'compatible', '--require-clean', '--php', $php,
+                    '--php-arg=-n', '--php-extension-dir', $ext, '--php-arg=-d', '--php-arg=extension=openssl')
+          & $py -X utf8 -B tools/verify-environment.py @opts
+          & $py -X utf8 -B tools/verify-environment.py @opts --probe-browser
+
+      - name: Run 67 infrastructure unit tests
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $py = Join-Path $env:TGB_PILOT_ROOT 'venv/Scripts/python.exe'
+          $lines = @(& $py -X utf8 -B -m unittest discover -s tests -p test_dev_tools.py 2>&1 | ForEach-Object { "$_" })
+          $code = $LASTEXITCODE
+          $lines | Write-Output
+          if ($code -ne 0 -or @($lines -match '^Ran 67 tests in ').Count -ne 1 -or $lines[-1] -cne 'OK') {
+            throw 'Expected all 67 unit tests to pass without skips.'
           }
+
+      - name: Run and verify all 183 product checks
+        id: product
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $py = Join-Path $env:TGB_PILOT_ROOT 'venv/Scripts/python.exe'
+          $php = Join-Path $env:TGB_PILOT_ROOT 'php/php.exe'
+          $ext = Join-Path $env:TGB_PILOT_ROOT 'php/ext'
+          $report = Join-Path $env:TGB_PILOT_ROOT 'validation.json'
+          $lines = @(& $py -X utf8 -B tools/run-checks.py --profile compatible --require-clean --json $report --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
+          $code = $LASTEXITCODE
+          $lines | Write-Output
+          if ($code -ne 0 -or !(Test-Path -LiteralPath $report -PathType Leaf)) {
+            throw 'The coordinator failed or did not produce its report.'
+          }
+
+          $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json -AsHashtable
+          $summary = $data.summary
+          $repo = $data.repository
+          $integrity = $data.integrity
+          $tree = '25559f3659714e5fca30084717b311857b01d4e1'
+          if ($data.schema_version -ne 1 -or $data.profile -cne 'compatible' -or
+              $data.dry_run -ne $false -or $data.mode -cne 'full' -or
+              $repo.commit -cne $env:GITHUB_SHA -or $repo.installable_tree -cne $tree -or
+              $repo.working_tree -cne 'clean' -or $repo.clean_after_checks -ne $true -or
+              $summary.exit_code -ne $code -or $summary.overall_status -cne 'passed' -or
+              $summary.selected_checks -ne 183 -or $summary.passed -ne 183 -or
+              $integrity.status -cne 'passed' -or $integrity.files_before -ne 61 -or $integrity.files_after -ne 61) {
+            throw 'Unexpected report identity, status, counts or integrity.'
+          }
+          $finalLines = @($lines -cmatch '^Summary: ')
+          if ($finalLines.Count -ne 1) { throw 'Missing or duplicate console summary.' }
+          $console = $finalLines[0].Substring(9) | ConvertFrom-Json -AsHashtable
+          foreach ($key in @('passed', 'selected_checks', 'exit_code', 'overall_status', 'failed', 'skipped', 'interrupted', 'unverified')) {
+            if ($console[$key] -cne $summary[$key]) { throw "Console and report disagree on $key." }
+          }
+          foreach ($key in @('failed', 'skipped', 'interrupted', 'unverified')) {
+            if ($summary[$key] -ne 0) { throw "Incomplete checks: $key." }
+          }
+          foreach ($key in @('preexisting', 'added', 'removed', 'modified')) {
+            if (!$integrity.Contains($key) -or $null -eq $integrity[$key] -or $integrity[$key].Count -ne 0) {
+              throw "Unexpected integrity result: $key."
+            }
+          }
+          $expected = @{
+            'php-lint' = 6; 'js-lint' = 4; regression = 66; uninstall = 4
+            translations = 4; browser = 19; 'mobile-list' = 55; 'list-spacing' = 25
+          }
+          $stepCounts = @{ 'php-lint' = 6; 'js-lint' = 4; uninstall = 4 }
+          if ($data.suites.Count -ne $expected.Count) { throw 'Unexpected suite count.' }
+          foreach ($id in $expected.Keys) {
+            $matches = @($data.suites | Where-Object { $_.id -ceq $id })
+            if ($matches.Count -ne 1) { throw "Missing or duplicate suite: $id." }
+            $suite = $matches[0]
+            $stepCount = if ($stepCounts.ContainsKey($id)) { $stepCounts[$id] } else { 1 }
+            if ($suite.status -cne 'passed' -or $suite.code -ne 0 -or $suite.expected -ne $expected[$id] -or
+                $suite.passed -ne $expected[$id] -or $suite.steps.Count -ne $stepCount) {
+              throw "Incomplete suite: $id."
+            }
+            foreach ($step in $suite.steps) {
+              if ($step.exit_code -ne 0 -or $step.code -ne 0) { throw "Failed command: $id." }
+              if ($id -in @('browser', 'mobile-list', 'list-spacing') -and
+                  ($step.launch_verified -ne $true -or $step.chromium_version -cne '160.0.8195.19')) {
+                throw "Chromium launch policy was not verified: $id."
+              }
+            }
+          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -cne $env:GITHUB_SHA -or
+              (git rev-parse 'HEAD:the-gathering-bell') -cne $tree -or
+              (git status --porcelain --untracked-files=all)) {
+            throw 'The revision, installable tree or clean Git status was not preserved.'
+          }
+          "report=$report" >> $env:GITHUB_OUTPUT
+
+      - name: Retain the verified JSON report for seven days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-pilot-validation.json
+          path: ${{ steps.product.outputs.report }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
