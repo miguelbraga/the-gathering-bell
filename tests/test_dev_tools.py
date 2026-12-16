@@ -573,6 +573,7 @@ class ProcessControlTests(unittest.TestCase):
 
     def test_windows_gate_and_cleanup(self):
         import process_control as control
+        new_process_group = 0x00000200
         for failure in ("create", "handle", "assign", "interrupt", None):
             with self.subTest(failure=failure):
                 process, kernel = Mock(_handle=123), Mock()
@@ -584,6 +585,8 @@ class ProcessControlTests(unittest.TestCase):
                     process._handle = None
                 with patch.object(control.os, "name", "nt"), \
                      patch.object(control, "windows_kernel", return_value=kernel), \
+                     patch.object(control.subprocess, "CREATE_NEW_PROCESS_GROUP",
+                                  new_process_group, create=True), \
                      patch.object(control.subprocess, "Popen", return_value=process) as popen:
                     if failure:
                         with self.assertRaises(KeyboardInterrupt if failure == "interrupt" else OSError):
@@ -604,6 +607,9 @@ class ProcessControlTests(unittest.TestCase):
                         self.assertEqual([x[0] for x in events.mock_calls], ["assign", "authorize"])
                         kernel.TerminateJobObject.assert_called_once_with(321, 1)
                         kernel.CloseHandle.assert_called_once_with(321)
+                    if failure != "create":
+                        popen.assert_called_once()
+                        self.assertEqual(popen.call_args.kwargs["creationflags"], new_process_group)
 
     def test_cleanup_error_preserves_primary_failure(self):
         import process_control as control
