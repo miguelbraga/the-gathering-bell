@@ -62,7 +62,7 @@ jobs:
               (root / mode).write_text(str(os.getpid()), encoding="utf-8")
               time.sleep(510)
           '@ | Set-Content -LiteralPath $fixture -Encoding utf8
-          $python = (Get-Command python -CommandType Application).Source
+          $python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
           $supervisor = Start-Process -FilePath $python -ArgumentList "-X utf8 -B `"$fixture`" supervisor" -PassThru -WindowStyle Hidden
           $control = Start-Process -FilePath $python -ArgumentList "-X utf8 -B `"$fixture`" control" -PassThru -WindowStyle Hidden
           $deadline = [Diagnostics.Stopwatch]::StartNew()
