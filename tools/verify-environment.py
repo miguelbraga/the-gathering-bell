@@ -14,6 +14,9 @@ def main():
     print(f"Profile: {args.profile} | Suites: {', '.join(args.suite or ['all'])}")
     try:
         results = list(diagnose(args))
+    except KeyboardInterrupt:
+        print("[ERROR] Environment verification interrupted.")
+        return 130
     except ValueError as exc:
         print(f"[ERROR] Configuration: {exc}")
         return 2
