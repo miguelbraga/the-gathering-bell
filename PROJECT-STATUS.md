@@ -23,6 +23,14 @@ PR #3 integrated development commit `4b5d0b84adb3ff43bc44feb7761a523088dceb49` i
 
 The [post-merge Windows run](evidence/validation.md#post-merge-validation-of-pr-3) passed 57 infrastructure tests and 183 product checks. All 61 files in the frozen 1.0.0 tree `25559f3659714e5fca30084717b311857b01d4e1` were preserved. WordPress.org approval and publication still await official confirmation. See the [roadmap](ROADMAP.md) for outstanding issues and the proposed A4 work.
 
+## A4.0 completed — process supervision before CI (2026-12-16)
+
+[PR #5](https://github.com/miguelbraga/the-gathering-bell/pull/5) integrated A4.0.1 and A4.0.2 in `b5fdaaa6f17e751eff9baafe6238a0bf5c933ff2` and the A4.0.3 test portability fix in `01c2022a6c75d0adcc24bd3fb8cef766b3a34e48`. The merge commit is `90d72fb83b8b217ee3683c93382a8cb3024c2da5`.
+
+The [Windows post-merge run](evidence/validation.md#post-merge-validation-of-pr-5) passed 250/250 checks, including 67 infrastructure unit tests and 183 product checks. Independent Linux evidence covers 67/67 unit tests and three real supervisor scenarios. Full product validation on Linux and macOS remains pending.
+
+All 61 installable paths and physical SHA-256 hashes were preserved. The frozen 1.0.0 tree remains `25559f3659714e5fca30084717b311857b01d4e1`. A4.1 is the next stage and requires separate authorization. See the [roadmap](ROADMAP.md#process-supervision-and-ci-preparation-after-a40) for pending issues.
+
 ## Remaining publication work
 1. Obtain WordPress.org response and follow reviewer instructions. If approved, verify assigned slug and SVN access.
 2. Recover and verify the approved artwork package, editable artwork sources and captions. Integrate the Screenshots section in coordination with review, validate exact readme/ZIP and keep source/distribution aligned.

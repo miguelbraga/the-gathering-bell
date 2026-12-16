@@ -9,17 +9,32 @@ Follow PROJECT-STATUS.md and RELEASING.md. Do not implement new functionality wh
 
 [PR #3](https://github.com/miguelbraga/the-gathering-bell/pull/3) completed the unified runner and established the Windows reference for items 1 and 2 below. Linux and macOS remain intended targets pending full validation. See the [post-merge evidence](evidence/validation.md#post-merge-validation-of-pr-3).
 
-The next development stage is A4, continuous integration with GitHub Actions (item 5). Reassess A35-002 and A35-003 before implementing any workflow. Workflow design and implementation require separate authorization. Automated release publication remains excluded.
+Before A4.0, A35-002 and A35-003 were identified for reassessment ahead of workflow implementation. The table reflects their current status after that assessment and integration.
 
 | A3 review item | Status |
 |---|---|
 | A35-001 | Fixed and integrated. The runner verifies assertions in Python product processes. |
-| A35-002 | Before CI, reassess the lack of an outer timeout for the standalone Chromium probe. |
-| A35-003 | Before CI, reassess the Windows process manager's reliance on the private CPython `Popen._handle` attribute. |
+| A35-002 | Resolved in PR #5. The standalone Chromium probe uses the shared supervisor and a 60-second external deadline. |
+| A35-003 | Mitigated in PR #5. Windows retains the private CPython `Popen._handle` dependency, verifies the handle and gates launch on successful Job Object assignment. |
 | A35-004 | Fixed and integrated. The runner enforces initial and final Git cleanliness with `--require-clean`. |
 | A35-005 | Future hardening of JSON report destinations against concurrent path changes. |
 | A35-006 | Improve consistency checks across recorded tool and browser versions. |
 | A3-D12 | Additional offline controls remain conditional on demonstrating equivalent test scenarios and preserving security protections. |
+
+## Process supervision and CI preparation after A4.0
+
+[PR #5](https://github.com/miguelbraga/the-gathering-bell/pull/5) integrated A4.0.1–A4.0.3. See the [validation evidence](evidence/validation.md#post-merge-validation-of-pr-5) for the Windows post-merge run and the restricted scope of the independent Linux validation.
+
+| A4 review item | Status |
+|---|---|
+| A40-001 | Open. POSIX descendants that enter a separate process group may escape cleanup of the original group. |
+| A40-002 | Mitigated. The descendant test waits for an explicit startup marker with a bounded wait. |
+| A40-003 | Open for A4.1. Confirm that the CI environment can provision the reference toolchain and browser. |
+| A40-004 | Open. Abrupt termination of the supervisor can bypass cleanup. Windows kill-on-job-close remains an option for evaluation. |
+| A40-005 | Resolved within the documented POSIX caller contract. The supervisor observes the group leader with `waitid` and `WNOWAIT`, confirms ownership before signaling and reaps after the signaling decision. |
+| A4.0.3 | Integrated. The Windows test fixture supplies `CREATE_NEW_PROCESS_GROUP` on all hosts and checks the launch flag. |
+
+A35-005 and A35-006 remain open, and A3-D12 remains conditional. A4.1 is the next stage for GitHub Actions and requires separate authorization. Automated release publication remains excluded.
 
 ## Original development infrastructure proposals
 
