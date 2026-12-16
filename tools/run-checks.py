@@ -1,12 +1,10 @@
 """Run selected product checks offline. No install, build or repair actions."""
-from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import signal
 import stat
 import subprocess
 import sys
@@ -16,6 +14,7 @@ import time
 if __name__ == "__main__" and not sys.dont_write_bytecode:
     sys.exit(2)
 import check_environment as env
+import process_control
 
 ROOT = env.ROOT
 PLUGIN = ROOT / "the-gathering-bell"
@@ -139,80 +138,8 @@ def write_report(target, report):
         Path(name).unlink(missing_ok=True)
 
 
-@contextmanager
-def process_group(command, child_env):
-    """Gate Windows startup until a private job owns the launcher and its descendants."""
-    options = dict(cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=child_env)
-    if os.name != "nt":
-        process = subprocess.Popen(command, start_new_session=True, **options)
-        try:
-            yield process
-        finally:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait()
-        return
-
-    import ctypes as c
-    from ctypes import wintypes as w
-    kernel = c.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateJobObjectW.restype = w.HANDLE
-    kernel.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
-    kernel.TerminateJobObject.argtypes = [w.HANDLE, w.UINT]
-    kernel.CloseHandle.argtypes = [w.HANDLE]
-    job = kernel.CreateJobObjectW(None, None)
-    if not job:
-        raise c.WinError(c.get_last_error())
-    process = None
-    assigned = False
-    try:
-        gate = ("import sys,subprocess; "
-                "sys.exit(subprocess.call(sys.argv[1:],stdin=subprocess.DEVNULL) "
-                "if sys.stdin.buffer.read(1)==b'1' else 4)")
-        process = subprocess.Popen([sys.executable, "-I", "-S", "-X", "utf8", "-B",
-                                    "-c", gate, *command], stdin=subprocess.PIPE,
-                                   creationflags=subprocess.CREATE_NEW_PROCESS_GROUP, **options)
-        assigned = kernel.AssignProcessToJobObject(job, int(process._handle))
-        if not assigned:
-            raise c.WinError(c.get_last_error())
-        process.stdin.write(b"1")
-        process.stdin.close()
-        process.stdin = None
-        yield process
-    finally:
-        try:
-            if assigned:
-                if not kernel.TerminateJobObject(job, 1):
-                    raise c.WinError(c.get_last_error())
-            elif process:
-                process.kill()
-            if process:
-                process.wait(timeout=5)
-                for stream in (process.stdin, process.stdout, process.stderr):
-                    if stream:
-                        stream.close()
-        finally:
-            kernel.CloseHandle(job)
-
-
 def run_process(cmd, timeout, child_env=None):
-    with process_group(cmd, child_env) as p:
-        try:
-            deadline = time.monotonic() + timeout
-            while True:
-                try:
-                    out, err = p.communicate(timeout=min(0.25, deadline - time.monotonic()))
-                    break
-                except subprocess.TimeoutExpired:
-                    if time.monotonic() >= deadline:
-                        raise
-            return p.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
-        finally:
-            if os.name != "nt":
-                p.stdout.close()
-                p.stderr.close()
+    return process_control.run_process(cmd, timeout, cwd=ROOT, child_env=child_env)
 
 
 PYTHON_SUITES = env.BROWSER | {"translations"}
@@ -368,12 +295,15 @@ def run_suites(args, suites, findings, before, integrity):
                     match = re.search(r"^Chromium ([0-9.]+): sandbox requested, CDP launch arguments verified",
                                       out, re.MULTILINE)
                     step["chromium_version"] = match[1] if match else None
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
                 code, reason = 124, "Timeout"
-            except KeyboardInterrupt:
+                reason += process_control.cleanup_note(exc)
+            except KeyboardInterrupt as exc:
                 code, reason = 130, "Interrupted"
-            except OSError:
+                reason += process_control.cleanup_note(exc)
+            except OSError as exc:
                 code, reason = 4, "Unable to run or clean up process"
+                reason += process_control.cleanup_note(exc)
             step.update(code=code, reason=reason, duration_ms=elapsed(clock))
             if code == 0:
                 item["passed"] += count

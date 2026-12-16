@@ -217,11 +217,24 @@ class BrowserSecurityTests(unittest.TestCase):
     def test_diagnostic_error(self, launch):
         self.assertEqual(self.support.probe_launch(), 4)
 
-    @patch("check_environment.subprocess.run")
+    @patch("process_control.run_process")
     def test_probe_exit_codes(self, run):
-        for code in (4, 6):
-            run.return_value.returncode = code
-            self.assertEqual(env.launch_probe(None).code, code)
+        for code, output, expected in ((4, "", 4), (6, "", 6), (0, "", 4),
+                                       (0, "CDP launch arguments verified", 0)):
+            run.return_value = (code, output, "")
+            self.assertEqual(env.launch_probe(None).code, expected)
+            self.assertEqual(run.call_args.args[1], 60)
+
+    @patch("process_control.run_process")
+    def test_probe_supervision_failures(self, run):
+        from subprocess import TimeoutExpired
+        for error, expected in ((TimeoutExpired("fixture", 60), 124),
+                                (KeyboardInterrupt(), 130), (OSError("fixture"), 4)):
+            error.cleanup_failed = True
+            run.side_effect = error
+            finding = env.launch_probe(None)
+            self.assertEqual(finding.code, expected)
+            self.assertIn("cleanup also failed", finding.detail)
 
     @patch("check_environment.static_checks", return_value=[])
     @patch("check_environment.launch_probe")
@@ -488,31 +501,234 @@ class CoordinatorTests(unittest.TestCase):
             write.assert_not_called()
 
     def test_owned_descendants(self):
+        import _thread
         import subprocess
         import tempfile
-        import time
         import threading
-        import _thread
-        # The delayed marker would be created if the grandchild survived cancellation.
+        import time
+
         python = [sys.executable, "-X", "utf8", "-B"]
-        child = ("import sys,time,pathlib; p=pathlib.Path(sys.argv[1]); "
-                 "p.write_text('started'); time.sleep(2.5); p.write_text('survived')")
-        parent = ("import subprocess,sys; subprocess.run(sys.argv[1:],check=True)")
+        child = (
+            "import sys,time,pathlib; p=pathlib.Path(sys.argv[1]); "
+            "p.write_text('started'); "
+            "deadline=time.monotonic()+15; "
+            "exec('while not p.with_suffix(\".trigger\").exists() and time.monotonic()<deadline:"
+            "\\n time.sleep(.025)'); "
+            "p.write_text('survived') if p.with_suffix('.trigger').exists() else None"
+        )
+        parent = "import subprocess,sys; subprocess.run(sys.argv[1:],check=True)"
         with tempfile.TemporaryDirectory() as folder:
             for interrupt in (False, True):
-                marker = Path(folder) / str(interrupt)
-                cmd = [*python, "-c", parent, *python, "-c", child, str(marker)]
-                timer = threading.Timer(1.2, _thread.interrupt_main)
-                if interrupt:
-                    timer.start()
-                try:
-                    with self.assertRaises(KeyboardInterrupt if interrupt else subprocess.TimeoutExpired):
-                        self.runner.execute(cmd, 6 if interrupt else 1.2)
-                finally:
-                    timer.cancel()
-                self.assertEqual(marker.read_text(), "started")
-                time.sleep(2.7)
-                self.assertEqual(marker.read_text(), "started")
+                with self.subTest(interrupt=interrupt):
+                    marker = Path(folder) / str(interrupt)
+                    cmd = [*python, "-c", parent, *python, "-c", child, str(marker)]
+                    ready = threading.Event()
+                    finished = threading.Event()
+
+                    def watch():
+                        until = time.monotonic() + 6
+                        while not finished.is_set() and time.monotonic() < until:
+                            if marker.exists() and marker.read_text() == "started":
+                                ready.set()
+                                if interrupt and not finished.is_set():
+                                    _thread.interrupt_main()
+                                return
+                            finished.wait(.025)
+
+                    independent = subprocess.Popen([*python, "-c", "import time; time.sleep(20)"])
+                    watcher = threading.Thread(target=watch)
+                    watcher.start()
+                    try:
+                        with self.assertRaises(KeyboardInterrupt if interrupt else subprocess.TimeoutExpired):
+                            self.runner.execute(cmd, 8)
+                        self.assertTrue(ready.is_set(), "descendant did not signal startup")
+                        self.assertIsNone(independent.poll(), "unrelated process was terminated")
+                    finally:
+                        finished.set()
+                        watcher.join(timeout=1)
+                        if independent.poll() is None:
+                            independent.terminate()
+                        independent.wait(timeout=5)
+                        marker.with_suffix(".trigger").touch()
+                    time.sleep(.5)
+                    self.assertEqual(marker.read_text(), "started", "descendant survived cleanup")
+
+
+class ProcessControlTests(unittest.TestCase):
+    def test_windows_handle_capability(self):
+        from process_control import windows_handle
+        self.assertEqual(windows_handle(Mock(_handle=123)), 123)
+        for value in (None, "123", 0, -1, 2**128):
+            with self.subTest(value=value), self.assertRaises(OSError):
+                windows_handle(Mock(_handle=value))
+        with self.assertRaises(OSError):
+            windows_handle(object())
+
+    def test_windows_rejects_alternative_python(self):
+        import process_control as control
+        with patch.object(control.sys, "implementation", Mock(name="other")) as implementation:
+            implementation.name = "other"
+            with self.assertRaisesRegex(OSError, "requires CPython"):
+                control.windows_kernel()
+
+    def test_windows_gate_and_cleanup(self):
+        import process_control as control
+        new_process_group = 0x00000200
+        for failure in ("create", "handle", "assign", "interrupt", None):
+            with self.subTest(failure=failure):
+                process, kernel = Mock(_handle=123), Mock()
+                kernel.CreateJobObjectW.return_value = 0 if failure == "create" else 321
+                kernel.AssignProcessToJobObject.return_value = failure != "assign"
+                if failure == "interrupt":
+                    kernel.AssignProcessToJobObject.side_effect = KeyboardInterrupt
+                if failure == "handle":
+                    process._handle = None
+                with patch.object(control.os, "name", "nt"), \
+                     patch.object(control, "windows_kernel", return_value=kernel), \
+                     patch.object(control.subprocess, "CREATE_NEW_PROCESS_GROUP",
+                                  new_process_group, create=True), \
+                     patch.object(control.subprocess, "Popen", return_value=process) as popen:
+                    if failure:
+                        with self.assertRaises(KeyboardInterrupt if failure == "interrupt" else OSError):
+                            with control.process_group(["fixture"], {}):
+                                self.fail("command authorized after supervision error")
+                        process.stdin.write.assert_not_called()
+                        if failure == "create":
+                            popen.assert_not_called()
+                        else:
+                            process.kill.assert_called_once()
+                            kernel.CloseHandle.assert_called_once_with(321)
+                    else:
+                        events = Mock()
+                        events.attach_mock(kernel.AssignProcessToJobObject, "assign")
+                        events.attach_mock(process.stdin.write, "authorize")
+                        with control.process_group(["fixture"], {}):
+                            pass
+                        self.assertEqual([x[0] for x in events.mock_calls], ["assign", "authorize"])
+                        kernel.TerminateJobObject.assert_called_once_with(321, 1)
+                        kernel.CloseHandle.assert_called_once_with(321)
+                    if failure != "create":
+                        popen.assert_called_once()
+                        self.assertEqual(popen.call_args.kwargs["creationflags"], new_process_group)
+
+    def test_cleanup_error_preserves_primary_failure(self):
+        import process_control as control
+        from subprocess import TimeoutExpired
+        for primary in (TimeoutExpired("fixture", 1), KeyboardInterrupt()):
+            proc = Mock()
+            with patch.object(control.os, "name", "posix"), \
+                 patch.object(control, "preflight_posix_wait"), \
+                 patch.object(control.subprocess, "Popen", return_value=proc), \
+                 patch.object(control, "cleanup", side_effect=OSError("cleanup")):
+                with self.assertRaises(type(primary)) as raised:
+                    with control.process_group(["fixture"], {}):
+                        raise primary
+                self.assertIn("cleanup also failed", control.cleanup_note(raised.exception))
+
+    def test_windows_cleanup_releases_job_after_errors(self):
+        import process_control as control
+        from subprocess import TimeoutExpired
+        proc, kernel = Mock(), Mock()
+        kernel.TerminateJobObject.return_value = False
+        proc.wait.side_effect = TimeoutExpired("fixture", 5)
+        with self.assertRaisesRegex(OSError, "cleanup failed"):
+            control.cleanup(proc, kernel, 321, True)
+        proc.wait.assert_called_once_with(timeout=control.CLEANUP_TIMEOUT)
+        kernel.CloseHandle.assert_called_once_with(321)
+
+    def test_posix_cleanup_targets_only_owned_group(self):
+        import process_control as control
+        import signal
+        # A detached descendant and an independent process have other group IDs.
+        # This test checks signal targeting. It does not exercise a POSIX kernel.
+        proc = Mock(pid=321)
+        with patch.object(signal, "SIGKILL", 9, create=True), \
+             patch.object(control, "observe_posix_leader"), \
+             patch.object(control.os, "killpg", create=True) as kill_group:
+            control.cleanup(proc, None, None, False)
+        kill_group.assert_called_once_with(321, 9)
+        proc.wait.assert_called_once_with(timeout=control.CLEANUP_TIMEOUT)
+
+    def test_posix_observe_signal_then_reap(self):
+        import process_control as control
+        from subprocess import TimeoutExpired
+        for scenario in ("normal", "timeout", "interrupt"):
+            with self.subTest(scenario=scenario):
+                proc = Mock(pid=321, returncode=None, stdin=None)
+                actions = []
+
+                def observe(child):
+                    self.assertIs(child, proc)
+                    self.assertIsNone(proc.returncode)
+                    actions.append("observe")
+                    return object() if scenario == "normal" else None
+
+                def signal_group(pid, signum):
+                    self.assertEqual((pid, signum), (321, 9))
+                    actions.append("signal")
+
+                def reap(*, timeout):
+                    self.assertEqual(timeout, control.CLEANUP_TIMEOUT)
+                    actions.append("reap")
+                    proc.returncode = 0
+
+                sleep_error = KeyboardInterrupt if scenario == "interrupt" else None
+                proc.wait.side_effect = reap
+                with patch.object(control.os, "name", "posix"), \
+                     patch.object(control.signal, "SIGKILL", 9, create=True), \
+                     patch.object(control.os, "killpg", side_effect=signal_group, create=True), \
+                     patch.object(control, "preflight_posix_wait"), \
+                     patch.object(control, "observe_posix_leader", side_effect=observe), \
+                     patch.object(control.subprocess, "Popen", return_value=proc), \
+                     patch.object(control.time, "monotonic", side_effect=[0, 0, 1]), \
+                     patch.object(control.time, "sleep", side_effect=sleep_error):
+                    if scenario == "normal":
+                        self.assertEqual(control.run_process(["child"], 1, cwd=env.ROOT)[0], 0)
+                    else:
+                        with self.assertRaises(TimeoutExpired if scenario == "timeout" else KeyboardInterrupt):
+                            control.run_process(["child"], 1, cwd=env.ROOT)
+                self.assertEqual(actions, ["observe", "observe", "signal", "reap"])
+                proc.poll.assert_not_called()
+
+    def test_posix_lost_leader_never_signals_reused_group(self):
+        import process_control as control
+        for returncode, error in ((0, None), (None, ChildProcessError())):
+            with self.subTest(returncode=returncode):
+                proc = Mock(pid=321, stdin=None, returncode=returncode)
+                with patch.object(control, "require_posix_wait"), \
+                     patch.object(control, "posix_wait_flags", return_value=7), \
+                     patch.object(control.os, "P_PID", 1, create=True), \
+                     patch.object(control.os, "waitid", side_effect=error, create=True) as waitid, \
+                     patch.object(control.os, "killpg", create=True) as kill_group:
+                    with self.assertRaises(OSError):
+                        control.cleanup(proc, None, None, False)
+                    kill_group.assert_not_called()
+                    self.assertEqual(waitid.call_count, int(returncode is None))
+
+    def test_posix_preflight_rejects_missing_capabilities_and_sigchld_handlers(self):
+        import process_control as control
+        with patch.object(control.os, "name", "posix"), \
+             patch.object(control.subprocess, "Popen") as popen:
+            with patch.object(control.os, "waitid", None, create=True):
+                with self.assertRaisesRegex(OSError, "requires waitid"):
+                    with control.process_group(["child"], {}):
+                        self.fail("unsupported process supervision")
+            for disposition in (control.signal.SIG_IGN, lambda *_: None, control.signal.SIG_DFL):
+                import errno
+                kernel_error = OSError(errno.EINVAL, "unsupported flags")
+                with patch.object(control.os, "waitid", Mock(), create=True), \
+                     patch.object(control.os, "P_PID", 1, create=True), \
+                     patch.object(control.os, "WEXITED", 2, create=True), \
+                     patch.object(control.os, "WNOHANG", 4, create=True), \
+                     patch.object(control.os, "WNOWAIT", 8, create=True), \
+                     patch.object(control.signal, "SIGCHLD", 17, create=True), \
+                     patch.object(control.signal, "getsignal", return_value=disposition), \
+                     patch.object(control.os.waitid, "side_effect", kernel_error):
+                    message = "unsupported flags" if disposition == control.signal.SIG_DFL else "default SIGCHLD"
+                    with self.assertRaisesRegex(OSError, message):
+                        with control.process_group(["child"], {}):
+                            self.fail("unsupported SIGCHLD handler")
+            popen.assert_not_called()
 
 
 if __name__ == "__main__":

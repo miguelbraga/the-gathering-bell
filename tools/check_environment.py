@@ -224,14 +224,25 @@ def php_checks(args, strict, need_ssl):
 
 
 def launch_probe(cache):
+    import process_control
+
     command = [sys.executable, "-X", "utf8", "-B", str(ROOT / "tests/browser_support.py")]
     if cache:
         command.append(str(Path(cache).resolve()) if cache != "0" else cache)
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
-                            encoding="utf-8", errors="replace")
-    if result.returncode == 0 and "CDP launch arguments verified" in result.stdout:
-        return Finding("OK", "Chromium launch", result.stdout.strip())
-    if result.returncode == 6:
+    try:
+        code, stdout, _ = process_control.run_process(command, 60, cwd=ROOT)
+    except subprocess.TimeoutExpired as exc:
+        return Finding("ERROR", "Chromium launch",
+                       "Probe exceeded its 60-second deadline." + process_control.cleanup_note(exc), 124)
+    except KeyboardInterrupt as exc:
+        return Finding("ERROR", "Chromium launch",
+                       "Probe interrupted." + process_control.cleanup_note(exc), 130)
+    except OSError as exc:
+        return Finding("ERROR", "Chromium launch",
+                       "Process supervision or cleanup failed." + process_control.cleanup_note(exc), 4)
+    if code == 0 and "CDP launch arguments verified" in stdout:
+        return Finding("OK", "Chromium launch", stdout.strip())
+    if code == 6:
         return Finding("ERROR", "Chromium launch", "Check approved versions and sandbox flags.", 6)
     return Finding("ERROR", "Chromium launch", "Check cache, CDP and process permissions.", 4)
 
