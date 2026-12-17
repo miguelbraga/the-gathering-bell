@@ -1098,3 +1098,11 @@ msgstr ""
 msgid "Calendar API: the reader role is required exactly."
 msgstr ""
 
+
+#: the-gathering-bell.php:636
+msgid "The configured Google Calendar ID is invalid. Enter a valid ID in Settings or confirm that you want to disable publication."
+msgstr ""
+
+#: the-gathering-bell.php:669
+msgid "Disable calendar publication if the ID is left empty."
+msgstr ""
