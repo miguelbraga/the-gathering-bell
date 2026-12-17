@@ -87,8 +87,9 @@ final class Core {
         $label = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
         return preg_match('/\A'.$label.'(?:\.'.$label.')+\z/', $domain) ? $id : null;
     }
-    public static function credential_path() {
-        return defined('GATHERING_BELL_GOOGLE_CREDENTIALS') ? (string) GATHERING_BELL_GOOGLE_CREDENTIALS : '';
+    public static function credential_path(): ?string {
+        $path = defined('GATHERING_BELL_GOOGLE_CREDENTIALS') ? GATHERING_BELL_GOOGLE_CREDENTIALS : '';
+        return is_string($path) ? $path : null;
     }
     // Convert public English attributes to the established internal representation.
     public static function attributes($atts) {
@@ -113,6 +114,8 @@ final class Core {
             'Calendar API: the reader role is required exactly.' => __('Calendar API: the reader role is required exactly.', 'the-gathering-bell'),
             'The PHP OpenSSL extension is unavailable.' => __('The PHP OpenSSL extension is unavailable.', 'the-gathering-bell'),
             'PHP cannot access the credentials file.' => __('PHP cannot access the credentials file.', 'the-gathering-bell'),
+            'Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT.' => __('Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT.', 'the-gathering-bell'),
+            'Use an absolute filesystem path for the Google credentials in wp-config.php.' => __('Use an absolute filesystem path for the Google credentials in wp-config.php.', 'the-gathering-bell'),
             'The credentials file must be outside the public web root and WordPress installation.' => __('The credentials file must be outside the public web root and WordPress installation.', 'the-gathering-bell'),
             'Synchronization time limit reached.' => __('Synchronization time limit reached.', 'the-gathering-bell'),
             ': HTTPS connection failed.' => __(': HTTPS connection failed.', 'the-gathering-bell'),
@@ -220,23 +223,121 @@ final class Core {
         // Preserve the fingerprint of compatible The Gathering Bell snapshots.
         return hash('sha256', $tz === self::TZ && $months === 12 ? $id : wp_json_encode([$id, $tz, $months]));
     }
+    // Normalize separators only on Windows; a backslash is an ordinary POSIX filename byte.
+    private static function local_absolute_path($value): ?string {
+        if (!is_string($value) || $value === '' || preg_match('/[\x00-\x1f\x7f]/', $value)) return null;
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $value = str_replace('\\', '/', $value);
+            if (!preg_match('~\A[A-Za-z]:/~', $value) || preg_match('/[<>:"|?*]/', substr($value, 2)) ||
+                preg_match('//u', $value) !== 1) return null;
+            foreach (explode('/', substr($value, 3)) as $part) {
+                if ($part === '') continue;
+                // Win32 aliases, alternate streams, and trailing dots/spaces are ambiguous.
+                if (preg_match('/[. ]\z/', $part) || preg_match('/\A(?:CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³]|CONIN\$|CONOUT\$|CLOCK\$) *(?:\.|\z)/iu', $part)) return null;
+            }
+        } elseif ($value[0] !== '/' || str_starts_with($value, '//')) {
+            return null;
+        }
+        foreach (explode('/', $value) as $part) {
+            if ($part === '.' || $part === '..') return null;
+        }
+        // Collapse redundant interior separators without changing the meaning of POSIX names.
+        $path = preg_replace('~/+~', '/', $value);
+        if (DIRECTORY_SEPARATOR === '/' && preg_match('~\A/(?:dev|proc|sys)(?:/|\z)~', $path)) return null;
+        return $path;
+    }
+    private static function canonical_path(string $path): ?string {
+        // Recheck resolved names, including Windows junctions, until the route stabilizes.
+        for ($i = 0; $i < 8; ++$i) {
+            $resolved = self::local_absolute_path(@realpath($path));
+            if ($resolved === null) return null;
+            if ($resolved === $path) return $resolved;
+            $path = $resolved;
+        }
+        return null;
+    }
+    private static function within_root(string $path, string $root): bool {
+        $root = rtrim($root, '/');
+        $path = rtrim($path, '/');
+        if (DIRECTORY_SEPARATOR === '\\') {
+            // Compare whole components, including the drive. Refuse an uncertain comparison.
+            return preg_match('~\A'.preg_quote($root, '~').'(?:/|\z)~iu', $path) !== 0;
+        }
+        return $path === $root || str_starts_with($path, $root.'/');
+    }
+    private static function public_roots(bool $cli): array {
+        $roots = [ABSPATH];
+        $document_root = null;
+        if (array_key_exists('DOCUMENT_ROOT', $_SERVER)) {
+            if (!is_string($_SERVER['DOCUMENT_ROOT'])) self::unverified_roots();
+            $document_root = wp_unslash($_SERVER['DOCUMENT_ROOT']);
+            if (!$cli || $document_root !== '') $roots[] = $document_root;
+        }
+        if (defined('GATHERING_BELL_PUBLIC_ROOT')) {
+            $roots[] = GATHERING_BELL_PUBLIC_ROOT;
+        } elseif ($document_root === null || ($cli && $document_root === '')) {
+            self::unverified_roots();
+        }
+        $known = [];
+        foreach ($roots as $value) {
+            $path = self::local_absolute_path($value);
+            $resolved = $path === null ? null : self::canonical_path($path);
+            if ($resolved === null || !@is_dir($resolved) ||
+                (DIRECTORY_SEPARATOR !== '\\' && !@is_executable($resolved))) self::unverified_roots();
+            $directory = @opendir($resolved);
+            if ($directory === false) self::unverified_roots();
+            closedir($directory);
+            $known[] = $path;
+            $known[] = $resolved;
+        }
+        return array_unique($known);
+    }
+    private static function unverified_roots(): never {
+        throw new SyncError('Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT.', 403);
+    }
+    private static function require_private_path(string $path, array $roots): void {
+        foreach ($roots as $root) {
+            if (self::within_root($path, $root)) {
+                throw new SyncError('The credentials file must be outside the public web root and WordPress installation.', 403);
+            }
+        }
+    }
+    private static function resolve_credentials_file(): string {
+        $configured = self::local_absolute_path(self::credential_path());
+        if ($configured === null) throw new SyncError('Use an absolute filesystem path for the Google credentials in wp-config.php.', 403);
+        clearstatcache(true);
+        $roots = self::public_roots(in_array(PHP_SAPI, ['cli', 'phpdbg'], true));
+        self::require_private_path($configured, $roots);
+        $path = self::canonical_path($configured);
+        if ($path === null) throw new SyncError('PHP cannot access the credentials file.', 403);
+        self::require_private_path($path, $roots);
+        if (!@is_file($path)) throw new SyncError('PHP cannot access the credentials file.', 403);
+        // An alias can enter a public directory and then link back out to a private file.
+        for ($parent = dirname($configured); ; $parent = dirname($parent)) {
+            $normalized = self::local_absolute_path($parent);
+            $resolved = $normalized === null ? null : self::canonical_path($normalized);
+            if ($resolved === null) throw new SyncError('PHP cannot access the credentials file.', 403);
+            self::require_private_path($resolved, $roots);
+            // Once on the canonical route, its higher parents have already been resolved.
+            if ((self::within_root($resolved, $normalized) && self::within_root($normalized, $resolved) &&
+                self::within_root($path, $resolved)) || $parent === dirname($parent)) break;
+        }
+        return $path;
+    }
+    private static function read_credentials_file(): string {
+        $path = self::resolve_credentials_file();
+        // Clear the realpath cache and confirm the same private destination immediately
+        // before reading. This check and the read are not atomic.
+        if (self::resolve_credentials_file() !== $path) throw new SyncError('PHP cannot access the credentials file.', 403);
+        $raw = @file_get_contents($path, false, null, 0, 65536);
+        if ($raw === false) throw new SyncError('PHP cannot access the credentials file.', 403);
+        return $raw;
+    }
     private static function credentials() {
         if (!self::calendar_connected() || self::credential_path() === '') throw new SyncError('Configure the calendar ID in the plugin settings and the credentials path in wp-config.php.', 403);
         if (!function_exists('openssl_sign')) throw new SyncError('The PHP OpenSSL extension is unavailable.', 403);
-        $path = realpath(self::credential_path());
-        if (!$path || !is_file($path) || !is_readable($path)) throw new SyncError('PHP cannot access the credentials file.', 403);
-        // The server path is canonicalized, not text-sanitized (which could alter the directory).
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Trusted server path, validated by realpath.
-        $document_root = isset($_SERVER['DOCUMENT_ROOT']) && is_string($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '';
-        $normalized = wp_normalize_path($path);
-        foreach ([ABSPATH, $document_root] as $root) {
-            if (!$root || !($root = realpath($root))) continue;
-            $prefix = rtrim(wp_normalize_path($root), '/') . '/';
-            if (DIRECTORY_SEPARATOR === '\\') { $prefix = strtolower($prefix); $normalized = strtolower($normalized); }
-            if (str_starts_with($normalized, $prefix)) throw new SyncError('The credentials file must be outside the public web root and WordPress installation.', 403);
-        }
-        $raw = @file_get_contents($path, false, null, 0, 65536);
-        $key = is_string($raw) ? json_decode($raw, true) : null;
+        $raw = self::read_credentials_file();
+        $key = json_decode($raw, true);
         if (!is_array($key) || ($key['type'] ?? '') !== 'service_account' || !is_string($key['client_email'] ?? null) || !is_email($key['client_email']) || !is_string($key['private_key'] ?? null) || $key['private_key'] === '' || (isset($key['private_key_id']) && !is_string($key['private_key_id']))) throw new SyncError('Invalid service account JSON file.', 403);
         return $key;
     }
@@ -652,7 +753,7 @@ final class Core {
         if (($state['calendar'] ?? '') !== self::fingerprint()) $state = [];
         $event = wp_get_scheduled_event(self::HOOK); $lock = self::lock_value(); $token = get_transient(self::TOKEN);
         $sources = ['cron'=>'WP-Cron','front'=>__('On demand', 'the-gathering-bell'),'manual'=>__('Manual', 'the-gathering-bell')];
-        $rows = [__('ID configured', 'the-gathering-bell')=>self::calendar_connected() ? __('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), __('Credentials configured', 'the-gathering-bell')=>self::credential_path() !== ''?__('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), 'OpenSSL'=>function_exists('openssl_sign')?__('Available', 'the-gathering-bell'):__('Unavailable', 'the-gathering-bell'), __('Last attempt', 'the-gathering-bell')=>!empty($state['at'])?wp_date(self::date_format().' '.self::time_format(),$state['at'],$tz):__('Not attempted yet', 'the-gathering-bell'), __('Result', 'the-gathering-bell')=>self::diagnostic_message($state['message']??__('No data', 'the-gathering-bell')), __('Last successful synchronization', 'the-gathering-bell')=>$cache?wp_date(self::date_format().' '.self::time_format(),$cache['at'],$tz):__('No data', 'the-gathering-bell'), __('Cached events', 'the-gathering-bell')=>$cache?count($cache['events']):0, __('Next WP-Cron task', 'the-gathering-bell')=>$event?wp_date(self::date_format().' '.self::time_format(),$event->timestamp,$tz):__('Not scheduled', 'the-gathering-bell'), __('Actual scheduled interval', 'the-gathering-bell')=>$event ? ($event->interval ?? 0) . ' s' : __('No task', 'the-gathering-bell'), __('Automatic WP-Cron', 'the-gathering-bell')=>defined('DISABLE_WP_CRON') && DISABLE_WP_CRON?__('Disabled in global configuration', 'the-gathering-bell'):__('Enabled (request-dependent)', 'the-gathering-bell'), __('On-demand updates', 'the-gathering-bell')=>self::settings()['on_demand']?__('Enabled', 'the-gathering-bell'):__('Disabled', 'the-gathering-bell'), __('Cache age', 'the-gathering-bell')=>$cache?max(0,time()-$cache['at']).' s':__('No data', 'the-gathering-bell'), __('Last attempt source', 'the-gathering-bell')=>$sources[$state['source']??'']??__('No data', 'the-gathering-bell'), __('Last attempt duration', 'the-gathering-bell')=>isset($state['duration'])?number_format_i18n((float)$state['duration'],2).' s':__('No data', 'the-gathering-bell'), __('Cached token', 'the-gathering-bell')=>is_array($token)&&($token['expires']??0)>time()+60?__('Present (time validity)', 'the-gathering-bell'):__('Missing or expired', 'the-gathering-bell'), __('Lock', 'the-gathering-bell')=>self::lock_expiry($lock)>time()?__('Running', 'the-gathering-bell'):__('Free', 'the-gathering-bell'), __('Time zone', 'the-gathering-bell')=>$tz->getName()];
+        $rows = [__('ID configured', 'the-gathering-bell')=>self::calendar_connected() ? __('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), __('Credentials configured', 'the-gathering-bell')=>self::local_absolute_path(self::credential_path()) !== null?__('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), 'OpenSSL'=>function_exists('openssl_sign')?__('Available', 'the-gathering-bell'):__('Unavailable', 'the-gathering-bell'), __('Last attempt', 'the-gathering-bell')=>!empty($state['at'])?wp_date(self::date_format().' '.self::time_format(),$state['at'],$tz):__('Not attempted yet', 'the-gathering-bell'), __('Result', 'the-gathering-bell')=>self::diagnostic_message($state['message']??__('No data', 'the-gathering-bell')), __('Last successful synchronization', 'the-gathering-bell')=>$cache?wp_date(self::date_format().' '.self::time_format(),$cache['at'],$tz):__('No data', 'the-gathering-bell'), __('Cached events', 'the-gathering-bell')=>$cache?count($cache['events']):0, __('Next WP-Cron task', 'the-gathering-bell')=>$event?wp_date(self::date_format().' '.self::time_format(),$event->timestamp,$tz):__('Not scheduled', 'the-gathering-bell'), __('Actual scheduled interval', 'the-gathering-bell')=>$event ? ($event->interval ?? 0) . ' s' : __('No task', 'the-gathering-bell'), __('Automatic WP-Cron', 'the-gathering-bell')=>defined('DISABLE_WP_CRON') && DISABLE_WP_CRON?__('Disabled in global configuration', 'the-gathering-bell'):__('Enabled (request-dependent)', 'the-gathering-bell'), __('On-demand updates', 'the-gathering-bell')=>self::settings()['on_demand']?__('Enabled', 'the-gathering-bell'):__('Disabled', 'the-gathering-bell'), __('Cache age', 'the-gathering-bell')=>$cache?max(0,time()-$cache['at']).' s':__('No data', 'the-gathering-bell'), __('Last attempt source', 'the-gathering-bell')=>$sources[$state['source']??'']??__('No data', 'the-gathering-bell'), __('Last attempt duration', 'the-gathering-bell')=>isset($state['duration'])?number_format_i18n((float)$state['duration'],2).' s':__('No data', 'the-gathering-bell'), __('Cached token', 'the-gathering-bell')=>is_array($token)&&($token['expires']??0)>time()+60?__('Present (time validity)', 'the-gathering-bell'):__('Missing or expired', 'the-gathering-bell'), __('Lock', 'the-gathering-bell')=>self::lock_expiry($lock)>time()?__('Running', 'the-gathering-bell'):__('Free', 'the-gathering-bell'), __('Time zone', 'the-gathering-bell')=>$tz->getName()];
         self::table($rows); self::action_form('gathering_bell_poc_sync','gathering_bell_poc_manual',__('Synchronize now', 'the-gathering-bell')); self::action_form('gathering_bell_clear','gathering_bell_clear',__('Clear cache and diagnostics', 'the-gathering-bell'),true);
         echo ('<p>' . esc_html__('Clearing the cache does not remove the calendar or credentials. WP-Cron or an on-demand request may refill it.', 'the-gathering-bell') . '</p><p>' . esc_html__('In dynamic mode, exclude REST endpoints and the fallback list from caches and CDNs. In server mode, exclude pages containing shortcodes. External cron is not required.', 'the-gathering-bell') . '</p></div>');
     }

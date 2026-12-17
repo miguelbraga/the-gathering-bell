@@ -27,6 +27,7 @@ Requirements: WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. No Composer, SSH
 3. Store the JSON outside WordPress and every public document root, with restrictive permissions (0600 where feasible). Never upload it to the media library or share the private key.
 4. Add this to wp-config.php before loading WordPress, substituting your actual path:
    `define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/USER/private/google-calendar.json');`
+   Supply an absolute filesystem path; relative paths, PHP wrappers, explicit UNC paths and device paths are rejected. If DOCUMENT_ROOT is absent in HTTP, or absent/empty in WP-CLI or CLI cron, set GATHERING_BELL_PUBLIC_ROOT to the verified public directory. A supplied invalid HTTP root always blocks reading. The installation guide describes the operator's responsibilities and limits.
 5. Upload the ZIP, activate, open The Gathering Bell > Settings and enter the Google Calendar ID. Save and synchronize manually in Diagnostics. Keep native WP-Cron enabled; do not change unrelated cron tasks.
 6. Configure appearance and integration. Insert the shortcodes and check cache exclusions below.
 

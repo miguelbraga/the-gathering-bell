@@ -15,6 +15,16 @@ Back up staging. Add to wp-config.php before WordPress loads, using the real pri
 define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/USER/private/google-calendar.json');
 ```
 
+Use an absolute filesystem path to a regular file readable by PHP. A Windows drive path such as `C:/site-private/google-calendar.json` is supported. Relative paths, PHP wrappers, explicit UNC paths and device paths are refused. Keep the configured name and its resolved destination outside the WordPress directory and every public root.
+
+On shared hosting, confirm the public document root with the hosting provider. If HTTP omits `DOCUMENT_ROOT`, or WP-CLI or CLI-driven cron receives an absent or empty value, declare the actual public directory in `wp-config.php`:
+
+```php
+define('GATHERING_BELL_PUBLIC_ROOT', '/home/USER/public_html');
+```
+
+This directory must be verifiable by PHP and is checked alongside WordPress and any known server document root. HTTP and WP-Cron triggered through HTTP reject a supplied empty, invalid or inaccessible `DOCUMENT_ROOT` even with the constant. CLI only treats absence or an empty string as missing. Use restrictive permissions for the credential and its parent directories. The administrator must account for other virtual hosts, aliases, links from public locations (including hard links), mapped drives, remote mounts and storage aliases. PHP cannot reliably detect all of these or prove that a file is protected from HTTP or physically local.
+
 Upload the **installable plugin ZIP**, not the development bundle. Activate, open The Gathering Bell → Settings, enter Calendar ID and save. In Diagnostics, select Synchronize now. Confirm success and event count. Keep native WP-Cron enabled. No Composer, external cron or browser API key is required. Choose theme/palette and freshness settings in Appearance; loading mode in Integration; use Shortcodes to generate syntax.
 
 ```text

@@ -1092,3 +1092,11 @@ msgstr ""
 #: the-gathering-bell.php:669
 msgid "Disable calendar publication if the ID is left empty."
 msgstr ""
+
+#: the-gathering-bell.php:117
+msgid "Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT."
+msgstr ""
+
+#: the-gathering-bell.php:118
+msgid "Use an absolute filesystem path for the Google credentials in wp-config.php."
+msgstr ""

@@ -15,6 +15,16 @@ Faz uma cópia de segurança. Acrescenta ao wp-config.php, antes do carregamento
 define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/UTILIZADOR/private/google-calendar.json');
 ```
 
+Indica um caminho absoluto do sistema de ficheiros para um ficheiro regular e legível pelo PHP. Em Windows, podes usar, por exemplo, `C:/site-private/google-calendar.json`. São rejeitados caminhos relativos, wrappers PHP, caminhos UNC explícitos e caminhos de dispositivos. Mantém o caminho configurado e o destino resolvido fora da instalação WordPress e de todas as raízes públicas.
+
+Num alojamento partilhado, confirma a raiz pública com o fornecedor. Se o servidor HTTP não fornecer `DOCUMENT_ROOT`, ou se o WP-CLI ou o cron executado por CLI receberem um valor ausente ou vazio, indica a diretoria pública real no `wp-config.php`:
+
+```php
+define('GATHERING_BELL_PUBLIC_ROOT', '/home/UTILIZADOR/public_html');
+```
+
+O PHP tem de conseguir verificar a diretoria. Esta é avaliada juntamente com o WordPress e qualquer raiz pública conhecida do servidor. Em HTTP, incluindo no WP-Cron acionado por HTTP, um `DOCUMENT_ROOT` presente mas vazio, inválido ou inacessível bloqueia a leitura, mesmo com a constante. Em CLI, só a ausência ou o valor vazio equivalem a omissão. Restringe as permissões do ficheiro e das diretorias superiores. Cabe ao administrador verificar outros virtual hosts, aliases, ligações a partir de locais públicos (incluindo hard links), unidades mapeadas, montagens remotas e aliases de armazenamento. O PHP não consegue detetar todos estes casos de forma fiável nem comprovar que o ficheiro esteja protegido do acesso HTTP ou que o armazenamento seja fisicamente local.
+
 Carrega o **ZIP instalável**, não o pacote de desenvolvimento. Ativa, acede a The Gathering Bell → Definições, introduz o ID e guarda. Em Diagnóstico, seleciona Sincronizar agora. Confirma o sucesso e a contagem de eventos. Mantém o WP-Cron nativo ativo. Não necessitas de Composer, cron externo ou chave de API para o navegador. Escolhe o tema, paleta e indicador em Apresentação; o método em Integração; gera a sintaxe em Shortcodes.
 
 ```text

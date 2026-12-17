@@ -1127,3 +1127,11 @@ msgstr "O ID do Google Calendar configurado é inválido. Introduza um ID válid
 #: the-gathering-bell.php:669
 msgid "Disable calendar publication if the ID is left empty."
 msgstr "Desativar a publicação do calendário se o ID ficar vazio."
+
+#: the-gathering-bell.php:117
+msgid "Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT."
+msgstr "Não é possível verificar as raízes públicas. Verifica DOCUMENT_ROOT e GATHERING_BELL_PUBLIC_ROOT."
+
+#: the-gathering-bell.php:118
+msgid "Use an absolute filesystem path for the Google credentials in wp-config.php."
+msgstr "Indica um caminho absoluto do sistema de ficheiros para as credenciais Google em wp-config.php."

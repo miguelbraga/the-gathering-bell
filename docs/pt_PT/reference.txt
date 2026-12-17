@@ -7,6 +7,7 @@ INSTALAÇÃO NOVA
 1. Criar calendário destinado à divulgação, separado da agenda interna. Ativar Google Calendar API no Google Cloud, criar Service Account dedicada, gerar JSON e partilhar apenas o calendário de divulgação com a permissão reader.
 2. Guardar o JSON fora da raiz pública e da instalação WordPress, com permissões restritas. Nunca o enviar para a biblioteca multimédia. No wp-config.php, antes do carregamento do WordPress:
    define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/UTILIZADOR/private/google-calendar.json');
+   Indicar um caminho absoluto do sistema de ficheiros. São rejeitados caminhos relativos, wrappers PHP, UNC explícitos e caminhos de dispositivos. Se DOCUMENT_ROOT estiver ausente em HTTP, ou ausente ou vazio em WP-CLI ou cron por CLI, definir GATHERING_BELL_PUBLIC_ROOT com a diretoria pública verificável. Uma raiz HTTP fornecida mas inválida impede a leitura. Consulta os limites e responsabilidades no guia de instalação.
 3. Instalar o ZIP, ativar e definir o ID do calendário em The Gathering Bell > Definições. Guardar e sincronizar manualmente no Diagnóstico. Manter o WP-Cron nativo.
 4. Configurar Apresentação e Integração. Inserir shortcodes e verificar exclusões da cache.
 

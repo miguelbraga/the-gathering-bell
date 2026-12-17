@@ -5,15 +5,39 @@ set_error_handler(static function (int $severity, string $message, string $file,
     if (!(error_reporting() & $severity)) return false;
     throw new ErrorException($message, 0, $severity, $file, $line);
 });
-define('ABSPATH', __DIR__.'/fake-wp/');
+$credentialCase = in_array('--wpr004-case', $argv, true) ? json_decode($argv[2], true, 512, JSON_THROW_ON_ERROR) : null;
 $invalidConstant = in_array('--wpr001-invalid-constant', $argv, true);
 $fallback = in_array('--wpr001-fallback', $argv, true) || in_array('--wpr001-fallback-control', $argv, true);
 define('GATHERING_BELL_GOOGLE_CALENDAR_ID', $invalidConstant ? false : 'Default@example.org');
-$testKey = tempnam(sys_get_temp_dir(), 'tgb-test-');
-if ($testKey === false) { throw new RuntimeException('Cannot create temporary fixture'); }
-if (!$invalidConstant) define('GATHERING_BELL_GOOGLE_CREDENTIALS', $testKey);
-define('PAROQUIA_GOOGLE_CREDENTIALS', $testKey);
-register_shutdown_function(static function () use ($testKey) { if (is_file($testKey)) { unlink($testKey); } });
+if ($credentialCase === null) {
+    $testKey = tempnam(sys_get_temp_dir(), 'tgb-test-');
+    if ($testKey === false || !mkdir($testKey.'-web') || !mkdir($testKey.'-web/wp')) {
+        throw new RuntimeException('Cannot create temporary fixtures');
+    }
+    define('ABSPATH', $testKey.'-web/wp/');
+    define('GATHERING_BELL_PUBLIC_ROOT', $testKey.'-web');
+    unset($_SERVER['DOCUMENT_ROOT']);
+    if (!$invalidConstant) define('GATHERING_BELL_GOOGLE_CREDENTIALS', $testKey);
+    define('PAROQUIA_GOOGLE_CREDENTIALS', $testKey);
+    register_shutdown_function(static function () use ($testKey) {
+        if (is_file($testKey)) unlink($testKey);
+        rmdir($testKey.'-web/wp');
+        rmdir($testKey.'-web');
+    });
+} else {
+    if (isset($credentialCase['open_basedir']) && ini_set('open_basedir', $credentialCase['open_basedir']) === false) {
+        throw new RuntimeException('Cannot enable isolated open_basedir fixture');
+    }
+    define('ABSPATH', $credentialCase['abspath']);
+    foreach (['key'=>'GATHERING_BELL_GOOGLE_CREDENTIALS','root'=>'GATHERING_BELL_PUBLIC_ROOT'] as $name=>$constant) {
+        if (array_key_exists($name, $credentialCase)) define($constant, $credentialCase[$name]);
+    }
+    unset($_SERVER['DOCUMENT_ROOT']);
+    if (array_key_exists('document', $credentialCase)) {
+        $doc = $credentialCase['document'];
+        $_SERVER['DOCUMENT_ROOT'] = is_string($doc) ? addslashes($doc) : $doc;
+    }
+}
 $store=['active_plugins'=>['agenda-paroquial/agenda-paroquial.php'],'gathering_bell_legacy_migration'=>true];
 $transients=[]; $scheduled=[]; $count=0; $nonce_ok=true; $cap=true; $remote=[];
 function add_action($name,$callback,...$a){$GLOBALS['actions'][$name][]=$callback;} function add_filter(...$a){} function add_shortcode($name,$callback){$GLOBALS['shortcodes'][$name]=$callback;} function register_activation_hook(...$a){} function register_deactivation_hook(...$a){} function is_multisite(){return false;}
@@ -42,6 +66,52 @@ use TheGatheringBell\Core;use TheGatheringBell\RestApi;use TheGatheringBell\Fres
 function check($b,$s){global $count;if(!$b){fwrite(STDERR,"FAIL $s\n");exit(1);}++$count;echo "PASS $s\n";}
 $ref=new ReflectionClass(Core::class);
 function reload_fixture_settings(){ (new ReflectionClass(Core::class))->getMethod('reload_settings')->invoke(null); }
+if ($credentialCase !== null) {
+    $store[Core::SETTINGS]=['id'=>'fixtures@example.org','on_demand'=>0];
+    $digest=$ref->getMethod('fingerprint')->invoke(null);
+    $store[Core::CACHE]=['schema'=>2,'calendar'=>$digest,'at'=>time(),'events'=>[]];
+    $transients[Core::TOKEN]=['identity'=>hash('sha256',"fake@example.com\nfake-test-key\n".Core::SCOPE),'token'=>'dummy-token','expires'=>time()+3600];
+    $remote=[['code'=>200,'body'=>'{"kind":"calendar#events","accessRole":"reader","items":[]}']];
+    if (isset($credentialCase['replace_link'])) {
+        [$link,$file]=$credentialCase['replace_link'];
+        check(realpath($link)!==false,'warm realpath cache for fixture link');
+        check(unlink($link) && symlink($file,$link),'replace fixture link');
+    }
+    if (isset($credentialCase['replace_junction'])) {
+        [$link,$alternate,$old]=$credentialCase['replace_junction'];
+        check(realpath($link)!==false,'warm realpath cache for fixture junction');
+        check(rename($link,$old) && rename($alternate,$link),'replace fixture junction');
+    }
+    if (array_key_exists('http_roots', $credentialCase)) {
+        $verified = true;
+        try {
+            $ref->getMethod('public_roots')->invoke(null,false);
+        } catch (TheGatheringBell\SyncError $e) {
+            $verified = false;
+            check($e->getCode()===403,'root verification has configuration error status');
+        }
+        check($verified===$credentialCase['http_roots'],'HTTP root policy');
+        echo "TOTAL $count\n";
+        exit;
+    }
+    $before=[$store,$transients,$http_calls??[],$writes??[]];
+    $response=RestApi::info(new Req([]));
+    check($before===[$store,$transients,$http_calls??[],$writes??[]],'info remains read-only');
+    $public=json_encode($response);
+    check(is_string($public) && !str_contains($public,'fake@example.com') && !str_contains($public,'fake-test-key') &&
+        !str_contains($public,'dummy-token') && !str_contains($public,'WPR004-PRIVATE'),'info omits credential data and private paths');
+    Core::sync('manual');
+    $result=get_option(Core::STATE);
+    check(($result['ok']??null)===$credentialCase['accept'],'sync result matches credential policy: '.($result['message']??'no result'));
+    if (!$credentialCase['accept']) {
+        check(empty($http_calls) && get_transient(Core::TOKEN)===false && !isset($store[Core::CACHE]),'rejection blocks provider calls and invalidates snapshot and token');
+        check(($result['message']??null)===$credentialCase['message'],'fixed diagnostic confirms rejection before JSON decoding');
+    } else {
+        check(count($http_calls??[])===1 && $http_calls[0][0]==='GET','private readable fixture reaches only the mocked Calendar API');
+    }
+    echo "TOTAL $count\n";
+    exit;
+}
 if ($invalidConstant) {
     check(Core::settings()['id']===null && Core::public_cache()===[],'non-string constant stays invalid');
     check(Core::activate() && !array_key_exists('id',get_option(Core::SETTINGS)) && Core::settings()['id']===null,'installation does not persist the invalid constant');
