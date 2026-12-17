@@ -29,6 +29,7 @@ final class RestApi {
         if(!self::ours($req)||headers_sent()) return $served;
         header('Cache-Control: no-store, max-age=0, must-revalidate',true);
         header_remove('Access-Control-Allow-Origin'); header_remove('Access-Control-Allow-Credentials'); header_remove('Access-Control-Allow-Methods');
+        header_remove('Access-Control-Expose-Headers');
         $origin=$req->get_header('origin');
         if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER); }
         header('Vary: Origin',false);

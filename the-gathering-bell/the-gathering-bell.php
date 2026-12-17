@@ -74,7 +74,6 @@ final class Core {
     public static function activation($network = false) {
         self::translations();
         if ($network) wp_die(esc_html__('Network activation is not supported. Activate separately on each site.', 'the-gathering-bell'));
-        // Old settings are copied, not deleted. Never trust a snapshot from an old worker.
         if (!self::activate()) wp_die(esc_html__('Could not initialize the calendar schedule. Check the configuration and try again.', 'the-gathering-bell'));
     }
     // Null means invalid; the empty string is the explicit disconnected state.

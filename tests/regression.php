@@ -288,4 +288,85 @@ foreach ([['months'=>6],['timezone'=>'UTC']] as $change) {
 }
 check($http_calls===[],'no Google communication during any of the save success and failure scenarios');
 unlink(GATHERING_BELL_GOOGLE_CREDENTIALS);Core::sync('manual');check(Core::public_cache()===[]&&get_transient(Core::TOKEN)===false,'missing local credentials fail closed');
+// WPR-003 covers the complete CORS setting and the administrative save boundary.
+$integration=['mode'=>'dinamico','refresh'=>5,'origins'=>''];
+$padded=str_pad('https://one.example.org',4000);
+$twenty=implode("\n",array_map(static fn($n)=>"https://host$n.example.org",range(1,20)));
+foreach ([
+    ['', ''],
+    ["\r\n \nhttps://one.example.org\r\n\nhttps://two.example.org\n", "https://one.example.org\nhttps://two.example.org"],
+    ["HTTPS://Example.ORG:443\nhttp://EXAMPLE.org:80\nhttp://EXAMPLE.org:65535","https://example.org\nhttp://example.org\nhttp://example.org:65535"],
+    ["http://127.0.0.1:8080\nhttps://[2001:0DB8:0:0:0:0:0:1]:443\nhttps://[::1]:9443","http://127.0.0.1:8080\nhttps://[2001:db8::1]\nhttps://[::1]:9443"],
+    ["https://[::ffff:192.0.2.1]\nhttps://[::ffff:c000:201]",'https://[::ffff:c000:201]'],
+    ["https://one.example.org\nhttps://one.example.org\n HTTPS://ONE.EXAMPLE.ORG:443 ",'https://one.example.org'],
+    [$twenty,$twenty], [$twenty."\nhttps://HOST1.EXAMPLE.ORG:443",$twenty], [$padded,'https://one.example.org'],
+] as $i=>[$raw,$expected]) {
+    check(Integration::validate(array_replace($integration,['origins'=>$raw]))===array_replace($integration,['origins'=>$expected]),'valid CORS matrix '.($i+1));
+}
+foreach ([
+    null,false,12,1.5,[],
+    "\xFFhttps://one.example.org","https://one.example.org\n\xFF\nhttps://two.example.org","https://one.example.org\n\xFF",
+    "https://one.example.org\nhttps://bad.example.org/path\nhttps://two.example.org",
+    $twenty."\nhttps://host21.example.org",$padded.' ',
+    'https://example.org:0','https://example.org:65536','https://example.org:-1','https://example.org:',
+    'https://[2001:::1]','https://[2001:db8::1','https://[1234]','https://[::1%25zone]',
+    'http://127.0.0.999','https://-bad.example.org','https://bad..example.org',
+    'https://localhost/path','https://example.org/','https://example.org?q=1','https://example.org#fragment',
+    'https://user:pass@example.org','https://*.example.org','*','null','ftp://example.org',
+    "\0https://example.org","https://example.org\0","https://example.org\t","https://one.example.org\rhttps://two.example.org",
+    "https://example.org\r\nX-Fake-Header: value","https://example.org\u{0085}https://second.example.org",
+] as $i=>$raw) {
+    check(Integration::validate(array_replace($integration,['origins'=>$raw]))===null,'invalid CORS matrix '.($i+1));
+}
+$missingOrigins=$integration; unset($missingOrigins['origins']);
+check(Integration::validate($missingOrigins)===null,'missing origins differs from intentional empty string');
+check(Integration::validate(array_replace($integration,['refresh'=>true]))===null,'boolean refresh is not coerced');
+check(Integration::validate('invalid')===null,'reject non-array settings payload');
+
+$oldIntegration=['mode'=>'servidor','refresh'=>15,'origins'=>'https://allowed.example.org'];
+$store[Integration::OPTION]=$oldIntegration;
+$writes=[]; $http_calls=[];
+check(Integration::allowed_origin('https://test.invalid') && Integration::allowed_origin('https://allowed.example.org'),'website and configured CORS origin allowed');
+check(!Integration::allowed_origin('https://other.example.org') && !Integration::allowed_origin('https://allowed.example.org/') && !Integration::allowed_origin("https://allowed.example.org\r\nX-Fake: test") && !Integration::allowed_origin(null),'nonmatching or malformed request origins denied');
+check($writes===[] && $http_calls===[] && $store[Integration::OPTION]===$oldIntegration,'valid settings and origin decisions are read-only');
+$invalidIntegration=array_replace($oldIntegration,['origins'=>"https://allowed.example.org\n\xFF"]);
+$store[Integration::OPTION]=$invalidIntegration;
+check(Integration::settings()===Integration::defaults() && Integration::allowed_origin('https://test.invalid') && !Integration::allowed_origin('https://allowed.example.org'),'invalid stored list leaves only own site origins allowed');
+check($writes===[] && $http_calls===[] && $store[Integration::OPTION]===$invalidIntegration,'invalid stored settings remain untouched on read');
+$store[Integration::OPTION]=$oldIntegration;
+foreach ([
+    $missingOrigins,array_replace($integration,['origins'=>null]),array_replace($integration,['origins'=>"\xFF"]),
+    array_replace($integration,['origins'=>"https://valid.example.org\nhttps://invalid.example.org/"]),
+    array_replace($integration,['mode'=>'wrong']),array_replace($integration,['refresh'=>false]),'not an array',
+] as $i=>$form) {
+    $_POST=['gathering_bell_integration'=>$form];
+    try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+    check(str_contains($redirect,'status=invalid') && $store[Integration::OPTION]===$oldIntegration && $writes===[],'invalid integration save retains all previous fields '.($i+1));
+}
+$_POST=['gathering_bell_integration'=>$integration];
+foreach ([['cap','DENIED'],['nonce_ok','BAD NONCE']] as [$guard,$message]) {
+    $GLOBALS[$guard]=false;
+    try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+    $GLOBALS[$guard]=true;
+    check(str_starts_with($redirect,$message) && $store[Integration::OPTION]===$oldIntegration && $writes===[],'CORS save preserves settings when denied by '.$guard);
+}
+$fail_option_write=[Integration::OPTION=>true];
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=save_error') && $store[Integration::OPTION]===$oldIntegration,'CORS write failure preserves previous configuration');
+unset($store[Integration::OPTION]);
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=save_error') && !isset($store[Integration::OPTION]),'defaults do not mask failure to write a missing option');
+$fail_option_write=[];
+$store[Integration::OPTION]=$oldIntegration;
+$_POST=['gathering_bell_integration'=>array_replace($integration,['origins'=>addslashes('https://one\\.example.org')])];
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=invalid') && $store[Integration::OPTION]===$oldIntegration,'unslash once leaves literal escape invalid');
+$_POST=['gathering_bell_integration'=>array_replace($integration,['origins'=>"https://UPPER.example.org:443\r\nhttps://upper.example.org"])];
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=saved') && $store[Integration::OPTION]['origins']==='https://upper.example.org','admin save persists normalized CORS configuration');
+$_POST=['gathering_bell_integration'=>$integration];
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=saved') && $store[Integration::OPTION]===$integration,'administrator can intentionally clear the list');
+try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+check(str_contains($redirect,'status=saved') && $store[Integration::OPTION]===$integration && $http_calls===[],'unchanged persisted settings are a successful save without Google');
 echo "TOTAL $count\n";
