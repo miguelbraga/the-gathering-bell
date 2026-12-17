@@ -46,7 +46,7 @@ function get_option($k,$d=false){global $store; return array_key_exists($k,$stor
 function get_transient($k){global $transients;return $transients[$k]??false;} function set_transient($k,$v,$t){global $transients;$GLOBALS['writes'][]=['set_transient',$k];$transients[$k]=$v;return true;} function delete_transient($k){global $transients;$GLOBALS['writes'][]=['delete_transient',$k];if(!empty($GLOBALS['fail_transient_delete'][$k]))return false;unset($transients[$k]);return true;}
 function wp_cache_delete(...$a){} function wp_timezone(){return new DateTimeZone('Europe/Lisbon');} function wp_date($f,$t,$z){return (new DateTimeImmutable('@'.$t))->setTimezone($z)->format($f);} function wp_json_encode($v,$flags=0){return json_encode($v,$flags);} function wp_salt($a){return 'test-salt';}
 function __($s,$d=''){return $s;} function _n($s,$p,$n,$d=''){return $n===1?$s:$p;} function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');} function esc_html__($s,$d=''){return esc_html($s);} function esc_attr($s){return esc_html($s);} function esc_attr__($s,$d=''){return esc_attr($s);} function sanitize_text_field($s){return trim(strip_tags((string)$s));} function sanitize_key($s){return preg_replace('/[^a-z0-9_\-]/','',strtolower($s));} function wp_unslash($s){return is_array($s)?array_map('wp_unslash',$s):(is_string($s)?stripslashes($s):$s);} function wp_normalize_path($p){return str_replace('\\','/',$p);} function is_email($s){return filter_var($s,FILTER_VALIDATE_EMAIL);}
-function wp_parse_url($u){return parse_url($u);} function home_url($p=''){return 'https://test.invalid'.$p;} function site_url($p=''){return home_url($p);} function rest_url($p=''){return home_url('/wp-json/'.$p);} function current_user_can($x){global $cap;return $cap;} function wp_die($s,...$a){throw new RuntimeException('DENIED: '.$s);} function check_admin_referer($a){global $nonce_ok;if(!$nonce_ok)throw new RuntimeException('BAD NONCE');return true;}
+function wp_parse_url($u){return parse_url($u);} function home_url($p=''){return 'https://test.invalid'.$p;} function site_url($p=''){return home_url($p);} function rest_url($p=''){return home_url('/wp-json/'.$p);} function current_user_can($x){global $cap;return $cap && $x==='manage_options';} function wp_die($s,...$a){throw new RuntimeException('DENIED: '.$s,$a[1]['response']??500);} function check_admin_referer($a){global $nonce_ok;if(!$nonce_ok || (!empty($GLOBALS['check_action_nonce']) && ($_REQUEST['_wpnonce']??null)!=='fixture-'.$a))throw new RuntimeException('BAD NONCE',403);return true;}
 function wp_clear_scheduled_hook($h,...$a){global $scheduled;unset($scheduled[$h]);return 1;} function wp_next_scheduled($h){global $scheduled;return $scheduled[$h]??false;}
 function wp_get_scheduled_event($h){return $GLOBALS['scheduled'][$h]??false;} function wp_schedule_event($time,$s,$h,...$a){$GLOBALS['scheduled'][$h]=(object)['timestamp'=>$time,'schedule'=>$s,'interval'=>\TheGatheringBell\Core::settings()['interval']*60];return true;}
 function admin_url($p){return home_url('/wp-admin/'.$p);} function add_query_arg($args,$url){return $url.'?'.http_build_query($args);} function wp_safe_redirect($url){throw new RuntimeException($url);}
@@ -141,6 +141,8 @@ if ($fallback) {
     });
     Integration::plain_page();
 }
+// Keep response header checks possible after earlier assertions have printed.
+ob_start();
 $settings=['name'=>'TGB','id'=>'test@example.com','interval'=>5,'max_age'=>30,'months'=>12,'on_demand'=>0,'limit'=>5,'timezone'=>'Europe/Lisbon'];update_option(Core::SETTINGS,$settings);
 $fingerprint=$ref->getMethod('fingerprint')->invoke(null);$now=time();$tz=Core::display_timezone();
 $eventDay=(new DateTimeImmutable('today', $tz))->modify('+14 days');
@@ -162,6 +164,7 @@ $meta=Freshness::metadata($snap,$now);check($meta['age']===10&&$meta['state']===
 $rows=RestApi::rows($snap,0,PHP_INT_MAX,0,$tz,1);check(count($rows)===1&&$rows[0]['title']==='Mass'&&!isset($rows[0]['visibility']),'REST minimization');$duplicate=$row;$duplicate['title']='duplicate';$later=$row;$later['public_id']=str_repeat('f',64);$later['start']+=100;$later['end']+=100;$bad=$row;$bad['public_id']='bad';$bad['start']-=100;$mixed=['events'=>[$later,$bad,$row,$duplicate]];check(count(RestApi::rows($mixed,0,PHP_INT_MAX,0,$tz,2))===2,'sort, deduplicate and skip invalid rows');check(RestApi::rows($mixed,0,PHP_INT_MAX,0,$tz,1)[0]['id']===$row['public_id'],'limit after filtering and sorting');
 $r=RestApi::upcoming(new Req(['days'=>0,'limit'=>5]));check($r instanceof Resp&&isset($r->headers['X-TGB-Sync']),'REST response freshness header');check(array_keys($r->headers)===['X-TGB-Sync'],'snapshot emits no Agenda Paroquial header');$r=RestApi::events(new Req(['start'=>$day1,'end'=>$day2]));check($r instanceof Resp&&count($r->data)===1,'REST events response');$r=RestApi::events(new Req(['start'=>$day2,'end'=>$day3]));check($r instanceof Resp&&$r->data===[]&&isset($r->headers['X-TGB-Sync']),'empty result still has freshness');
 check(Integration::validate(['mode'=>'dinamico','refresh'=>'5','origins'=>"https://example.com\nhttps://second.example.com"])['origins']==="https://example.com\nhttps://second.example.com",'valid CORS newline preserved');check(Integration::validate(['mode'=>'dinamico','refresh'=>'5','origins'=>'https://example.com/path'])===null,'reject CORS path');check(Core::validate_settings(array_replace($settings,['id'=>'primary']))===null,'reject primary calendar alias');check(Core::validate_settings(array_replace($settings,['max_age'=>'1']))===null,'reject cache shorter than interval');
+$_SERVER['REQUEST_METHOD'] = 'POST';
 foreach([Core::class,Display::class,Integration::class] as $class){$cap=false;try{$class::save();check(false,'capability check');}catch(RuntimeException $e){check(str_starts_with($e->getMessage(),'DENIED'),'deny unauthorized '.$class);}$cap=true;$nonce_ok=false;try{$class::save();check(false,'nonce check');}catch(RuntimeException $e){check($e->getMessage()==='BAD NONCE','deny invalid nonce '.$class);}$nonce_ok=true;}
 // Exercise actual sync logic with mocked database and HTTP; reuse dummy token to avoid signing a real key.
 $key=['type'=>'service_account','client_email'=>'fake@example.com','private_key'=>'fake-test-key'];file_put_contents(GATHERING_BELL_GOOGLE_CREDENTIALS,json_encode($key));
@@ -439,4 +442,64 @@ try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMess
 check(str_contains($redirect,'status=saved') && $store[Integration::OPTION]===$integration,'administrator can intentionally clear the list');
 try { Integration::save(); } catch (RuntimeException $e) { $redirect=$e->getMessage(); }
 check(str_contains($redirect,'status=saved') && $store[Integration::OPTION]===$integration && $http_calls===[],'unchanged persisted settings are a successful save without Google');
+// Exercise the actual registered callbacks with fictitious nonces and state.
+$check_action_nonce=true;
+$handlers=[
+    ['gathering_bell_poc_sync','gathering_bell_poc_manual','attempt'],
+    ['gathering_bell_clear','gathering_bell_clear','cleared'],
+    ['gathering_bell_save','gathering_bell_save','saved'],
+    ['gathering_bell_display_save','gathering_bell_display_save','saved'],
+    ['gathering_bell_integration_save','gathering_bell_integration_save','saved'],
+];
+$coreForm=['name'=>'Method fixture','id'=>'','interval'=>'5','max_age'=>'15','months'=>'12',
+           'limit'=>'100','timezone'=>'Europe/Lisbon','on_demand'=>'0'];
+foreach ($handlers as [$action,$nonce,$success]) {
+    $callback=$actions['admin_post_'.$action][0];
+    $post=[
+        'gathering_bell'=>$coreForm,
+        'gathering_bell_display'=>array_replace(Display::defaults(),['view'=>'semana']),
+        'gathering_bell_integration'=>['mode'=>'servidor','refresh'=>5,'origins'=>''],
+    ];
+    $snapshot=static fn()=>[$GLOBALS['store'],$GLOBALS['transients'],$GLOBALS['scheduled'],
+        $GLOBALS['writes']??[],$GLOBALS['http_calls']??[]];
+    $denied=static function ($status) use ($callback,$snapshot) {
+        $before=$snapshot();
+        try { $callback(); }
+        catch (RuntimeException $e) { return $e->getCode()===$status && $snapshot()===$before; }
+        return false;
+    };
+    $_REQUEST=['_wpnonce'=>'fixture-'.$nonce];
+    $_POST=$post;
+    $ok=true;
+    foreach (['GET','HEAD','OPTIONS','PUT','post','POST ',"POST\r\n",'',[],42,null] as $method) {
+        $_SERVER['REQUEST_METHOD']=$method;
+        $ok=$denied(405)&&$ok;
+    }
+    unset($_SERVER['REQUEST_METHOD']);
+    check($denied(405)&&$ok,'WPR-009 requires exact POST without side effects for '.$action);
+    $_SERVER['REQUEST_METHOD']='POST';
+    $_REQUEST=[];
+    check($denied(403),'WPR-009 denies missing nonce for '.$action);
+    $_REQUEST=['_wpnonce'=>'fixture-'.($nonce==='gathering_bell_clear'?'gathering_bell_save':'gathering_bell_clear')];
+    check($denied(403),'WPR-009 denies another action nonce for '.$action);
+    $_REQUEST=['_wpnonce'=>'fixture-'.$nonce];
+    $cap=false;
+    check($denied(403),'WPR-009 denies missing capability for '.$action);
+    $cap=true;
+    // Keep sync disconnected so a valid manual request cannot call the provider.
+    $store[Core::SETTINGS]=array_replace($coreForm,['name'=>'Previous fixture']);
+    reload_fixture_settings();
+    $store[Core::CACHE]=['fixture'=>true];
+    try { $callback(); $redirect=''; }
+    catch (RuntimeException $e) { $redirect=$e->getMessage(); }
+    $effect=match ($action) {
+        'gathering_bell_clear'=>!isset($store[Core::CACHE]),
+        'gathering_bell_save'=>$store[Core::SETTINGS]['name']==='Method fixture',
+        'gathering_bell_display_save'=>$store[Display::OPTION]['view']==='semana',
+        'gathering_bell_integration_save'=>$store[Integration::OPTION]['mode']==='servidor',
+        default=>true,
+    };
+    check(str_contains($redirect,'status='.$success) && $effect && $http_calls===[],
+          'WPR-009 accepts authorized POST for '.$action);
+}
 echo "TOTAL $count\n";

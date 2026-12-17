@@ -77,8 +77,7 @@ final class Display {
         wp_safe_redirect(add_query_arg(['page'=>self::PAGE,'gathering_bell_display_status'=>$status],admin_url('admin.php'))); exit;
     }
     public static function save() {
-        if (!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'), '', ['response'=>403]);
-        check_admin_referer('gathering_bell_display_save');
+        Core::authorize_admin_post('gathering_bell_display_save');
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict per-field validation including enum and numeric bounds.
         $s=self::validate(wp_unslash($_POST['gathering_bell_display']??[]));
         if ($s===null) self::redirect('invalid');

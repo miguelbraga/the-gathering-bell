@@ -124,8 +124,7 @@ final class Integration {
     }
     public static function menu() { add_submenu_page('gathering-bell-poc',__('Integration', 'the-gathering-bell'),__('Integration', 'the-gathering-bell'),'manage_options',self::PAGE,[self::class,'page']); }
     public static function save() {
-        if(!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'),'',['response'=>403]);
-        check_admin_referer('gathering_bell_integration_save');
+        Core::authorize_admin_post('gathering_bell_integration_save');
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict per-field validation; origin list preserves newlines for validation.
         $s=self::validate(wp_unslash($_POST['gathering_bell_integration']??null));
         $status='invalid';

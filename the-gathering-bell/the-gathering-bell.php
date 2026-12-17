@@ -599,7 +599,13 @@ final class Core {
     public static function admin_assets($hook) {
         if ($hook === self::$shortcode_hook) self::script('gathering-bell-shortcodes', plugins_url('admin-shortcodes.js', __FILE__));
     }
-    private static function authorize($nonce) {
+    public static function authorize_admin_post($nonce) {
+        // Compare the server method to the exact allowed token without normalization.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Strict comparison with the complete allowed token.
+        if (($_SERVER['REQUEST_METHOD'] ?? null) !== 'POST') {
+            header('Allow: POST');
+            wp_die(esc_html__('Invalid request.', 'the-gathering-bell'), '', ['response' => 405]);
+        }
         if (!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'), '', ['response' => 403]);
         check_admin_referer($nonce);
     }
@@ -607,7 +613,7 @@ final class Core {
         wp_safe_redirect(add_query_arg(['page'=>$page, 'gathering_bell_status'=>$status], admin_url('admin.php'))); exit;
     }
     public static function manual() {
-        self::authorize('gathering_bell_poc_manual');
+        self::authorize_admin_post('gathering_bell_poc_manual');
         self::sync('manual');
         self::redirect('gathering-bell-diagnostics', 'attempt');
     }
@@ -637,7 +643,7 @@ final class Core {
         } finally { self::release($owner); }
     }
     public static function clear() {
-        self::authorize('gathering_bell_clear');
+        self::authorize_admin_post('gathering_bell_clear');
         $owner = self::acquire();
         if (!$owner) self::redirect('gathering-bell-diagnostics', 'busy');
         try { self::clear_data(); } finally { self::release($owner); }
@@ -658,8 +664,7 @@ final class Core {
         return ['name'=>$name !== '' ? $name : 'The Gathering Bell', 'id'=>$id, 'interval'=>$interval, 'max_age'=>$max, 'months'=>$months, 'on_demand'=>isset($input['on_demand']) && (string)$input['on_demand'] === '1' ? 1 : 0, 'limit'=>$limit, 'timezone'=>$tz];
     }
     public static function save() {
-        if (!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'), '', ['response'=>403]);
-        check_admin_referer('gathering_bell_save');
+        self::authorize_admin_post('gathering_bell_save');
         $input = wp_unslash($_POST['gathering_bell'] ?? []);
         $new = self::validate_settings($input);
         if ($new === null) self::redirect('gathering-bell-settings', 'invalid');
