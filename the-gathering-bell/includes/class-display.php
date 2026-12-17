@@ -16,7 +16,6 @@ final class Display {
     const PAGE = 'gathering-bell-display';
     public static function boot() {
         add_shortcode('gathering_bell_calendar', [self::class,'shortcode']);
-        if (Core::migrated() && !shortcode_exists('calendario_paroquial')) add_shortcode('calendario_paroquial',[self::class,'shortcode']);
         add_action('admin_post_gathering_bell_display_save', [self::class,'save']);
     }
     public static function menu() {

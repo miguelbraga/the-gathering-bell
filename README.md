@@ -12,7 +12,7 @@ An independent open-source WordPress plugin by Miguel Braga, designed primarily 
 - Native WP-Cron, local cache, manual and on-demand synchronization.
 - Dynamic REST loading compatible with correctly configured page caches; optional server rendering.
 - Last successful synchronization indicator and browser-side expiry handling.
-- English and Portuguese (Portugal); migration from Agenda Paroquial.
+- English and Portuguese (Portugal).
 
 ## Start here
 - Maintainer: [miguelbraga](https://profiles.wordpress.org/miguelbraga/) on WordPress.org; repository: [miguelbraga/the-gathering-bell](https://github.com/miguelbraga/the-gathering-bell).

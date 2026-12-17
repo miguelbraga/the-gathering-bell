@@ -1,6 +1,6 @@
 # Instalação e utilização — 1.0.0
 
-Consulta a [referência técnica completa](reference.txt) para parâmetros, API, migração, cache e desinstalação. Começa numa instalação descartável de testes com eventos fictícios. O autor confirmou a compatibilidade mínima em WordPress 6.4 / PHP 8.2.29.
+Consulta a [referência técnica completa](reference.txt) para parâmetros, API, cache e desinstalação. Começa numa instalação descartável de testes com eventos fictícios. O autor confirmou a compatibilidade mínima em WordPress 6.4 / PHP 8.2.29.
 
 ## Preparar o Google Calendar
 1. Numa conta controlada pela instituição, cria um calendário de divulgação separado da agenda pastoral interna. Atribui permissões de edição às contas individuais dos colaboradores. Introduz apenas eventos públicos.
@@ -23,7 +23,7 @@ Carrega o **ZIP instalável**, não o pacote de desenvolvimento. Ativa, acede a 
 [gathering_bell_upcoming limit="5" days="7"]
 ```
 
-Usa um bloco Shortcode ou módulo compatível. Recomenda-se o modo dinâmico com cache integral. Exclui `/wp-json/the-gathering-bell/v1/*`, alternativa pública `admin-post.php`, URLs equivalentes `rest_route` e namespace REST legado nas instalações migradas. Exclui todas as páginas em modo servidor. Limpa caches antigas de páginas e recursos após configuração/atualizações. Testa criação, alteração, eliminação e marcação privada de eventos no Google e verifica a agenda após sincronização sem limpar a cache das páginas.
+Usa um bloco Shortcode ou módulo compatível. Recomenda-se o modo dinâmico com cache integral. Exclui `/wp-json/the-gathering-bell/v1/*`, alternativa pública `admin-post.php`, e URLs equivalentes `rest_route`. Exclui todas as páginas em modo servidor. Limpa caches antigas de páginas e recursos após configuração/atualizações. Testa criação, alteração, eliminação e marcação privada de eventos no Google e verifica a agenda após sincronização sem limpar a cache das páginas.
 
 ## Resolução de problemas
 | Sintoma | Verificação |
@@ -32,9 +32,9 @@ Usa um bloco Shortcode ou módulo compatível. Recomenda-se o modo dinâmico com
 | Erro de autorização | Caminho/permissões do JSON, API ativa, conta de serviço correta, papel reader e política Workspace; nunca envies a chave real para suporte. |
 | Eventos desatualizados | Data no diagnóstico, WP-Cron, atualização a pedido, no-store da REST API e exclusões da cache. Uma página aberta pode expirar e retirar os eventos. |
 | Idioma/hora errados | Idioma do site/utilizador, fuso horário e formatos WordPress. Os títulos não são traduzidos. |
-| Migração | Desativa primeiro o plugin antigo; segue a referência de migração e recuperação. Não apagues o anterior sem assegurar a recuperação. |
+| Atualização | Faz uma cópia de segurança e confirma as definições e os shortcodes canónicos após atualizar. |
 
 Revê os conteúdos antes da publicação. Mantém a agenda interna privada e não partilhada. Em caso de divulgação acidental de dados sensíveis, retira-os, força a sincronização, verifica a REST API e limpa caches indevidas. Não é possível revogar informação já recebida. Não se alega certificação RGPD ou WCAG. Para desinstalar, consulta a referência; elimina definições apenas quando pretenderes remover definitivamente o plugin.
 
 ## Desinstalação e instalação de raiz
-As definições são preservadas por defeito. Para as eliminar explicitamente, segue a referência técnica, incluindo a constante no wp-config.php e os cuidados com uma sincronização ativa. O aviso de eliminação apresentado pelo WordPress pode indicar que os dados serão apagados mesmo quando as definições são preservadas. A limpeza efetiva segue a política acima. Numa instalação migrada, a ativação seguinte pode voltar a importar as definições da Agenda Paroquial, mesmo após a remoção explícita das definições do The Gathering Bell. Para uma instalação realmente limpa, utiliza um ambiente novo de testes, sem opções legadas nem constantes que forneçam o ID do calendário. Numa instalação existente, efetua uma cópia de segurança da base de dados e confirma que a Agenda Paroquial já não é necessária antes de remover deliberadamente as três opções legadas (apgc_settings, apgc_display_settings, apgc_integration_settings). Não elimines estas opções numa atualização normal.
+As definições são preservadas por defeito. Para as eliminar explicitamente, segue a referência técnica, incluindo a constante no wp-config.php e os cuidados com uma sincronização ativa. O aviso de eliminação apresentado pelo WordPress pode indicar que os dados serão apagados mesmo quando as definições são preservadas. A limpeza efetiva segue a política acima. Para testar uma instalação de raiz, utiliza um ambiente novo sem definições do The Gathering Bell nem constante de ID do calendário.

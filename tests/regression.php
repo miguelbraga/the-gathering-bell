@@ -11,10 +11,13 @@ $fallback = in_array('--wpr001-fallback', $argv, true) || in_array('--wpr001-fal
 define('GATHERING_BELL_GOOGLE_CALENDAR_ID', $invalidConstant ? false : 'Default@example.org');
 $testKey = tempnam(sys_get_temp_dir(), 'tgb-test-');
 if ($testKey === false) { throw new RuntimeException('Cannot create temporary fixture'); }
-define('GATHERING_BELL_GOOGLE_CREDENTIALS', $testKey);
+if (!$invalidConstant) define('GATHERING_BELL_GOOGLE_CREDENTIALS', $testKey);
+define('PAROQUIA_GOOGLE_CREDENTIALS', $testKey);
 register_shutdown_function(static function () use ($testKey) { if (is_file($testKey)) { unlink($testKey); } });
-$store=[]; $transients=[]; $scheduled=[]; $count=0; $nonce_ok=true; $cap=true; $remote=[];
-function add_action(...$a){} function add_filter(...$a){} function add_shortcode(...$a){} function register_activation_hook(...$a){} function register_deactivation_hook(...$a){} function is_multisite(){return false;} function shortcode_exists($a){return false;}
+$store=['active_plugins'=>['agenda-paroquial/agenda-paroquial.php'],'gathering_bell_legacy_migration'=>true];
+$transients=[]; $scheduled=[]; $count=0; $nonce_ok=true; $cap=true; $remote=[];
+function add_action($name,$callback,...$a){$GLOBALS['actions'][$name][]=$callback;} function add_filter(...$a){} function add_shortcode($name,$callback){$GLOBALS['shortcodes'][$name]=$callback;} function register_activation_hook(...$a){} function register_deactivation_hook(...$a){} function is_multisite(){return false;}
+function register_rest_route($namespace,$route,$args){$GLOBALS['routes'][$namespace.$route]=$args;}
 function get_option($k,$d=false){global $store; return array_key_exists($k,$store)?$store[$k]:$d;} function update_option($k,$v,$a=null){global $store;$GLOBALS['writes'][]=['update',$k];if(!empty($GLOBALS['fail_option_write'][$k]))return false;if(!empty($GLOBALS['fail_cache_write'])&&$k==='gathering_bell_poc_cache')return false;if(array_key_exists($k,$store)&&$store[$k]===$v)return false;$store[$k]=$v;return true;} function add_option($k,$v,...$a){global $store;$GLOBALS['writes'][]=['add',$k];if(array_key_exists($k,$store))return false;$store[$k]=$v;return true;} function delete_option($k){global $store;$GLOBALS['writes'][]=['delete',$k];if(!empty($GLOBALS['fail_option_delete'][$k]))return false;unset($store[$k]);return true;}
 function get_transient($k){global $transients;return $transients[$k]??false;} function set_transient($k,$v,$t){global $transients;$GLOBALS['writes'][]=['set_transient',$k];$transients[$k]=$v;return true;} function delete_transient($k){global $transients;$GLOBALS['writes'][]=['delete_transient',$k];if(!empty($GLOBALS['fail_transient_delete'][$k]))return false;unset($transients[$k]);return true;}
 function wp_cache_delete(...$a){} function wp_timezone(){return new DateTimeZone('Europe/Lisbon');} function wp_date($f,$t,$z){return (new DateTimeImmutable('@'.$t))->setTimezone($z)->format($f);} function wp_json_encode($v,$flags=0){return json_encode($v,$flags);} function wp_salt($a){return 'test-salt';}
@@ -24,13 +27,14 @@ function wp_clear_scheduled_hook($h,...$a){global $scheduled;unset($scheduled[$h
 function wp_get_scheduled_event($h){return $GLOBALS['scheduled'][$h]??false;} function wp_schedule_event($time,$s,$h,...$a){$GLOBALS['scheduled'][$h]=(object)['timestamp'=>$time,'schedule'=>$s,'interval'=>\TheGatheringBell\Core::settings()['interval']*60];return true;}
 function admin_url($p){return home_url('/wp-admin/'.$p);} function add_query_arg($args,$url){return $url.'?'.http_build_query($args);} function wp_safe_redirect($url){throw new RuntimeException($url);}
 function wp_nonce_field($nonce){} function submit_button($label,$type=null){}
+function load_plugin_textdomain(...$a){} function plugin_basename($file){return basename($file);}
 function shortcode_atts($defaults,$atts,$tag=''){return array_replace($defaults,array_intersect_key($atts,$defaults));}
 function determine_locale(){return 'en_US';} function get_locale(){return determine_locale();} function switch_to_locale($x){} function status_header($code){$GLOBALS['status_code']=$code;} function esc_url($url){return esc_attr($url);} function plugins_url($p,$f){return home_url('/plugins/'.$p);} function wp_enqueue_style(...$a){} function wp_print_styles(...$a){} function wp_enqueue_script(...$a){} function wp_set_script_translations(...$a){}
 function is_wp_error($v){return $v instanceof WP_Error;} function wp_remote_retrieve_response_code($v){return $v['code'];} function wp_remote_retrieve_body($v){return $v['body'];} function wp_remote_get($u,$a){$GLOBALS['http_calls'][]=['GET',$u,$a];return array_shift($GLOBALS['remote']);} function wp_remote_post($u,$a){$GLOBALS['http_calls'][]=['POST',$u,$a];return array_shift($GLOBALS['remote']);}
 class WP_Error{function __construct(public $code='',public $message='',public $data=[]){} }
 class Resp {public $headers=[];function __construct(public $data){}function header($k,$v){$this->headers[$k]=$v;}}
 function rest_ensure_response($d){return new Resp($d);}
-class Req{function __construct(public $p){} function get_param($k){return $this->p[$k]??null;}}
+class Req{function __construct(public $p,public $route=''){} function get_param($k){return $this->p[$k]??null;} function get_route(){return $this->route;}}
 class DB {public $options='wp_options';function prepare($q,...$a){return [$q,$a];}function get_var($q){return get_option('gathering_bell_poc_lock',null);}function query($q){[$sql,$a]=$q;if(str_starts_with($sql,'INSERT')){return add_option($a[0],$a[1])?1:0;}if(str_starts_with($sql,'UPDATE')){if(get_option($a[1])!==$a[2])return 0;update_option($a[1],$a[0]);return 1;}if(str_starts_with($sql,'DELETE')){if(get_option($a[0])!==$a[1])return 0;delete_option($a[0]);return 1;}return 0;}}
 $wpdb=new DB;
 require dirname(__DIR__).'/the-gathering-bell/the-gathering-bell.php';
@@ -40,7 +44,8 @@ $ref=new ReflectionClass(Core::class);
 function reload_fixture_settings(){ (new ReflectionClass(Core::class))->getMethod('reload_settings')->invoke(null); }
 if ($invalidConstant) {
     check(Core::settings()['id']===null && Core::public_cache()===[],'non-string constant stays invalid');
-    check(Core::migrate() && !array_key_exists('id',get_option(Core::SETTINGS)) && Core::settings()['id']===null,'installation does not persist the invalid constant');
+    check(Core::activate() && !array_key_exists('id',get_option(Core::SETTINGS)) && Core::settings()['id']===null,'installation does not persist the invalid constant');
+    check(Core::credential_path()==='','old credential constant is ignored even when the own constant is absent');
     echo "TOTAL $count\n";
     exit;
 }
@@ -77,9 +82,15 @@ foreach(['cancelled','tentative',null] as $v)check(Core::normalize(array_replace
 check(Core::normalize(array_replace($event,['eventType'=>null]))===null,'reject malformed event type');check(Core::normalize(array_replace($event,['start'=>'invalid']))===null,'reject malformed start object');check(Core::normalize(array_replace($event,['start'=>['date'=>'2027-02-30'],'end'=>['date'=>'2027-03-03']]))===null,'reject invalid all-day date');check(Core::normalize(array_replace($event,['start'=>['dateTime'=>'2027-02-30T12:00:00+00:00'],'end'=>['dateTime'=>'2027-03-03T12:00:00+00:00']]))===null,'reject invalid timed date');
 check(RestApi::range('2027-02-30','2027-03-04',$tz)===null,'REST invalid date');check(RestApi::range('2027-01-01','2027-04-05',$tz)===null,'REST excessive range');check(RestApi::range('2027-01-01','2027-04-04',$tz)!==null,'REST 93 days');check(RestApi::list_args('500','366')===['limit'=>500,'days'=>366],'REST valid bounds');foreach([['501','7'],['5','367'],[['5'],'7'],['-1','1'],['1','1.0']] as $a)check(RestApi::list_args(...$a)===null,'REST invalid args '.json_encode($a));
 $snap=['schema'=>2,'calendar'=>$fingerprint,'at'=>$now-10,'events'=>[$row]];update_option(Core::CACHE,$snap);check(Core::public_cache()===$snap,'valid cache');foreach([$now-1800,$now+60,'not a date'] as $at){update_option(Core::CACHE,array_replace($snap,['at'=>$at]));check(Core::public_cache()===[],'reject invalid/expired cache '.var_export($at,true));}update_option(Core::CACHE,$snap);
+foreach ($shortcodes as $tag=>$callback) {
+    $english=$callback(['loading'=>'server','limit'=>'5'],null,$tag);
+    $portuguese=$callback(['carregamento'=>'servidor','limite'=>'5'],null,$tag);
+    check(str_contains($english,'Mass') && $english===$portuguese,'canonical server shortcode and bilingual attributes '.$tag);
+    check(str_contains($callback(['loading'=>'dynamic'],null,$tag),'gathering-bell-live-status'),'canonical dynamic shortcode '.$tag);
+}
 $meta=Freshness::metadata($snap,$now);check($meta['age']===10&&$meta['state']==='fresh','fresh metadata');check(Freshness::metadata($snap,$now+1800)===null,'metadata expiry');$opts=Freshness::options(['atualizacao'=>'nao','estado'=>'nao'],Freshness::defaults());$html=Freshness::markup($opts,$meta);check(str_contains($html,'data-snapshot=')&&str_contains($html,' hidden>'),'hidden footer retains expiry metadata');
 $rows=RestApi::rows($snap,0,PHP_INT_MAX,0,$tz,1);check(count($rows)===1&&$rows[0]['title']==='Mass'&&!isset($rows[0]['visibility']),'REST minimization');$duplicate=$row;$duplicate['title']='duplicate';$later=$row;$later['public_id']=str_repeat('f',64);$later['start']+=100;$later['end']+=100;$bad=$row;$bad['public_id']='bad';$bad['start']-=100;$mixed=['events'=>[$later,$bad,$row,$duplicate]];check(count(RestApi::rows($mixed,0,PHP_INT_MAX,0,$tz,2))===2,'sort, deduplicate and skip invalid rows');check(RestApi::rows($mixed,0,PHP_INT_MAX,0,$tz,1)[0]['id']===$row['public_id'],'limit after filtering and sorting');
-$r=RestApi::upcoming(new Req(['days'=>0,'limit'=>5]));check($r instanceof Resp&&isset($r->headers['X-TGB-Sync']),'REST response freshness header');$r=RestApi::events(new Req(['start'=>$day1,'end'=>$day2]));check($r instanceof Resp&&count($r->data)===1,'REST events response');$r=RestApi::events(new Req(['start'=>$day2,'end'=>$day3]));check($r instanceof Resp&&$r->data===[]&&isset($r->headers['X-TGB-Sync']),'empty result still has freshness');
+$r=RestApi::upcoming(new Req(['days'=>0,'limit'=>5]));check($r instanceof Resp&&isset($r->headers['X-TGB-Sync']),'REST response freshness header');check(array_keys($r->headers)===['X-TGB-Sync'],'snapshot emits no Agenda Paroquial header');$r=RestApi::events(new Req(['start'=>$day1,'end'=>$day2]));check($r instanceof Resp&&count($r->data)===1,'REST events response');$r=RestApi::events(new Req(['start'=>$day2,'end'=>$day3]));check($r instanceof Resp&&$r->data===[]&&isset($r->headers['X-TGB-Sync']),'empty result still has freshness');
 check(Integration::validate(['mode'=>'dinamico','refresh'=>'5','origins'=>"https://example.com\nhttps://second.example.com"])['origins']==="https://example.com\nhttps://second.example.com",'valid CORS newline preserved');check(Integration::validate(['mode'=>'dinamico','refresh'=>'5','origins'=>'https://example.com/path'])===null,'reject CORS path');check(Core::validate_settings(array_replace($settings,['id'=>'primary']))===null,'reject primary calendar alias');check(Core::validate_settings(array_replace($settings,['max_age'=>'1']))===null,'reject cache shorter than interval');
 foreach([Core::class,Display::class,Integration::class] as $class){$cap=false;try{$class::save();check(false,'capability check');}catch(RuntimeException $e){check(str_starts_with($e->getMessage(),'DENIED'),'deny unauthorized '.$class);}$cap=true;$nonce_ok=false;try{$class::save();check(false,'nonce check');}catch(RuntimeException $e){check($e->getMessage()==='BAD NONCE','deny invalid nonce '.$class);}$nonce_ok=true;}
 // Exercise actual sync logic with mocked database and HTTP; reuse dummy token to avoid signing a real key.
@@ -104,7 +115,7 @@ check(Core::public_cache()===$snap,'failed cache write preserves previous valid 
 $remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check(Core::public_cache()['events']===[]&&get_option(Core::STATE)['ok']===true,'successful recovery publishes empty snapshot');
 // Deterministically make an identical snapshot; the mock emulates update_option returning false.
 $identical=['schema'=>2,'at'=>time(),'calendar'=>$fingerprint,'events'=>[]];update_option(Core::CACHE,$identical);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check(get_option(Core::STATE)['ok']===true&&Core::public_cache()['events']===[],'unchanged or renewed snapshot accepted');
-// WPR-001: run the same ID policy through the form, persisted data, migration and the public readers.
+// WPR-001: run the same ID policy through the form, persisted data and public readers.
 $label = str_repeat('a',63);
 $domain = "$label.$label.$label.".str_repeat('b',61);
 $longId = str_repeat('x',770).'@'.$domain;
@@ -135,14 +146,36 @@ foreach ([null,false,'broken',array_replace($settings,['id'=>null]),array_replac
 }
 $store[Core::SETTINGS]=array_replace($settings,['id'=>'']); reload_fixture_settings();
 check(Core::settings()['id']==='','saved empty ID takes precedence over constant');
-unset($store[Core::SETTINGS]); $store['apgc_settings']=null; reload_fixture_settings();
-check(!Core::migrate() && Core::settings()['id']===null && !isset($store[Core::SETTINGS]),'malformed legacy option is not mistaken for an absent option');
-$store['apgc_settings']=array_replace($settings,['id'=>'primary']); reload_fixture_settings();
-check(!Core::migrate() && !isset($store[Core::SETTINGS]) && Core::settings()['id']===null,'invalid legacy ID is not imported and blocks the default');
-check(Core::activate() && !isset($store[Core::SETTINGS]),'invalid legacy ID permits opening Settings without importing');
-$store['apgc_settings']=array_replace($settings,['id'=>'  c_One@group.calendar.google.com  ']); reload_fixture_settings();
-check(Core::migrate() && $store[Core::SETTINGS]['id']==='c_One@group.calendar.google.com','legacy ID validated and normalized on import');
-unset($store['apgc_settings']);
+unset($store[Core::SETTINGS]); reload_fixture_settings();
+$foreign = ['apgc_settings'=>array_replace($settings,['id'=>'primary']), 'apgc_display_settings'=>['view'=>'dia'],
+    'apgc_integration_settings'=>['mode'=>'servidor'], 'apgc_poc_cache'=>['event'=>'fixture']];
+$store += $foreign;
+$scheduled['apgc_poc_sync']=(object)['timestamp'=>time(),'schedule'=>'foreign','interval'=>300];
+$foreignCron=$scheduled['apgc_poc_sync'];
+check(array_keys($shortcodes)===['gathering_bell_agenda','gathering_bell_upcoming','gathering_bell_calendar'],'only canonical shortcodes register even with migrated marker and old plugin active');
+check(isset($actions['admin_post_gathering_bell_public_list'],$actions['admin_post_nopriv_gathering_bell_public_list']) && !isset($actions['admin_post_apgc_public_list']) && !isset($actions['admin_post_nopriv_apgc_public_list']) && !isset($actions['admin_notices']),'only canonical fallback actions and no coactivation notice');
+RestApi::routes();
+check(array_keys($routes)===['the-gathering-bell/v1/events','the-gathering-bell/v1/upcoming','the-gathering-bell/v1/info'],'only canonical REST routes register');
+$sentinel=static fn()=>'third party';
+foreach (['proximos_eventos','agenda_paroquial','calendario_paroquial'] as $name) add_shortcode($name,$sentinel);
+register_rest_route('agenda-paroquial/v1','/events',['callback'=>$sentinel]);
+Core::boot(); Display::boot(); RestApi::routes();
+check($shortcodes['proximos_eventos']===$sentinel && $shortcodes['agenda_paroquial']===$sentinel && $shortcodes['calendario_paroquial']===$sentinel,'keeps third-party shortcode callbacks');
+check($routes['agenda-paroquial/v1/events']['callback']===$sentinel && !RestApi::ours(new Req([],'/agenda-paroquial/v1/events')),'does not register or apply response policy to third-party REST route');
+check(Core::settings()['id']==='Default@example.org','absent own settings use own constant even with old settings present');
+Core::activation();
+check($store[Core::SETTINGS]['id']==='Default@example.org','first activation initializes own defaults without importing old settings or blocking coactivation');
+check(array_intersect_key($store,$foreign)===$foreign && !isset($store[Display::OPTION]) && !isset($store[Integration::OPTION]) && $scheduled['apgc_poc_sync']===$foreignCron,'does not modify old options, copy appearance/integration settings or clear old cron');
+$store[Core::SETTINGS]=$settings;
+$store[Display::OPTION]=['design'=>'pulse/red'];
+$store[Integration::OPTION]=['refresh'=>15];
+reload_fixture_settings();
+$before=$store;
+check(Core::activate() && $store===$before && isset($scheduled[Core::HOOK]),'activation preserves existing Gathering Bell settings and own cron');
+check(isset(Core::schedules([])['gathering_bell_five_minutes']),'retains own historical recurrence key for upgrades');
+$scheduled[Core::HOOK]=(object)['schedule'=>'gathering_bell_five_minutes','interval'=>300];
+check(Core::activate() && $scheduled[Core::HOOK]->schedule===Core::SCHEDULE && $scheduled['apgc_poc_sync']===$foreignCron,'reconciles an older own recurrence without touching foreign cron');
+unset($store[Display::OPTION],$store[Integration::OPTION]);
 
 function save_fixture($input) {
     $_POST=['gathering_bell'=>$input];

@@ -329,10 +329,6 @@ msgstr ""
 msgid "Day"
 msgstr ""
 
-#: the-gathering-bell.php:87
-msgid "Deactivate Agenda Paroquial before activating The Gathering Bell."
-msgstr ""
-
 #: includes/class-display.php:156 includes/class-freshness.php:94 the-gathering-bell.php:590
 msgid "Default"
 msgstr ""
@@ -901,10 +897,6 @@ msgstr ""
 msgid "The Gathering Bell"
 msgstr ""
 
-#: the-gathering-bell.php:82
-msgid "The Gathering Bell is disabled while Agenda Paroquial is active. Deactivate the old plugin first."
-msgstr ""
-
 #: includes/class-display.php:161
 msgid "The Gathering Bell — Appearance"
 msgstr ""
@@ -927,12 +919,6 @@ msgstr ""
 
 #: the-gathering-bell.php:121
 msgid "The credentials file must be outside the public web root and WordPress installation."
-msgstr ""
-
-#: the-gathering-bell.php:566
-msgid ""
-"The legacy credentials constant is still accepted on this migrated site. Use "
-"GATHERING_BELL_GOOGLE_CREDENTIALS when ready."
 msgstr ""
 
 #: includes/class-display.php:171
@@ -1016,7 +1002,7 @@ msgstr ""
 #: the-gathering-bell.php:571
 msgid ""
 "Use only a calendar intended for publication, shared with the service account as a reader. Leave "
-"empty to disable publication. The saved ID takes precedence over the legacy constant."
+"empty to disable publication. The saved ID takes precedence over the calendar ID constant."
 msgstr ""
 
 #: includes/class-display.php:161 the-gathering-bell.php:535

@@ -22,10 +22,10 @@ delete_option('gathering_bell_poc_state');
 delete_option('gathering_bell_poc_lock');
 delete_transient('gathering_bell_poc_token');
 
-// Only explicit opt-in permits removal of administrative settings and migration marker.
+// Only explicit opt-in permits removal of administrative settings.
 if (defined('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL') && GATHERING_BELL_DELETE_DATA_ON_UNINSTALL === true) {
-    foreach (['gathering_bell_settings','gathering_bell_display_settings','gathering_bell_integration_settings','gathering_bell_legacy_migration'] as $gathering_bell_option) {
+    foreach (['gathering_bell_settings','gathering_bell_display_settings','gathering_bell_integration_settings'] as $gathering_bell_option) {
         delete_option($gathering_bell_option);
     }
 }
-// Never delete legacy Agenda Paroquial settings, wp-config.php or Google credentials.
+// Never delete data owned by another plugin, wp-config.php or Google credentials.

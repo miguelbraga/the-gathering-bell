@@ -17,7 +17,6 @@ final class Integration {
         add_action('admin_post_gathering_bell_integration_save',[self::class,'save']);
         add_action('admin_post_gathering_bell_public_list',[self::class,'plain_page']);
         add_action('admin_post_nopriv_gathering_bell_public_list',[self::class,'plain_page']);
-        if (Core::migrated()) { add_action('admin_post_apgc_public_list',[self::class,'plain_page']); add_action('admin_post_nopriv_apgc_public_list',[self::class,'plain_page']); }
     }
     public static function defaults() { return ['mode'=>'dinamico','refresh'=>5,'origins'=>'']; }
     public static function validate($a) {

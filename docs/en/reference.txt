@@ -14,7 +14,7 @@ Publish Catholic pastoral calendars and community events from a privately shared
 
 Independent open-source plugin by Miguel Braga. Test with fictitious data on a staging site before production.
 
-The Gathering Bell (formerly Agenda Paroquial) publishes one calendar intended for public communication. It offers HTML lists, upcoming events and a graphical calendar with monthly, weekly, daily and list views. All FullCalendar 7.1.5 resources are included locally, with five themes and 18 theme/palette combinations. The interface uses English as its source language and includes Portuguese (Portugal), selected by WordPress. Event titles, locations and the configured calendar name are not translated.
+The Gathering Bell publishes one calendar intended for public communication. It offers HTML lists, upcoming events and a graphical calendar with monthly, weekly, daily and list views. All FullCalendar 7.1.5 resources are included locally, with five themes and 18 theme/palette combinations. The interface uses English as its source language and includes Portuguese (Portugal), selected by WordPress. Event titles, locations and the configured calendar name are not translated.
 
 The parish and its staff manage events in Google Calendar, not in WordPress. No third-party intermediary or telemetry is used. Do not connect a private pastoral/internal calendar containing personal information. Create a separate publication calendar, privately shared with a dedicated Google service account as a reader. Only events intended for publication should be entered in this calendar.
 
@@ -30,16 +30,9 @@ Requirements: WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. No Composer, SSH
 5. Upload the ZIP, activate, open The Gathering Bell > Settings and enter the Google Calendar ID. Save and synchronize manually in Diagnostics. Keep native WP-Cron enabled; do not change unrelated cron tasks.
 6. Configure appearance and integration. Insert the shortcodes and check cache exclusions below.
 
-== Migration from Agenda Paroquial 0.4.1 ==
+== Updating ==
 
-The new directory and main file identify a DIFFERENT plugin. Do not overwrite or rename the old directory manually.
-
-1. Back up WordPress and keep the previous ZIP. Deactivate Agenda Paroquial; do not delete it or its settings yet. Allow any running synchronization to finish. Deactivation removes the old cron job and old cache/token/diagnostics; it retains settings.
-2. Upload and activate The Gathering Bell. The migration copies the three old option groups (general, appearance, integration), keeps the configured calendar name, and records the migration. It clears the old cron hook and initializes its own. It deliberately does not import the old event cache, token, lock or diagnostics. If the old plugin is active at its standard path, activation is blocked.
-3. On migrated sites the legacy PAROQUIA_GOOGLE_CREDENTIALS constant remains accepted if the new constant is absent. No automatic changes are made to wp-config.php. When ready, add GATHERING_BELL_GOOGLE_CREDENTIALS pointing to the same file. The new constant takes precedence. Keep the old constant while rollback is possible.
-4. Verify all settings, synchronize manually, and purge page/CDN and asset caches. Add the new REST cache exclusions before testing dynamic pages. Do not use the old plugin and new plugin simultaneously.
-5. Existing Portuguese shortcode tags are registered only on migrated sites, if not already occupied. Their attributes remain accepted. Existing REST routes and X-APGC-Sync are also retained on migrated sites. The new shortcode names, namespace and header are recommended for all new integrations. The generator always produces English identifiers. Existing CSS targeting .apgc-* / .agenda-paroquial must be adapted to the new gathering-bell-* classes.
-6. Rollback: deactivate The Gathering Bell; confirm the old credentials constant and reactivate Agenda Paroquial. Manually synchronize, purge caches and restore old shortcode syntax if you changed pages. Settings modified in the new plugin are not copied back to the old plugin. A database backup is the definitive recovery point.
+Back up the site before updating The Gathering Bell. Its settings are preserved. Use the three canonical shortcodes and check cache exclusions. The plugin does not import, change or remove other plugins’ data, content, credentials or cron tasks.
 
 == Shortcodes ==
 
@@ -52,18 +45,18 @@ The new directory and main file identify a DIFFERENT plugin. Do not overwrite or
 
 List arguments: days=1..366 (today included), omitted/0 uses the synchronized horizon; limit=1..500 (general list default 100, upcoming default from settings). Ongoing events included; ended events excluded. Limit applied after date filtering.
 Calendar: view=month|week|day|list; mobile=list|month|same; height=auto|300..1200; navigation, view_selector, details=yes|no. Mobile view selected on initial render below 640px. Navigation covers today through the available future horizon.
-All shortcodes: loading=dynamic|server; last_sync=yes|no; status=yes|no; sync_format=absolute|relative|both; sync_alignment=left|center|right. Omitted values use the global settings where applicable. English identifiers work regardless of interface language. On migrated sites, old Portuguese names are accepted; if both English and Portuguese keys are supplied, English takes precedence.
+All shortcodes: loading=dynamic|server; last_sync=yes|no; status=yes|no; sync_format=absolute|relative|both; sync_alignment=left|center|right. Omitted values use the global settings where applicable. English identifiers work regardless of interface language. Shortcode attributes are accepted in English and Portuguese. English keys take precedence if both are supplied.
 
 == Integration, cache and API ==
 
-The dynamic default loads events asynchronously using the same-origin REST API. Dynamic page HTML contains no event snapshot. The server mode embeds event data and must be excluded from page caches. Exclude all /wp-json/the-gathering-bell/v1/* endpoints and admin-post.php (public fallback) from caches/CDNs; on migrated sites also exclude /wp-json/agenda-paroquial/v1/*. If pretty permalinks are disabled, exclude the equivalent rest_route requests. Verify Cache-Control: no-store. Purge page caches when updating the plugin, shortcode configuration or settings. Dynamic mode requires JavaScript; a separate uncached HTML fallback is provided. Refresh intervals: off, 1, 5, 10 or 15 minutes; polling pauses in hidden tabs. Google requests use the internal cache, not one call per page view.
+The dynamic default loads events asynchronously using the same-origin REST API. Dynamic page HTML contains no event snapshot. The server mode embeds event data and must be excluded from page caches. Exclude all /wp-json/the-gathering-bell/v1/* endpoints and admin-post.php (public fallback) from caches/CDNs. If pretty permalinks are disabled, exclude the equivalent rest_route requests. Verify Cache-Control: no-store. Purge page caches when updating the plugin, shortcode configuration or settings. Dynamic mode requires JavaScript; a separate uncached HTML fallback is provided. Refresh intervals: off, 1, 5, 10 or 15 minutes; polling pauses in hidden tabs. Google requests use the internal cache, not one call per page view.
 
 REST v1: GET only.
 * /wp-json/the-gathering-bell/v1/events?start=2026-12-01&end=2027-01-01 (date range, maximum 93 days; end exclusive)
 * /wp-json/the-gathering-bell/v1/upcoming?days=7&limit=5
 * /wp-json/the-gathering-bell/v1/info (no forced Google request)
 
-Events return the existing array with id, title, start, end, allDay and extendedProps (location, dateLabel). IDs are HMAC-SHA256 with the WordPress salt and original calendar/event IDs; stable while source and salt remain unchanged. The original identifiers are not returned. Times are RFC3339 or date-only for all-day events; formatted labels follow WordPress date/time settings. Invalid parameters yield HTTP 400; unavailable/expired snapshots yield 503; valid empty snapshots yield []. The X-TGB-Sync JSON header describes the same snapshot used for the response, with at, label, age, fresh_for, valid_for and state. /info contains equivalent sync metadata or null. No extra request is needed to show the last successful synchronization. The previous REST namespace and X-APGC-Sync are retained on migrated sites. CORS allowlist is configured in Integration; it is not authentication. Public endpoints are readable by other servers.
+Events return the existing array with id, title, start, end, allDay and extendedProps (location, dateLabel). IDs are HMAC-SHA256 with the WordPress salt and original calendar/event IDs; stable while source and salt remain unchanged. The original identifiers are not returned. Times are RFC3339 or date-only for all-day events; formatted labels follow WordPress date/time settings. Invalid parameters yield HTTP 400; unavailable/expired snapshots yield 503; valid empty snapshots yield []. The X-TGB-Sync JSON header describes the same snapshot used for the response, with at, label, age, fresh_for, valid_for and state. /info contains equivalent sync metadata or null. No extra request is needed to show the last successful synchronization. CORS allowlist is configured in Integration; it is not authentication. Public endpoints are readable by other servers.
 
 == Privacy and external services ==
 
@@ -77,13 +70,13 @@ Native WordPress Gettext and wp.i18n. Text domain: the-gathering-bell. languages
 
 == Uninstallation and rollback ==
 
-Deactivate before deleting and wait until synchronization has finished (at least the 120-second lock lifetime if uncertain). On single-site WordPress, uninstall removes the plugin's own schedule and temporary cache, state, token and expired lock. Settings are retained by default to allow reinstall and rollback. For explicit settings removal, add define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true); in wp-config.php before deleting the plugin, then remove the constant. An active worker lock causes uninstall cleanup to stop rather than steal the lock. In that case, reinstall, deactivate, wait for the worker to finish and delete again. Network-wide uninstall cleanup is intentionally not supported; deactivate and handle retained data per site. The plugin never removes old Agenda Paroquial options, credentials files, wp-config.php or events from Google Calendar. Keep backups. To roll back, deactivate the plugin, replace it with the previously validated 0.9.2 ZIP (with the corrected Portuguese MO when using WordPress 6.4), activate, synchronize and purge page/asset caches.
+Deactivate before deleting and wait until synchronization has finished (at least the 120-second lock lifetime if uncertain). On single-site WordPress, uninstall removes the plugin's own schedule and temporary cache, state, token and expired lock. Settings are retained by default to allow reinstall and rollback. For explicit settings removal, add define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true); in wp-config.php before deleting the plugin, then remove the constant. An active worker lock causes uninstall cleanup to stop rather than steal the lock. In that case, reinstall, deactivate, wait for the worker to finish and delete again. Network-wide uninstall cleanup is intentionally not supported; deactivate and handle retained data per site. The plugin never removes other plugins’ options, credentials files, wp-config.php or events from Google Calendar. Keep backups. To roll back, deactivate the plugin, replace it with the previously validated 0.9.2 ZIP (with the corrected Portuguese MO when using WordPress 6.4), activate, synchronize and purge page/asset caches.
 
 == Frequently Asked Questions ==
 
 = Why are my settings still present after deleting and reinstalling the plugin? =
 
-The WordPress deletion dialog may warn that plugin data will be deleted even when settings retention is enabled. The actual cleanup follows the policy above. On a migrated installation, a subsequent activation can import retained Agenda Paroquial settings again, even after explicit removal of The Gathering Bell settings. For a genuinely clean setup, use a fresh staging installation without legacy options or calendar-ID overrides. On an existing site, back up the database and confirm that Agenda Paroquial is no longer needed before deliberately removing its three settings options (apgc_settings, apgc_display_settings, apgc_integration_settings). Never delete legacy settings merely to perform an ordinary upgrade.
+The WordPress deletion dialog may warn that plugin data will be deleted even when settings retention is enabled. The actual cleanup follows the policy above. For a clean setup, use a fresh staging installation without existing The Gathering Bell settings or a calendar ID constant.
 
 == Changelog ==
 

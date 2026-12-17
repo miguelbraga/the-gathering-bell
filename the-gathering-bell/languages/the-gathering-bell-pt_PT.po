@@ -338,10 +338,6 @@ msgstr "Data, hora e tempo decorrido"
 msgid "Day"
 msgstr "Dia"
 
-#: the-gathering-bell.php:87
-msgid "Deactivate Agenda Paroquial before activating The Gathering Bell."
-msgstr "Desative a Agenda Paroquial antes de ativar The Gathering Bell."
-
 #: includes/class-display.php:156 includes/class-freshness.php:94 the-gathering-bell.php:590
 msgid "Default"
 msgstr "Predefinição"
@@ -930,12 +926,6 @@ msgstr "Tamanho do texto (px)"
 msgid "The Gathering Bell"
 msgstr "The Gathering Bell"
 
-#: the-gathering-bell.php:82
-msgid "The Gathering Bell is disabled while Agenda Paroquial is active. Deactivate the old plugin first."
-msgstr ""
-"The Gathering Bell está desativado enquanto a Agenda Paroquial estiver ativa. Desative primeiro o"
-" plugin antigo."
-
 #: includes/class-display.php:161
 msgid "The Gathering Bell — Appearance"
 msgstr "The Gathering Bell — Apresentação"
@@ -959,14 +949,6 @@ msgstr "A extensão OpenSSL do PHP não está disponível."
 #: the-gathering-bell.php:121
 msgid "The credentials file must be outside the public web root and WordPress installation."
 msgstr "O ficheiro de credenciais deve ficar fora da raiz pública e da instalação WordPress."
-
-#: the-gathering-bell.php:566
-msgid ""
-"The legacy credentials constant is still accepted on this migrated site. Use "
-"GATHERING_BELL_GOOGLE_CREDENTIALS when ready."
-msgstr ""
-"A constante de credenciais antiga continua a ser aceite neste site migrado. Utilize "
-"GATHERING_BELL_GOOGLE_CREDENTIALS quando estiver preparado."
 
 #: includes/class-display.php:171
 msgid "The palette defines calendar elements; the main color below customizes events."
@@ -1049,10 +1031,10 @@ msgstr "Atualizado %s"
 #: the-gathering-bell.php:571
 msgid ""
 "Use only a calendar intended for publication, shared with the service account as a reader. Leave "
-"empty to disable publication. The saved ID takes precedence over the legacy constant."
+"empty to disable publication. The saved ID takes precedence over the calendar ID constant."
 msgstr ""
 "Apenas um calendário de divulgação, partilhado com a Service Account em modo reader. Deixar vazio"
-" desliga a publicação. O ID guardado prevalece sobre a constante antiga."
+" desliga a publicação. O ID guardado prevalece sobre a constante do ID do calendário."
 
 #: includes/class-display.php:161 the-gathering-bell.php:535
 msgid "Version"

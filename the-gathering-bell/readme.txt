@@ -54,17 +54,17 @@ The API requests event titles, dates, locations, identifiers, status, visibility
 
 = How should I configure caching? =
 
-Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Migrated sites must also exclude /wp-json/agenda-paroquial/v1/*. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. Temporary Google failures can retain the last valid snapshot until expiry; confirmed authentication/configuration errors invalidate it. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
+Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. Temporary Google failures can retain the last valid snapshot until expiry; confirmed authentication/configuration errors invalidate it. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
 
-= Can I migrate from Agenda Paroquial? =
+= What happens when I update The Gathering Bell? =
 
-Back up the site, deactivate the old plugin without deleting it, then install The Gathering Bell as a separate plugin. Do not keep both active. The old general, display and integration settings are copied, not the event cache, token, lock or diagnostics. On migrated sites legacy credentials, shortcodes and REST aliases remain supported under the documented conditions. Use the new names for new integrations. For rollback, retain the old plugin and settings and follow the full migration guide in the source repository.
+The plugin preserves its existing settings and canonical shortcodes. Back up the site before upgrading. Other plugins’ settings, cron tasks and content are left untouched.
 
 = Why are my settings still present after deleting and reinstalling the plugin? =
 
 The native WordPress deletion dialog may warn that plugin data will be deleted even though The Gathering Bell retains its settings by default. Deactivation and uninstall clear the plugin's temporary data and schedule, subject to synchronization safety checks. To explicitly remove local settings on a single-site installation, back up first, deactivate, wait for synchronization to finish (at least 120 seconds if uncertain), add `define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true);` to wp-config.php before deleting the plugin, then remove the constant. An active synchronization lock prevents uninstall cleanup; reinstall, deactivate, wait and retry if necessary. Network-wide cleanup is not supported.
 
-The plugin never deletes the Google credential file, Google Calendar events, wp-config.php or old Agenda Paroquial settings. If legacy settings remain, a subsequent activation can import them again. To test a truly clean installation use a fresh staging site without legacy options or calendar-ID overrides. On an existing site, only remove the three legacy options after backing up and confirming that the old plugin is no longer needed. See the migration guide for details.
+The plugin never deletes the Google credential file, Google Calendar events, wp-config.php or other plugins’ settings. For a clean setup, use a fresh staging installation without existing The Gathering Bell settings or a calendar ID constant.
 
 = Where can I find source code and documentation? =
 
@@ -79,4 +79,4 @@ FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](http
 * Correct Portuguese MO compatibility with WordPress 6.4.
 * Include audited third-party notices and bilingual documentation.
 * Improve responsive list layout and spacing across all five themes.
-* Preserve legacy migration support, shortcode and REST interfaces.
+* Provide canonical shortcode and REST interfaces.

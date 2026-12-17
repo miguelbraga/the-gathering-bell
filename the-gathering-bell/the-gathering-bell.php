@@ -60,10 +60,6 @@ final class Core {
         add_action('admin_enqueue_scripts', [self::class, 'admin_assets']);
         add_shortcode('gathering_bell_agenda', [self::class, 'shortcode']);
         add_shortcode('gathering_bell_upcoming', [self::class, 'shortcode']);
-        if (self::migrated()) {
-            if (!shortcode_exists('agenda_paroquial')) add_shortcode('agenda_paroquial', [self::class, 'shortcode']);
-            if (!shortcode_exists('proximos_eventos')) add_shortcode('proximos_eventos', [self::class, 'shortcode']);
-        }
     }
     public static function translations() {
         // Bundled translations must also load on independent ZIP installations.
@@ -75,19 +71,9 @@ final class Core {
         wp_enqueue_script($handle, $url, array_values(array_unique($deps)), $version ?? self::VERSION, true);
         wp_set_script_translations($handle, 'the-gathering-bell', __DIR__ . '/languages');
     }
-    public static function migrated() { return (bool) get_option('gathering_bell_legacy_migration', false); }
-    public static function old_active() {
-        $legacy = 'agenda-paroquial/agenda-paroquial.php';
-        return in_array($legacy, (array)get_option('active_plugins', []), true)
-            || (is_multisite() && isset(get_site_option('active_sitewide_plugins', [])[$legacy]));
-    }
-    public static function conflict_notice() {
-        echo '<div class="notice notice-error"><p>' . esc_html__('The Gathering Bell is disabled while Agenda Paroquial is active. Deactivate the old plugin first.', 'the-gathering-bell') . '</p></div>';
-    }
     public static function activation($network = false) {
         self::translations();
         if ($network) wp_die(esc_html__('Network activation is not supported. Activate separately on each site.', 'the-gathering-bell'));
-        if (self::old_active()) wp_die(esc_html__('Deactivate Agenda Paroquial before activating The Gathering Bell.', 'the-gathering-bell'));
         // Old settings are copied, not deleted. Never trust a snapshot from an old worker.
         if (!self::activate()) wp_die(esc_html__('Could not initialize the calendar schedule. Check the configuration and try again.', 'the-gathering-bell'));
     }
@@ -103,8 +89,7 @@ final class Core {
         return preg_match('/\A'.$label.'(?:\.'.$label.')+\z/', $domain) ? $id : null;
     }
     public static function credential_path() {
-        if (defined('GATHERING_BELL_GOOGLE_CREDENTIALS')) return (string) GATHERING_BELL_GOOGLE_CREDENTIALS;
-        return self::migrated() && defined('PAROQUIA_GOOGLE_CREDENTIALS') ? (string) PAROQUIA_GOOGLE_CREDENTIALS : '';
+        return defined('GATHERING_BELL_GOOGLE_CREDENTIALS') ? (string) GATHERING_BELL_GOOGLE_CREDENTIALS : '';
     }
     // Convert public English attributes to the established internal representation.
     public static function attributes($atts) {
@@ -157,20 +142,12 @@ final class Core {
         $id = self::validate_calendar_id(defined('GATHERING_BELL_GOOGLE_CALENDAR_ID') ? GATHERING_BELL_GOOGLE_CALENDAR_ID : '');
         return ['name'=>'The Gathering Bell', 'id'=>$id, 'interval'=>5, 'max_age'=>30, 'months'=>12, 'on_demand'=>1, 'limit'=>5, 'timezone'=>$id !== null && $id !== '' ? self::TZ : 'site'];
     }
-    private static function invalid_legacy_id($legacy): bool {
-        return !is_array($legacy) || (array_key_exists('id', $legacy) && self::validate_calendar_id($legacy['id']) === null);
-    }
     public static function settings() {
         if (self::$config === null) {
             $missing = new \stdClass();
             $saved = get_option(self::SETTINGS, $missing);
             $defaults = self::defaults();
             if ($saved === $missing) {
-                $legacy = get_option('apgc_settings', []);
-                // A failed legacy ID import must not publish the configured default calendar.
-                if (self::invalid_legacy_id($legacy)) {
-                    $defaults['id'] = null;
-                }
                 self::$config = $defaults;
             } elseif (!is_array($saved)) {
                 self::$config = array_replace($defaults, ['id'=>null]);
@@ -186,32 +163,15 @@ final class Core {
         wp_cache_delete('notoptions', 'options');
         self::$config = null;
     }
-    public static function migrate() {
-        if (self::old_active()) return false;
+    private static function initialize_settings() {
         $missing = new \stdClass();
         if (get_option(self::SETTINGS, $missing) !== $missing) return true;
-        $old = get_option('apgc_settings', $missing);
-        if ($old !== $missing) {
-            if (self::invalid_legacy_id($old)) return false;
-            $valid = self::validate_settings(array_replace(self::defaults(), $old));
-            if ($valid === null) return false;
-            // Do not copy tokens, locks, diagnostics or stale event caches.
-            foreach (['apgc_display_settings'=>Display::OPTION,'apgc_integration_settings'=>Integration::OPTION] as $from=>$to) {
-                $value=get_option($from,null);
-                if (is_array($value)) update_option($to,$value,false);
-            }
-            update_option('gathering_bell_legacy_migration', true, false);
-            $removed=wp_clear_scheduled_hook('apgc_poc_sync', [], true);
-            if (is_wp_error($removed) || $removed === false || wp_next_scheduled('apgc_poc_sync')) return false;
-            add_option(self::SETTINGS,$valid,'',false);
-        } else {
-            $defaults = self::defaults();
-            // An invalid constant remains effective until corrected or overridden explicitly.
-            if ($defaults['id'] === null) unset($defaults['id']);
-            add_option(self::SETTINGS,$defaults,'',false);
-        }
+        $defaults = self::defaults();
+        // An invalid constant remains effective until corrected or overridden explicitly.
+        if ($defaults['id'] === null) unset($defaults['id']);
+        add_option(self::SETTINGS, $defaults, '', false);
         self::reload_settings();
-        return is_array(get_option(self::SETTINGS,null));
+        return is_array(get_option(self::SETTINGS, null));
     }
     private static function timezone() {
         $name = self::settings()['timezone'];
@@ -235,11 +195,7 @@ final class Core {
         if ($pagenow === 'options-general.php' && $page === 'gathering-bell-poc') { wp_safe_redirect(admin_url('admin.php?page=gathering-bell-poc')); exit; }
     }
     public static function activate() {
-        if (!self::migrate()) {
-            // Leave an invalid legacy ID unimported, but allow recovery in Settings.
-            $missing = new \stdClass();
-            return get_option(self::SETTINGS, $missing) === $missing && self::invalid_legacy_id(get_option('apgc_settings', []));
-        }
+        if (!self::initialize_settings()) return false;
         $event = wp_get_scheduled_event(self::HOOK);
         if ($event && $event->schedule === self::SCHEDULE && (int) $event->interval === self::fresh()) return true;
         if ($event) {
@@ -262,7 +218,7 @@ final class Core {
         $id = self::config_id();
         if ($id === null) return null;
         $tz = self::timezone()->getName(); $months = (int) self::settings()['months'];
-        // Preserve a compatible 0.1.1 snapshot on migration.
+        // Preserve the fingerprint of compatible The Gathering Bell snapshots.
         return hash('sha256', $tz === self::TZ && $months === 12 ? $id : wp_json_encode([$id, $tz, $months]));
     }
     private static function credentials() {
@@ -498,8 +454,6 @@ final class Core {
     }
     public static function shortcode($atts = [], $content = null, $tag = '') {
         $atts=self::attributes($atts);
-        if ($tag === 'proximos_eventos') $tag='gathering_bell_upcoming';
-        if ($tag === 'agenda_paroquial') $tag='gathering_bell_agenda';
         if (Integration::mode($atts) === 'dinamico') return Integration::list_shortcode($atts,$tag);
         self::prevent_page_cache();
         Freshness::asset();
@@ -667,12 +621,11 @@ final class Core {
     public static function settings_page() {
         if (!current_user_can('manage_options')) return;
         self::header(__('Settings', 'the-gathering-bell')); $s = self::settings();
-        if (self::migrated() && !defined('GATHERING_BELL_GOOGLE_CREDENTIALS') && defined('PAROQUIA_GOOGLE_CREDENTIALS')) echo '<div class="notice notice-info"><p>'.esc_html__('The legacy credentials constant is still accepted on this migrated site. Use GATHERING_BELL_GOOGLE_CREDENTIALS when ready.', 'the-gathering-bell').'</p></div>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="gathering_bell_save">'; wp_nonce_field('gathering_bell_save');
         echo '<table class="form-table"><tbody>';
         foreach (['name'=>__('Calendar name', 'the-gathering-bell'),'id'=>__('Google Calendar ID', 'the-gathering-bell')] as $k=>$label) {
             echo '<tr><th scope="row"><label for="gathering-bell-' . esc_attr($k) . '">' . esc_html($label) . '</label></th><td><input class="regular-text" type="text" id="gathering-bell-' . esc_attr($k) . '" name="gathering_bell[' . esc_attr($k) . ']" value="' . esc_attr($s[$k] ?? '') . '">';
-            if ($k === 'id') echo ('<p class="description">' . esc_html__('Use only a calendar intended for publication, shared with the service account as a reader. Leave empty to disable publication. The saved ID takes precedence over the legacy constant.', 'the-gathering-bell') . '</p>');
+            if ($k === 'id') echo ('<p class="description">' . esc_html__('Use only a calendar intended for publication, shared with the service account as a reader. Leave empty to disable publication. The saved ID takes precedence over the calendar ID constant.', 'the-gathering-bell') . '</p>');
             if ($k === 'id' && $s['id'] === null) echo '<p><label><input type="checkbox" name="gathering_bell[disconnect_invalid]" value="1"> ' . esc_html__('Disable calendar publication if the ID is left empty.', 'the-gathering-bell') . '</label></p>';
             echo '</td></tr>';
         }
@@ -709,14 +662,9 @@ require_once __DIR__ . '/includes/class-freshness.php';
 require_once __DIR__ . '/includes/class-display.php';
 require_once __DIR__ . '/includes/class-integration.php';
 require_once __DIR__ . '/includes/class-rest-api.php';
-if (Core::old_active()) {
-    add_action('init', [Core::class, 'translations'], 0);
-    add_action('admin_notices', [Core::class, 'conflict_notice']);
-} else {
-    Core::boot();
-    Display::boot();
-    Integration::boot();
-    RestApi::boot();
-}
+Core::boot();
+Display::boot();
+Integration::boot();
+RestApi::boot();
 register_activation_hook(__FILE__, [Core::class, 'activation']);
 register_deactivation_hook(__FILE__, [Core::class, 'deactivate']);

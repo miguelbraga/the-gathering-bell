@@ -11,8 +11,8 @@ Accepted decisions summarized from the project history and checked against the r
 | D05 | Graphical calendar, agenda and upcoming; dynamic REST or server rendering. | Support Divi/page caches and graceful no-JS fallback, with explicit cache exclusions and expiry limitations. |
 | D06 | FullCalendar locally bundled, five themes, responsive container-based list. | No CDN dependency for UI; retain styles and accessibility. 1.0.0-list2 grouping is accepted; no further aesthetic refinement during review. |
 | D07 | English and pt_PT; minimum WP 6.4/PHP 8.2. | Keep old supported environments working, including corrected MO header. Use supported security versions in production. |
-| D08 | Legacy migration and aliases preserved under existing conditions. | Smooth upgrade from Agenda Paroquial; avoid collisions and silently deleting old data. |
-| D09 | Default retain settings on uninstall; explicit boolean purge and lock safety. | Safe reinstall/rollback. WordPress native deletion warning and legacy reimport documented rather than overriding core dialog. |
+| D08 | There are no known production installations of Agenda Paroquial. Support specific to that plugin ends before the first official release of The Gathering Bell. | The Gathering Bell preserves its canonical interfaces and existing settings. Data belonging to Agenda Paroquial is left intact. |
+| D09 | Default retain settings on uninstall; explicit boolean purge and lock safety. | Safe reinstall/rollback. The native WordPress deletion warning remains in place. |
 | D10 | GPL-2.0-or-later; keep vendor notices, audit and SBOM. | Distribution with source/rights traceability; audit has stated limits. Official icons, banners and screenshots authorized under same license; separate trademark rights not implied. |
 | D11 | 1.0.0 feature and aesthetic freeze during directory review. | Prioritize publication stability. Only explicitly authorized corrections; no automatic release or tag. |
 | D12 | GitHub is source of project context; WordPress.org SVN distributes stable versions. | Separate planning from implementation. Agents work on task branches, maintainer approves integration and release. |
