@@ -59,3 +59,7 @@ The candidate may enter 1.0.1 preparation after review of the local guard correc
 See evidence/validation.md, RELEASE-CHECKLIST.md, CHANGELOG.md, dependency-audit/DEPENDENCY-AUDIT.md and sbom.cdx.json. Earlier pending statements in the evidence log are historical; later maintainer-reported acceptance supersedes them. The real-environment results were reported, not reproduced during this handoff. Full security/accessibility certification, independent upstream build reproduction, complete SBOM schema validation, exhaustive browser/theme and multisite testing are not claimed. The Local native CA MU helper is separate from the plugin.
 
 This file supersedes older publication-status wording in README.md, RELEASE-CHECKLIST.md and PUBLICATION-NEXT-STEPS.md; use those documents for their procedures and evidence, not as live status. Update this status when the maintainer confirms a state change.
+
+## 1.0.1 final technical acceptance
+
+The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70d and installable tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The candidate ZIP SHA-256 is 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Directed Linux credential-path checks and the live Google test passed within the limits recorded below. Native Windows symlinks remain unverified. Submission to WordPress.org remains a maintainer-controlled action.

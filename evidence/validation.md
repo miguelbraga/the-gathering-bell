@@ -83,3 +83,19 @@ Both runs exited 0. The product runner used `--profile reference --require-clean
 The maintainer reported three real supervisor scenarios on Linux 6.18.64 with CPython 3.12.16: normal exit, timeout and `SIGINT`. The checks confirmed that an independent process was preserved. The reviewer ran the standalone scenarios from a partial copy of files taken from commit `b5fdaaa6f17e751eff9baafe6238a0bf5c933ff2` and verified their Git object IDs. The blob for `tools/process_control.py` was `811f227f154ae759bc833eed0a037cb540092273`.
 
 The independent unit run used the A4.0.3 correction reviewed at `01c2022a6c75d0adcc24bd3fb8cef766b3a34e48` on Linux 6.18.64 with CPython 3.12.16. It passed 67/67 tests in 16.194 seconds with zero failures or errors. The three real supervisor scenarios are separate from that unit count. The 183-check product suite remains unvalidated as a whole on Linux and macOS. Cleanup of separate descendant groups and abrupt supervisor termination remain open. A4.0.4 records this evidence without rerunning the suites.
+
+## 1.0.1 credential paths on Linux
+
+The [directed GitHub Actions run](https://github.com/miguelbraga/the-gathering-bell/actions/runs/50281744982) tested candidate commit `28e5293429f5593e971fe6915a6d52580ad1f70d` (installable tree `4fbd37fe1d039f24e0fd653f3f780a336f38ea51`) on `ubuntu-24.04` with PHP CLI 8.3.6 and OpenSSL. The temporary workflow commit was `b278e4493fe1d4a66e40d6ce9ce8ba2dafa86095`. All 52 cases and 235 assertions passed without skips, using fictitious data. The cases covered private and public symlink targets, aliases of public directories, and a previously accepted symlink retargeted to a public location.
+
+Native Windows symlink cases remain unverified because the reference Windows environment lacked the privilege to create them. The Linux result covers the tested runner filesystem and PHP version. The suite did not authenticate to Google or exercise a live calendar.
+
+## 1.0.1 live Google Calendar smoke test
+
+The exact candidate ZIP (SHA-256 `48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb`) was exercised in disposable WordPress 7.2 with PHP 8.2.29 and MySQL 8.4. The Windows native CA test helper was used with TLS verification enabled. Outbound WordPress requests were restricted to Google OAuth and the events endpoint of the authorized test calendar.
+
+One OAuth exchange and twelve Calendar API page requests returned HTTP 200. Two manual synchronizations succeeded. The first populated an empty cache and the second advanced its snapshot timestamp. All 1,354 eligible events were represented in the cache and observed through the public REST events route. A preceding attempt encountered a provider request timeout during refresh. Google returned no item explicitly marked private in the successful run, so the harness exited 1 and live private-event exclusion remains unverified. No credentials, calendar identifiers or event content are included in this record.
+
+The follow-up run after adding the private test fixture exited 0 in the same disposable environment. Google returned one distinct event marked private. That event was absent from the publication snapshot, and the public REST responses checked contained none of its projected identifiers. All 1,354 eligible events were observed through the public REST route. Both manual synchronizations succeeded, the second advanced the snapshot timestamp, and the ZIP digest matched before and after the run. The record contains counts only.
+
+The maintainer approved final technical acceptance of the 1.0.1 candidate after the directed Linux and live Google checks recorded above.
