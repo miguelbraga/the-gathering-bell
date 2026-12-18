@@ -1,7 +1,7 @@
 <?php
 namespace TheGatheringBell;
 
-if (!defined('ABSPATH') && !defined('WP_UNINSTALL_PLUGIN')) exit;
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 /** One non-autoloaded option is the authority for a site's publication and lease. */
 final class Publication {

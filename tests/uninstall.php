@@ -1,6 +1,6 @@
 <?php
 // Exercise the actual uninstall entry point with isolated WP option and lock stubs.
-$scenario=$argv[1];define('WP_UNINSTALL_PLUGIN',true);
+$scenario=$argv[1];define('WP_UNINSTALL_PLUGIN',true);define('ABSPATH',__DIR__.'/fixture/');
 if($scenario==='purge')define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL',true);
 $settings=['gathering_bell_settings','gathering_bell_display_settings','gathering_bell_integration_settings'];
 $temp=['gathering_bell_poc_cache','gathering_bell_poc_state','gathering_bell_poc_lock','gathering_bell_poc_token'];
