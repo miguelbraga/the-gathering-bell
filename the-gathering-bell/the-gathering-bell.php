@@ -44,6 +44,7 @@ final class Core {
     private static $shortcode_hook = '';
     private static $config = null;
     private static $front_attempted = false;
+    private static $publication_denied = false;
     const TZ = 'Europe/Lisbon';
     const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     const SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
@@ -74,7 +75,7 @@ final class Core {
     public static function activation($network = false) {
         self::translations();
         if ($network) wp_die(esc_html__('Network activation is not supported. Activate separately on each site.', 'the-gathering-bell'));
-        if (!self::activate()) wp_die(esc_html__('Could not initialize the calendar schedule. Check the configuration and try again.', 'the-gathering-bell'));
+        if (!Publication::start(true) || !self::activate()) wp_die(esc_html__('Could not initialize the calendar schedule. Check the configuration and try again.', 'the-gathering-bell'));
     }
     // Null means invalid; the empty string is the explicit disconnected state.
     public static function validate_calendar_id($value): ?string {
@@ -145,25 +146,24 @@ final class Core {
         return ['name'=>'The Gathering Bell', 'id'=>$id, 'interval'=>5, 'max_age'=>30, 'months'=>12, 'on_demand'=>1, 'limit'=>5, 'timezone'=>$id !== null && $id !== '' ? self::TZ : 'site'];
     }
     public static function settings() {
-        if (self::$config === null) {
-            $missing = new \stdClass();
-            $saved = get_option(self::SETTINGS, $missing);
-            $defaults = self::defaults();
-            if ($saved === $missing) {
-                self::$config = $defaults;
-            } elseif (!is_array($saved)) {
-                self::$config = array_replace($defaults, ['id'=>null]);
-            } else {
-                self::$config = array_replace($defaults, $saved);
-                self::$config['id'] = self::validate_calendar_id(self::$config['id']);
-            }
-        }
-        return self::$config;
+        return self::$config ??= self::settings_from(get_option(self::SETTINGS, new \stdClass()));
+    }
+    private static function settings_from($saved) {
+        $defaults = self::defaults();
+        if ($saved instanceof \stdClass) return $defaults;
+        if (!is_array($saved)) return array_replace($defaults, ['id'=>null]);
+        $settings = array_replace($defaults, $saved);
+        $settings['id'] = self::validate_calendar_id($settings['id']);
+        return $settings;
     }
     private static function reload_settings() {
         wp_cache_delete(self::SETTINGS, 'options');
         wp_cache_delete('notoptions', 'options');
         self::$config = null;
+    }
+    private static function read_publication_settings() {
+        $raw = Publication::raw(self::SETTINGS);
+        self::$config = self::settings_from($raw === null ? new \stdClass() : maybe_unserialize($raw));
     }
     private static function initialize_settings() {
         $missing = new \stdClass();
@@ -197,7 +197,7 @@ final class Core {
         if ($pagenow === 'options-general.php' && $page === 'gathering-bell-poc') { wp_safe_redirect(admin_url('admin.php?page=gathering-bell-poc')); exit; }
     }
     public static function activate() {
-        if (!self::initialize_settings()) return false;
+        if (!Publication::start() || !self::initialize_settings()) return false;
         $event = wp_get_scheduled_event(self::HOOK);
         if ($event && $event->schedule === self::SCHEDULE && (int) $event->interval === self::fresh()) return true;
         if ($event) {
@@ -207,9 +207,12 @@ final class Core {
         return (bool) (wp_schedule_event(time() + min(60, self::fresh()), self::SCHEDULE, self::HOOK, [], true) === true);
     }
     public static function deactivate() {
+        if (Publication::stop() === false) {
+            wp_die(esc_html__('Unexpected synchronization error.', 'the-gathering-bell'), '', ['response'=>503]);
+        }
         wp_clear_scheduled_hook(self::HOOK);
         delete_option(self::CACHE); delete_option(self::STATE); delete_transient(self::TOKEN);
-        // Preserve settings across deactivation. Do not steal an active worker lock.
+        // Keep the stopped authority until explicit activation or uninstall.
     }
     private static function config_id(): ?string { return self::settings()['id']; }
     private static function calendar_connected(): bool {
@@ -363,10 +366,9 @@ final class Core {
         if (!is_array($data)) throw new SyncError($stage . ': Invalid JSON response.');
         return $data;
     }
-    private static function token($key, $deadline) {
+    private static function token($key, $deadline, &$cached) {
         $now = time();
         $identity = hash('sha256', $key['client_email'] . "\n" . $key['private_key'] . "\n" . self::SCOPE);
-        $cached = get_transient(self::TOKEN);
         if (is_array($cached) && ($cached['identity'] ?? '') === $identity && ($cached['expires'] ?? 0) > $now + 60 && is_string($cached['token'] ?? null) && $cached['token'] !== '') return $cached['token'];
         $header = ['alg' => 'RS256', 'typ' => 'JWT'];
         if (!empty($key['private_key_id'])) $header['kid'] = $key['private_key_id'];
@@ -378,7 +380,7 @@ final class Core {
         $data = self::decode_response(wp_remote_post(self::TOKEN_URL, ['timeout' => self::timeout($deadline), 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 65536, 'body' => ['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $jwt]]), 'OAuth');
         if (empty($data['access_token']) || !is_string($data['access_token'])) throw new SyncError('OAuth: missing token.', 403);
         $ttl = min(3600, (int) ($data['expires_in'] ?? 0));
-        if ($ttl > 60) set_transient(self::TOKEN, ['identity' => $identity, 'token' => $data['access_token'], 'expires' => $now + $ttl], $ttl - 60);
+        $cached = $ttl > 60 ? ['identity' => $identity, 'token' => $data['access_token'], 'expires' => $now + $ttl] : null;
         return $data['access_token'];
     }
     public static function normalize($e) {
@@ -405,8 +407,8 @@ final class Core {
         if (!isset($e['id']) || !is_string($e['id']) || $e['id'] === '') return null;
         return ['public_id' => hash_hmac('sha256', self::config_id() . "\n" . $e['id'], wp_salt('auth')), 'title' => $title, 'start' => $s->getTimestamp(), 'end' => $f->getTimestamp(), 'all_day' => $all, 'location' => sanitize_text_field(is_string($e['location'] ?? null) ? $e['location'] : '')];
     }
-    private static function fetch($deadline) {
-        $token = self::token(self::credentials(), $deadline);
+    private static function fetch($deadline, &$cached_token) {
+        $token = self::token(self::credentials(), $deadline, $cached_token);
         $tz = self::timezone();
         $now = new DateTimeImmutable('now', $tz);
         $params = ['timeMin' => $now->format(DATE_RFC3339), 'timeMax' => $now->modify('+' . (int) self::settings()['months'] . ' months')->format(DATE_RFC3339), 'singleEvents' => 'true', 'orderBy' => 'startTime', 'showDeleted' => 'false', 'maxResults' => self::PAGE_SIZE, 'fields' => 'kind,accessRole,nextPageToken,items(id,summary,start,end,location,status,visibility,eventType)'];
@@ -428,104 +430,91 @@ final class Core {
         }
         throw new SyncError('Page limit reached; no partial event list was published.');
     }
-    // Atomic compare-and-swap on a dedicated, non-autoloaded option row.
-    // Never use get_option/add_option for this lock: object cache is not authoritative.
-    private static function lock_value() {
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic lock must be read from the database, never object cache.
-        return $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK));
-    }
-    private static function lock_expiry($value) {
-        if (!is_string($value) || $value === '') return 0;
-        // Legacy 0.1.0 stored only its acquisition timestamp.
-        if (ctype_digit($value)) return (int) $value + 600;
-        return (int) explode(':', $value, 2)[0];
-    }
     private static function acquire() {
-        global $wpdb;
-        $owner = (time() + self::LOCK_TTL) . ':' . bin2hex(random_bytes(16));
-        $old = self::lock_value();
-        if ($old === null) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic lock acquisition or compare-and-swap.
-            $n = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK, $owner));
-        } elseif (self::lock_expiry($old) <= time()) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic lock acquisition or compare-and-swap.
-            $n = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s", $owner, self::LOCK, $old));
-        } else return null;
-        return $n === 1 ? $owner : null;
+        $row = Publication::read();
+        if (!$row || !$row['data']['active'] || $row['data']['until'] > time()) return false;
+        $data = $row['data'];
+        $data['until'] = time() + self::LOCK_TTL;
+        return Publication::replace($row, $data);
     }
-    private static function release($owner) {
-        global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Release only the lock owned by this worker.
-        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND BINARY option_value = %s", self::LOCK, $owner));
+    private static function release($lease) {
+        $data = $lease['data'];
+        $data['until'] = 0;
+        Publication::replace($lease, $data);
     }
-    private static function eligible($source) {
+    private static function eligible($source, $data) {
         if (!self::calendar_connected()) return false;
         if ($source === 'manual') return true;
         if ($source === 'front' && !self::settings()['on_demand']) return false;
-        $cache = self::cache();
+        $cache = self::snapshot($data);
         if ($cache && time() - $cache['at'] < self::fresh()) return false;
-        $state = get_option(self::STATE, []);
+        $state = $data['state'] ?? [];
         return ($state['calendar'] ?? '') !== self::fingerprint() || ($state['ok'] ?? true) || time() - (int) ($state['at'] ?? 0) >= self::RETRY;
     }
     public static function sync($source = 'cron') {
-        if (!self::calendar_connected()) {
-            self::discard_disconnected_snapshot();
-            return;
-        }
-        if (!self::eligible($source)) return;
-        $owner = self::acquire();
-        if (!$owner) return;
+        $row = Publication::read();
+        if (!$row || !$row['data']['active']) return;
+        self::read_publication_settings();
+        if (self::calendar_connected() && !self::eligible($source, $row['data'])) return;
+        $lease = self::acquire();
+        if (!$lease) return;
+        $data = $lease['data'];
         $started = microtime(true);
         $deadline = $started + ($source === 'front' ? self::FRONT_BUDGET : self::WORKER_BUDGET);
+        $settled = false;
+        $revoked = false;
         try {
-            // Re-read settings and cache after acquiring the lock. Settings changes use the same lock.
-            self::reload_settings();
-            wp_cache_delete(self::CACHE, 'options');
-            wp_cache_delete(self::STATE, 'options');
-            wp_cache_delete('notoptions', 'options');
+            self::read_publication_settings();
             if (!self::calendar_connected()) {
-                self::clear_source_data();
-                return;
-            }
-            if (!self::eligible($source)) return;
-            $origin = self::fingerprint();
-            $events = self::fetch($deadline);
-            if (self::lock_value() !== $owner || self::lock_expiry($owner) <= time()) return;
-            self::reload_settings();
-            if (!self::calendar_connected()) {
-                self::clear_source_data();
-                return;
-            }
-            if (self::fingerprint() !== $origin) return;
-            if (microtime(true) > $deadline) throw new SyncError('Synchronization time limit reached.');
-            $snapshot = ['schema' => 2, 'at' => time(), 'calendar' => self::fingerprint(), 'events' => $events];
-            if (!update_option(self::CACHE, $snapshot, false)) {
-                // WordPress also returns false when the value is already identical.
-                wp_cache_delete(self::CACHE, 'options');
-                wp_cache_delete('alloptions', 'options');
-                wp_cache_delete('notoptions', 'options');
-                if (get_option(self::CACHE, []) !== $snapshot) {
-                    throw new SyncError('Unexpected synchronization error.');
+                $data['snapshot'] = $data['state'] = [];
+                $data['token'] = null;
+            } elseif (self::eligible($source, $data)) {
+                $origin = self::fingerprint();
+                try {
+                    $events = self::fetch($deadline, $data['token']);
+                    self::read_publication_settings();
+                    if (!self::calendar_connected() || self::fingerprint() !== $origin) {
+                        throw new SyncError('Unexpected synchronization error.', 403);
+                    }
+                    if (microtime(true) > $deadline) throw new SyncError('Synchronization time limit reached.');
+                    $data['snapshot'] = ['schema'=>2, 'at'=>time(), 'calendar'=>$origin, 'events'=>$events];
+                    $message = 'Synchronization completed.';
+                    $ok = true;
+                } catch (Throwable $e) {
+                    $message = $e instanceof SyncError ? $e->getMessage() : 'Unexpected synchronization error.';
+                    $ok = false;
+                    if ($e instanceof SyncError && in_array($e->getCode(), [401, 403, 404], true)) {
+                        $data['snapshot'] = [];
+                        $data['token'] = null;
+                        $revoked = self::$publication_denied = true;
+                    }
                 }
+                $data['state'] = ['at'=>time(), 'calendar'=>$origin, 'ok'=>$ok, 'source'=>$source,
+                    'duration'=>microtime(true)-$started, 'message'=>$message];
             }
-            update_option(self::STATE, ['at' => time(), 'calendar' => self::fingerprint(), 'ok' => true, 'source' => $source, 'duration' => microtime(true) - $started, 'message' => 'Synchronization completed.'], false);
-        } catch (Throwable $e) {
-            if (self::lock_value() !== $owner || self::lock_expiry($owner) <= time()) return;
-            $message = $e instanceof SyncError ? $e->getMessage() : 'Unexpected synchronization error.';
-            // Authentication or access denial: fail closed rather than continue publication.
-            if ($e instanceof SyncError && in_array($e->getCode(), [401, 403, 404], true)) {
-                delete_transient(self::TOKEN);
-                delete_option(self::CACHE);
+            if ($lease['data']['until'] <= time()) return;
+            $data['until'] = 0;
+            $settled = Publication::replace($lease, $data) !== false;
+            if (!$settled && $revoked && $lease['data']['until'] > time()) {
+                // Retry only the invalidation, with the original revision. A newer owner
+                // or a stopped installation can never be overwritten by this attempt.
+                $settled = Publication::replace($lease, $data) !== false;
             }
-            update_option(self::STATE, ['at' => time(), 'calendar' => self::fingerprint(), 'ok' => false, 'source' => $source, 'duration' => microtime(true) - $started, 'message' => $message], false);
-        } finally { self::release($owner); }
+        } finally {
+            // This exact CAS cannot release or overwrite a successor.
+            if (!$settled) self::release($lease);
+        }
+    }
+    private static function snapshot($data) {
+        if (!self::calendar_connected()) return [];
+        $cache = $data['snapshot'] ?? [];
+        if (!is_array($cache) || !is_int($cache['at'] ?? null) || $cache['at'] <= 0 || $cache['at'] > time() || ($cache['schema'] ?? 0) !== 2 || ($cache['calendar'] ?? '') !== self::fingerprint() || !is_array($cache['events'] ?? null) || count($cache['events']) > self::MAX_EVENTS) return [];
+        return $cache;
     }
     private static function cache() {
-        if (!self::calendar_connected()) return [];
-        $cache = get_option(self::CACHE, []);
-        if (!is_array($cache) || !is_int($cache['at'] ?? null) || $cache['at'] <= 0 || $cache['at'] > time() || ($cache['schema'] ?? 0) !== 2 || ($cache['calendar'] ?? '') !== self::fingerprint() || empty($cache['at']) || (!is_array($cache['events'] ?? null) || count($cache['events']) > self::MAX_EVENTS)) return [];
-        return $cache;
+        $row = Publication::read();
+        self::read_publication_settings();
+        return !self::$publication_denied && $row && $row['data']['active'] ? self::snapshot($row['data']) : [];
     }
     public static function public_cache() {
         $cache = self::cache();
@@ -533,9 +522,6 @@ final class Core {
             self::$front_attempted = true;
             self::sync('front');
             // Another request may have refreshed the cache while this request was running.
-            wp_cache_delete(self::CACHE, 'options');
-            wp_cache_delete('notoptions', 'options');
-            self::reload_settings();
             $cache = self::cache();
         }
         return (!$cache || time() - $cache['at'] >= self::max_age()) ? [] : $cache;
@@ -617,37 +603,16 @@ final class Core {
         self::sync('manual');
         self::redirect('gathering-bell-diagnostics', 'attempt');
     }
-    private static function clear_data() {
-        delete_option(self::CACHE); delete_option(self::STATE);
-    }
-    private static function clear_source_data() {
-        self::clear_data();
-        delete_transient(self::TOKEN);
-    }
-    private static function invalidate_before_save(): bool {
-        self::clear_source_data();
-        // Deletion can return false for absent data. Verify the resulting state after evicting option caches.
-        foreach ([self::CACHE, self::STATE, 'alloptions', 'notoptions'] as $key) wp_cache_delete($key, 'options');
-        $missing = new \stdClass();
-        return get_option(self::CACHE, $missing) === $missing
-            && get_option(self::STATE, $missing) === $missing
-            && get_transient(self::TOKEN) === false;
-    }
-    private static function discard_disconnected_snapshot() {
-        if (get_option(self::CACHE, null) === null && get_transient(self::TOKEN) === false) return;
-        $owner = self::acquire();
-        if (!$owner) return;
-        try {
-            self::reload_settings();
-            if (!self::calendar_connected()) self::clear_source_data();
-        } finally { self::release($owner); }
-    }
     public static function clear() {
         self::authorize_admin_post('gathering_bell_clear');
-        $owner = self::acquire();
-        if (!$owner) self::redirect('gathering-bell-diagnostics', 'busy');
-        try { self::clear_data(); } finally { self::release($owner); }
-        self::redirect('gathering-bell-diagnostics', 'cleared');
+        $lease = self::acquire();
+        if (!$lease) self::redirect('gathering-bell-diagnostics', 'busy');
+        $data = $lease['data'];
+        $data['snapshot'] = $data['state'] = [];
+        $data['until'] = 0;
+        $cleared = Publication::replace($lease, $data);
+        if (!$cleared) self::release($lease);
+        self::redirect('gathering-bell-diagnostics', $cleared ? 'cleared' : 'busy');
     }
     public static function validate_settings($input) {
         if (!is_array($input)) return null;
@@ -668,29 +633,37 @@ final class Core {
         $input = wp_unslash($_POST['gathering_bell'] ?? []);
         $new = self::validate_settings($input);
         if ($new === null) self::redirect('gathering-bell-settings', 'invalid');
-        $owner = self::acquire();
-        if (!$owner) self::redirect('gathering-bell-settings', 'busy');
+        $lease = self::acquire();
+        if (!$lease) self::redirect('gathering-bell-settings', 'busy');
         $status = 'saved';
         try {
-            self::reload_settings();
+            self::read_publication_settings();
             if (self::config_id() === null && $new['id'] === '' && ($input['disconnect_invalid'] ?? null) !== '1') {
                 $status = 'invalid';
             } else {
                 $old = self::settings();
                 $invalidate = !self::calendar_connected() || $new['id'] !== $old['id']
                     || $new['months'] !== $old['months'] || $new['timezone'] !== $old['timezone'];
-                if ($invalidate && !self::invalidate_before_save()) {
+                $next = $lease;
+                if ($invalidate) {
+                    $data = $lease['data'];
+                    $data['snapshot'] = $data['state'] = [];
+                    $data['token'] = null;
+                    $next = Publication::replace($lease, $data);
+                }
+                if (!$next) {
                     $status = 'save_error';
                 } else {
+                    $lease = $next;
                     update_option(self::SETTINGS, $new, false);
-                    self::reload_settings();
+                    self::read_publication_settings();
                     if (self::settings() !== $new) $status = 'save_error';
                     else {
                         if (!self::activate()) $status = 'schedule_error';
                     }
                 }
             }
-        } finally { self::release($owner); }
+        } finally { self::release($lease); }
         self::redirect('gathering-bell-settings', $status);
     }
     private static function header($title) {
@@ -712,7 +685,7 @@ final class Core {
     }
     public static function admin() {
         if (!current_user_can('manage_options')) return;
-        self::header(__('Overview', 'the-gathering-bell')); $cache = self::cache(); $state = get_option(self::STATE, []); $settings = self::settings();
+        self::header(__('Overview', 'the-gathering-bell')); $cache = self::cache(); $state = (Publication::read()['data']['state'] ?? []); $settings = self::settings();
         $age = $cache ? max(0, time()-$cache['at']) : null;
         self::table([__('Calendar name', 'the-gathering-bell')=>$settings['name'], __('Calendar configured', 'the-gathering-bell')=>self::calendar_connected() ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'), __('Cached events', 'the-gathering-bell')=>$cache ? count($cache['events']) : 0, __('Cache status', 'the-gathering-bell')=>$age === null ? __('No data', 'the-gathering-bell') : ($age < self::fresh() ? __('Fresh', 'the-gathering-bell') : ($age < self::max_age() ? __('Awaiting update', 'the-gathering-bell') : __('Expired', 'the-gathering-bell'))), __('Last result', 'the-gathering-bell')=>($state['calendar'] ?? '') === self::fingerprint() ? self::diagnostic_message($state['message'] ?? __('No data', 'the-gathering-bell')) : __('No data', 'the-gathering-bell'), __('Synchronization interval', 'the-gathering-bell')=>$settings['interval'] . ' min', __('On-demand updates', 'the-gathering-bell')=>$settings['on_demand'] ? __('Enabled', 'the-gathering-bell') : __('Disabled', 'the-gathering-bell')]);
         self::action_form('gathering_bell_poc_sync','gathering_bell_poc_manual',__('Synchronize now', 'the-gathering-bell'));
@@ -754,15 +727,16 @@ final class Core {
     }
     public static function diagnostics() {
         if (!current_user_can('manage_options')) return;
-        self::header(__('Diagnostics', 'the-gathering-bell')); $cache = self::cache(); $state = get_option(self::STATE, []); $tz = self::timezone();
+        self::header(__('Diagnostics', 'the-gathering-bell')); $cache = self::cache(); $state = (Publication::read()['data']['state'] ?? []); $tz = self::timezone();
         if (($state['calendar'] ?? '') !== self::fingerprint()) $state = [];
-        $event = wp_get_scheduled_event(self::HOOK); $lock = self::lock_value(); $token = get_transient(self::TOKEN);
+        $event = wp_get_scheduled_event(self::HOOK); $publication = Publication::read()['data'] ?? []; $lock = $publication['until'] ?? 0; $token = $publication['token'] ?? null;
         $sources = ['cron'=>'WP-Cron','front'=>__('On demand', 'the-gathering-bell'),'manual'=>__('Manual', 'the-gathering-bell')];
-        $rows = [__('ID configured', 'the-gathering-bell')=>self::calendar_connected() ? __('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), __('Credentials configured', 'the-gathering-bell')=>self::local_absolute_path(self::credential_path()) !== null?__('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), 'OpenSSL'=>function_exists('openssl_sign')?__('Available', 'the-gathering-bell'):__('Unavailable', 'the-gathering-bell'), __('Last attempt', 'the-gathering-bell')=>!empty($state['at'])?wp_date(self::date_format().' '.self::time_format(),$state['at'],$tz):__('Not attempted yet', 'the-gathering-bell'), __('Result', 'the-gathering-bell')=>self::diagnostic_message($state['message']??__('No data', 'the-gathering-bell')), __('Last successful synchronization', 'the-gathering-bell')=>$cache?wp_date(self::date_format().' '.self::time_format(),$cache['at'],$tz):__('No data', 'the-gathering-bell'), __('Cached events', 'the-gathering-bell')=>$cache?count($cache['events']):0, __('Next WP-Cron task', 'the-gathering-bell')=>$event?wp_date(self::date_format().' '.self::time_format(),$event->timestamp,$tz):__('Not scheduled', 'the-gathering-bell'), __('Actual scheduled interval', 'the-gathering-bell')=>$event ? ($event->interval ?? 0) . ' s' : __('No task', 'the-gathering-bell'), __('Automatic WP-Cron', 'the-gathering-bell')=>defined('DISABLE_WP_CRON') && DISABLE_WP_CRON?__('Disabled in global configuration', 'the-gathering-bell'):__('Enabled (request-dependent)', 'the-gathering-bell'), __('On-demand updates', 'the-gathering-bell')=>self::settings()['on_demand']?__('Enabled', 'the-gathering-bell'):__('Disabled', 'the-gathering-bell'), __('Cache age', 'the-gathering-bell')=>$cache?max(0,time()-$cache['at']).' s':__('No data', 'the-gathering-bell'), __('Last attempt source', 'the-gathering-bell')=>$sources[$state['source']??'']??__('No data', 'the-gathering-bell'), __('Last attempt duration', 'the-gathering-bell')=>isset($state['duration'])?number_format_i18n((float)$state['duration'],2).' s':__('No data', 'the-gathering-bell'), __('Cached token', 'the-gathering-bell')=>is_array($token)&&($token['expires']??0)>time()+60?__('Present (time validity)', 'the-gathering-bell'):__('Missing or expired', 'the-gathering-bell'), __('Lock', 'the-gathering-bell')=>self::lock_expiry($lock)>time()?__('Running', 'the-gathering-bell'):__('Free', 'the-gathering-bell'), __('Time zone', 'the-gathering-bell')=>$tz->getName()];
+        $rows = [__('ID configured', 'the-gathering-bell')=>self::calendar_connected() ? __('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), __('Credentials configured', 'the-gathering-bell')=>self::local_absolute_path(self::credential_path()) !== null?__('Yes', 'the-gathering-bell'):__('No', 'the-gathering-bell'), 'OpenSSL'=>function_exists('openssl_sign')?__('Available', 'the-gathering-bell'):__('Unavailable', 'the-gathering-bell'), __('Last attempt', 'the-gathering-bell')=>!empty($state['at'])?wp_date(self::date_format().' '.self::time_format(),$state['at'],$tz):__('Not attempted yet', 'the-gathering-bell'), __('Result', 'the-gathering-bell')=>self::diagnostic_message($state['message']??__('No data', 'the-gathering-bell')), __('Last successful synchronization', 'the-gathering-bell')=>$cache?wp_date(self::date_format().' '.self::time_format(),$cache['at'],$tz):__('No data', 'the-gathering-bell'), __('Cached events', 'the-gathering-bell')=>$cache?count($cache['events']):0, __('Next WP-Cron task', 'the-gathering-bell')=>$event?wp_date(self::date_format().' '.self::time_format(),$event->timestamp,$tz):__('Not scheduled', 'the-gathering-bell'), __('Actual scheduled interval', 'the-gathering-bell')=>$event ? ($event->interval ?? 0) . ' s' : __('No task', 'the-gathering-bell'), __('Automatic WP-Cron', 'the-gathering-bell')=>defined('DISABLE_WP_CRON') && DISABLE_WP_CRON?__('Disabled in global configuration', 'the-gathering-bell'):__('Enabled (request-dependent)', 'the-gathering-bell'), __('On-demand updates', 'the-gathering-bell')=>self::settings()['on_demand']?__('Enabled', 'the-gathering-bell'):__('Disabled', 'the-gathering-bell'), __('Cache age', 'the-gathering-bell')=>$cache?max(0,time()-$cache['at']).' s':__('No data', 'the-gathering-bell'), __('Last attempt source', 'the-gathering-bell')=>$sources[$state['source']??'']??__('No data', 'the-gathering-bell'), __('Last attempt duration', 'the-gathering-bell')=>isset($state['duration'])?number_format_i18n((float)$state['duration'],2).' s':__('No data', 'the-gathering-bell'), __('Cached token', 'the-gathering-bell')=>is_array($token)&&($token['expires']??0)>time()+60?__('Present (time validity)', 'the-gathering-bell'):__('Missing or expired', 'the-gathering-bell'), __('Lock', 'the-gathering-bell')=>$lock>time()?__('Running', 'the-gathering-bell'):__('Free', 'the-gathering-bell'), __('Time zone', 'the-gathering-bell')=>$tz->getName()];
         self::table($rows); self::action_form('gathering_bell_poc_sync','gathering_bell_poc_manual',__('Synchronize now', 'the-gathering-bell')); self::action_form('gathering_bell_clear','gathering_bell_clear',__('Clear cache and diagnostics', 'the-gathering-bell'),true);
         echo ('<p>' . esc_html__('Clearing the cache does not remove the calendar or credentials. WP-Cron or an on-demand request may refill it.', 'the-gathering-bell') . '</p><p>' . esc_html__('In dynamic mode, exclude REST endpoints and the fallback list from caches and CDNs. In server mode, exclude pages containing shortcodes. External cron is not required.', 'the-gathering-bell') . '</p></div>');
     }
 }
+require_once __DIR__ . '/includes/class-publication.php';
 require_once __DIR__ . '/includes/class-freshness.php';
 require_once __DIR__ . '/includes/class-display.php';
 require_once __DIR__ . '/includes/class-integration.php';

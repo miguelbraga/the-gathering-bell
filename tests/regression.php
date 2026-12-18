@@ -42,7 +42,7 @@ $store=['active_plugins'=>['agenda-paroquial/agenda-paroquial.php'],'gathering_b
 $transients=[]; $scheduled=[]; $count=0; $nonce_ok=true; $cap=true; $remote=[];
 function add_action($name,$callback,...$a){$GLOBALS['actions'][$name][]=$callback;} function add_filter(...$a){} function add_shortcode($name,$callback){$GLOBALS['shortcodes'][$name]=$callback;} function register_activation_hook(...$a){} function register_deactivation_hook(...$a){} function is_multisite(){return false;}
 function register_rest_route($namespace,$route,$args){$GLOBALS['routes'][$namespace.$route]=$args;}
-function get_option($k,$d=false){global $store; return array_key_exists($k,$store)?$store[$k]:$d;} function update_option($k,$v,$a=null){global $store;$GLOBALS['writes'][]=['update',$k];if(!empty($GLOBALS['fail_option_write'][$k]))return false;if(!empty($GLOBALS['fail_cache_write'])&&$k==='gathering_bell_poc_cache')return false;if(array_key_exists($k,$store)&&$store[$k]===$v)return false;$store[$k]=$v;return true;} function add_option($k,$v,...$a){global $store;$GLOBALS['writes'][]=['add',$k];if(array_key_exists($k,$store))return false;$store[$k]=$v;return true;} function delete_option($k){global $store;$GLOBALS['writes'][]=['delete',$k];if(!empty($GLOBALS['fail_option_delete'][$k]))return false;unset($store[$k]);return true;}
+function get_option($k,$d=false){global $store; return array_key_exists($k,$store)?$store[$k]:$d;} function update_option($k,$v,$a=null){global $store;$GLOBALS['writes'][]=['update',$k];if(!empty($GLOBALS['fail_option_write'][$k]))return false;if(!empty($GLOBALS['fail_publication_write'])&&$k==='gathering_bell_poc_cache')return false;if(array_key_exists($k,$store)&&$store[$k]===$v)return false;$store[$k]=$v;return true;} function add_option($k,$v,...$a){global $store;$GLOBALS['writes'][]=['add',$k];if(array_key_exists($k,$store))return false;$store[$k]=$v;return true;} function delete_option($k){global $store;$GLOBALS['writes'][]=['delete',$k];if(!empty($GLOBALS['fail_option_delete'][$k]))return false;unset($store[$k]);return true;}
 function get_transient($k){global $transients;return $transients[$k]??false;} function set_transient($k,$v,$t){global $transients;$GLOBALS['writes'][]=['set_transient',$k];$transients[$k]=$v;return true;} function delete_transient($k){global $transients;$GLOBALS['writes'][]=['delete_transient',$k];if(!empty($GLOBALS['fail_transient_delete'][$k]))return false;unset($transients[$k]);return true;}
 function wp_cache_delete(...$a){} function wp_timezone(){return new DateTimeZone('Europe/Lisbon');} function wp_date($f,$t,$z){return (new DateTimeImmutable('@'.$t))->setTimezone($z)->format($f);} function wp_json_encode($v,$flags=0){return json_encode($v,$flags);} function wp_salt($a){return 'test-salt';}
 function __($s,$d=''){return $s;} function _n($s,$p,$n,$d=''){return $n===1?$s:$p;} function esc_html($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');} function esc_html__($s,$d=''){return esc_html($s);} function esc_attr($s){return esc_html($s);} function esc_attr__($s,$d=''){return esc_attr($s);} function sanitize_text_field($s){return trim(strip_tags((string)$s));} function sanitize_key($s){return preg_replace('/[^a-z0-9_\-]/','',strtolower($s));} function wp_unslash($s){return is_array($s)?array_map('wp_unslash',$s):(is_string($s)?stripslashes($s):$s);} function wp_normalize_path($p){return str_replace('\\','/',$p);} function is_email($s){return filter_var($s,FILTER_VALIDATE_EMAIL);}
@@ -54,23 +54,69 @@ function wp_nonce_field($nonce){} function submit_button($label,$type=null){}
 function load_plugin_textdomain(...$a){} function plugin_basename($file){return basename($file);}
 function shortcode_atts($defaults,$atts,$tag=''){return array_replace($defaults,array_intersect_key($atts,$defaults));}
 function determine_locale(){return 'en_US';} function get_locale(){return determine_locale();} function switch_to_locale($x){} function status_header($code){$GLOBALS['status_code']=$code;} function esc_url($url){return esc_attr($url);} function plugins_url($p,$f){return home_url('/plugins/'.$p);} function wp_enqueue_style(...$a){} function wp_print_styles(...$a){} function wp_enqueue_script(...$a){} function wp_set_script_translations(...$a){}
-function is_wp_error($v){return $v instanceof WP_Error;} function wp_remote_retrieve_response_code($v){return $v['code'];} function wp_remote_retrieve_body($v){return $v['body'];} function wp_remote_get($u,$a){$GLOBALS['http_calls'][]=['GET',$u,$a];return array_shift($GLOBALS['remote']);} function wp_remote_post($u,$a){$GLOBALS['http_calls'][]=['POST',$u,$a];return array_shift($GLOBALS['remote']);}
+function is_wp_error($v){return $v instanceof WP_Error;} function wp_remote_retrieve_response_code($v){return $v['code'];} function wp_remote_retrieve_body($v){return $v['body'];} function wp_remote_get($u,$a){$GLOBALS['http_calls'][]=['GET',$u,$a];if (isset($GLOBALS['during_fetch'])) { $step=$GLOBALS['during_fetch']; unset($GLOBALS['during_fetch']); $step(); }return array_shift($GLOBALS['remote']);} function wp_remote_post($u,$a){$GLOBALS['http_calls'][]=['POST',$u,$a];return array_shift($GLOBALS['remote']);}
 class WP_Error{function __construct(public $code='',public $message='',public $data=[]){} }
 class Resp {public $headers=[];function __construct(public $data){}function header($k,$v){$this->headers[$k]=$v;}}
 function rest_ensure_response($d){return new Resp($d);}
 class Req{function __construct(public $p,public $route=''){} function get_param($k){return $this->p[$k]??null;} function get_route(){return $this->route;}}
-class DB {public $options='wp_options';function prepare($q,...$a){return [$q,$a];}function get_var($q){return get_option('gathering_bell_poc_lock',null);}function query($q){[$sql,$a]=$q;if(str_starts_with($sql,'INSERT')){return add_option($a[0],$a[1])?1:0;}if(str_starts_with($sql,'UPDATE')){if(get_option($a[1])!==$a[2])return 0;update_option($a[1],$a[0]);return 1;}if(str_starts_with($sql,'DELETE')){if(get_option($a[0])!==$a[1])return 0;delete_option($a[0]);return 1;}return 0;}}
+function maybe_unserialize($value){return is_string($value)&&str_starts_with($value,'a:')?unserialize($value):$value;}
+class DB {
+    public $options='wp_options';
+    public $last_error='';
+    function prepare($sql,...$params){return [$sql,$params];}
+    function get_var($query){
+        [,[$key]]=$query;
+        if (!array_key_exists($key,$GLOBALS['store'])) return null;
+        $value=$GLOBALS['store'][$key];
+        return is_string($value)?$value:serialize($value);
+    }
+    function query($query){
+        [$sql,$params]=$query;
+        if (str_starts_with($sql,'INSERT')) return add_option($params[0],$params[1])?1:0;
+        if (str_starts_with($sql,'UPDATE')) {
+            [$next,$key,$old]=$params;
+            if (($GLOBALS['store'][$key]??null)!==$old) return 0;
+            $prior=json_decode($old,true);
+            $after=json_decode($next,true);
+            if ($prior['until']>0 && $after['snapshot']!==$prior['snapshot']) {
+                $GLOBALS['publication_attempts']=($GLOBALS['publication_attempts']??0)+1;
+                if (!empty($GLOBALS['fail_publication_write'])) return false;
+                if (!empty($GLOBALS['fail_publication_once'])) {
+                    --$GLOBALS['fail_publication_once'];
+                    if (isset($GLOBALS['after_revocation_failure'])) {
+                        $step=$GLOBALS['after_revocation_failure'];
+                        unset($GLOBALS['after_revocation_failure']);
+                        $step();
+                    }
+                    return false;
+                }
+            }
+            $GLOBALS['writes'][]=['compare',$key,$after['snapshot']];
+            return update_option($key,$next)?1:0;
+        }
+        if (str_starts_with($sql,'DELETE') && ($GLOBALS['store'][$params[0]]??null)===$params[1]) return delete_option($params[0])?1:0;
+        return 0;
+    }
+}
 $wpdb=new DB;
 require dirname(__DIR__).'/the-gathering-bell/the-gathering-bell.php';
-use TheGatheringBell\Core;use TheGatheringBell\RestApi;use TheGatheringBell\Freshness;use TheGatheringBell\Integration;use TheGatheringBell\Display;
+use TheGatheringBell\Publication;use TheGatheringBell\Core;use TheGatheringBell\RestApi;use TheGatheringBell\Freshness;use TheGatheringBell\Integration;use TheGatheringBell\Display;
 function check($b,$s){global $count;if(!$b){fwrite(STDERR,"FAIL $s\n");exit(1);}++$count;echo "PASS $s\n";}
 $ref=new ReflectionClass(Core::class);
 function reload_fixture_settings(){ (new ReflectionClass(Core::class))->getMethod('reload_settings')->invoke(null); }
+function publication_data(){return Publication::read()['data']??[];}
+function seed_publication(array $patch=[]){
+    $data=publication_data()+['active'=>true,'until'=>0,'snapshot'=>[],'state'=>[],'token'=>null];
+    $GLOBALS['store'][Publication::OPTION]=json_encode(array_replace($data,$patch,['revision'=>bin2hex(random_bytes(16))]));
+    (new ReflectionClass(Core::class))->getProperty('publication_denied')->setValue(null,false);
+}
+function stored_snapshot(){return publication_data()['snapshot']??[];}
+function seed_snapshot($snapshot){seed_publication(['snapshot'=>$snapshot]);}
 if ($credentialCase !== null) {
     $store[Core::SETTINGS]=['id'=>'fixtures@example.org','on_demand'=>0];
     $digest=$ref->getMethod('fingerprint')->invoke(null);
-    $store[Core::CACHE]=['schema'=>2,'calendar'=>$digest,'at'=>time(),'events'=>[]];
-    $transients[Core::TOKEN]=['identity'=>hash('sha256',"fake@example.com\nfake-test-key\n".Core::SCOPE),'token'=>'dummy-token','expires'=>time()+3600];
+    seed_snapshot(['schema'=>2,'calendar'=>$digest,'at'=>time(),'events'=>[]]);
+    seed_publication(['token'=>['identity'=>hash('sha256',"fake@example.com\nfake-test-key\n".Core::SCOPE),'token'=>'dummy-token','expires'=>time()+3600]]);
     $remote=[['code'=>200,'body'=>'{"kind":"calendar#events","accessRole":"reader","items":[]}']];
     if (isset($credentialCase['replace_link'])) {
         [$link,$file]=$credentialCase['replace_link'];
@@ -101,10 +147,10 @@ if ($credentialCase !== null) {
     check(is_string($public) && !str_contains($public,'fake@example.com') && !str_contains($public,'fake-test-key') &&
         !str_contains($public,'dummy-token') && !str_contains($public,'WPR004-PRIVATE'),'info omits credential data and private paths');
     Core::sync('manual');
-    $result=get_option(Core::STATE);
+    $result=(publication_data()['state']??[]);
     check(($result['ok']??null)===$credentialCase['accept'],'sync result matches credential policy: '.($result['message']??'no result'));
     if (!$credentialCase['accept']) {
-        check(empty($http_calls) && get_transient(Core::TOKEN)===false && !isset($store[Core::CACHE]),'rejection blocks provider calls and invalidates snapshot and token');
+        check(empty($http_calls) && (publication_data()['token']??false)===false && stored_snapshot()===[],'rejection blocks provider calls and invalidates snapshot and token');
         check(($result['message']??null)===$credentialCase['message'],'fixed diagnostic confirms rejection before JSON decoding');
     } else {
         check(count($http_calls??[])===1 && $http_calls[0][0]==='GET','private readable fixture reaches only the mocked Calendar API');
@@ -122,9 +168,11 @@ if ($invalidConstant) {
 if ($fallback) {
     $valid = in_array('--wpr001-fallback-control', $argv, true);
     $store[Core::SETTINGS]=['id'=>$valid ? 'Default@example.org' : 'fixture@invalid','on_demand'=>0];
-    $store[Core::CACHE]=['schema'=>2,'calendar'=>hash('sha256','Default@example.org'),'at'=>time(),'events'=>[
+    seed_snapshot(['schema'=>2,'calendar'=>hash('sha256','Default@example.org'),'at'=>time(),'events'=>[
         ['public_id'=>str_repeat('a',64),'title'=>'stale fixture event','start'=>time()+60,'end'=>time()+120,'all_day'=>false,'location'=>'Fixture'],
-    ]];
+    ]]);
+    seed_publication(['state'=>['message'=>'WPR006-PRIVATE-DIAGNOSTIC'],
+                      'token'=>['token'=>'WPR006-PRIVATE-TOKEN'],'extra'=>'WPR006-PRIVATE-EXTRA']);
     $before = $store;
     ob_start();
     register_shutdown_function(static function () use ($valid, $before) {
@@ -133,6 +181,7 @@ if ($fallback) {
         if (($GLOBALS['status_code']??200)!==$expectedStatus || $GLOBALS['store']!==$before ||
             !empty($GLOBALS['http_calls']) || !empty($GLOBALS['writes']) ||
             str_contains($html,'stale fixture event')!==$valid ||
+            str_contains($html,'WPR006-PRIVATE-') ||
             str_contains($html,'Calendar temporarily unavailable.')===$valid) {
             fwrite(STDERR,"FAIL HTML fallback status, content or side effects\n");
             exit(1);
@@ -153,7 +202,7 @@ foreach(['private','confidential','unexpected',null] as $v)check(Core::normalize
 foreach(['cancelled','tentative',null] as $v)check(Core::normalize(array_replace($event,['status'=>$v]))===null,'reject status '.var_export($v,true));
 check(Core::normalize(array_replace($event,['eventType'=>null]))===null,'reject malformed event type');check(Core::normalize(array_replace($event,['start'=>'invalid']))===null,'reject malformed start object');check(Core::normalize(array_replace($event,['start'=>['date'=>'2027-02-30'],'end'=>['date'=>'2027-03-03']]))===null,'reject invalid all-day date');check(Core::normalize(array_replace($event,['start'=>['dateTime'=>'2027-02-30T12:00:00+00:00'],'end'=>['dateTime'=>'2027-03-03T12:00:00+00:00']]))===null,'reject invalid timed date');
 check(RestApi::range('2027-02-30','2027-03-04',$tz)===null,'REST invalid date');check(RestApi::range('2027-01-01','2027-04-05',$tz)===null,'REST excessive range');check(RestApi::range('2027-01-01','2027-04-04',$tz)!==null,'REST 93 days');check(RestApi::list_args('500','366')===['limit'=>500,'days'=>366],'REST valid bounds');foreach([['501','7'],['5','367'],[['5'],'7'],['-1','1'],['1','1.0']] as $a)check(RestApi::list_args(...$a)===null,'REST invalid args '.json_encode($a));
-$snap=['schema'=>2,'calendar'=>$fingerprint,'at'=>$now-10,'events'=>[$row]];update_option(Core::CACHE,$snap);check(Core::public_cache()===$snap,'valid cache');foreach([$now-1800,$now+60,'not a date'] as $at){update_option(Core::CACHE,array_replace($snap,['at'=>$at]));check(Core::public_cache()===[],'reject invalid/expired cache '.var_export($at,true));}update_option(Core::CACHE,$snap);
+$snap=['schema'=>2,'calendar'=>$fingerprint,'at'=>$now-10,'events'=>[$row]];seed_snapshot($snap);check(Core::public_cache()===$snap,'valid cache');foreach([$now-1800,$now+60,'not a date'] as $at){seed_snapshot(array_replace($snap,['at'=>$at]));check(Core::public_cache()===[],'reject invalid/expired cache '.var_export($at,true));}seed_snapshot($snap);
 foreach ($shortcodes as $tag=>$callback) {
     $english=$callback(['loading'=>'server','limit'=>'5'],null,$tag);
     $portuguese=$callback(['carregamento'=>'servidor','limite'=>'5'],null,$tag);
@@ -168,26 +217,26 @@ $_SERVER['REQUEST_METHOD'] = 'POST';
 foreach([Core::class,Display::class,Integration::class] as $class){$cap=false;try{$class::save();check(false,'capability check');}catch(RuntimeException $e){check(str_starts_with($e->getMessage(),'DENIED'),'deny unauthorized '.$class);}$cap=true;$nonce_ok=false;try{$class::save();check(false,'nonce check');}catch(RuntimeException $e){check($e->getMessage()==='BAD NONCE','deny invalid nonce '.$class);}$nonce_ok=true;}
 // Exercise actual sync logic with mocked database and HTTP; reuse dummy token to avoid signing a real key.
 $key=['type'=>'service_account','client_email'=>'fake@example.com','private_key'=>'fake-test-key'];file_put_contents(GATHERING_BELL_GOOGLE_CREDENTIALS,json_encode($key));
-function token_seed($key){set_transient(Core::TOKEN,['identity'=>hash('sha256',$key['client_email']."\n".$key['private_key']."\n".Core::SCOPE),'token'=>'dummy-token','expires'=>time()+3600],3600);}
-foreach([401,403,404] as $code){update_option(Core::CACHE,$snap);token_seed($key);$remote=[['code'=>$code,'body'=>'{}']];Core::sync('manual');check(Core::public_cache()===[]&&get_transient(Core::TOKEN)===false,'HTTP '.$code.' clears cache and token');check(get_option(Core::LOCK,null)===null,'release lock after '.$code);}
-update_option(Core::CACHE,$snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'writer','items'=>[$event]])]];Core::sync('manual');check(Core::public_cache()===[]&&get_transient(Core::TOKEN)===false,'non-reader clears cache and token');
-update_option(Core::CACHE,$snap);token_seed($key);$remote=[['code'=>500,'body'=>'{}']];Core::sync('manual');check(Core::public_cache()===$snap,'transient 500 retains valid snapshot');
-update_option(Core::CACHE,$snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[$event,array_replace($event,['visibility'=>'private'])]])]];Core::sync('manual');check(count(Core::public_cache()['events'])===1,'valid sync replaces cache, excludes private');
+function token_seed($key){seed_publication(['token'=>['identity'=>hash('sha256',$key['client_email']."\n".$key['private_key']."\n".Core::SCOPE),'token'=>'dummy-token','expires'=>time()+3600]]);}
+foreach([401,403,404] as $code){seed_snapshot($snap);token_seed($key);$remote=[['code'=>$code,'body'=>'{}']];Core::sync('manual');check(Core::public_cache()===[]&&(publication_data()['token']??false)===false,'HTTP '.$code.' clears cache and token');check(publication_data()['until']===0,'release lock after '.$code);}
+seed_snapshot($snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'writer','items'=>[$event]])]];Core::sync('manual');check(Core::public_cache()===[]&&(publication_data()['token']??false)===false,'non-reader clears cache and token');
+seed_snapshot($snap);token_seed($key);$remote=[['code'=>500,'body'=>'{}']];Core::sync('manual');check(Core::public_cache()===$snap,'transient 500 retains valid snapshot');
+seed_snapshot($snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[$event,array_replace($event,['visibility'=>'private'])]])]];Core::sync('manual');check(count(Core::public_cache()['events'])===1,'valid sync replaces cache, excludes private');
 // Bound the provider response and reject oversized cached snapshots.
-update_option(Core::CACHE,$snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>array_fill(0,251,$event)])]];Core::sync('manual');check(Core::public_cache()===$snap,'oversized Google page does not replace valid snapshot');check(get_option(Core::LOCK,null)===null,'lock released after oversized page');
-update_option(Core::CACHE,array_replace($snap,['events'=>array_fill(0,5001,$row)]));check(Core::public_cache()===[],'reject oversized cached snapshot');
-update_option(Core::CACHE,$snap);
+seed_snapshot($snap);token_seed($key);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>array_fill(0,251,$event)])]];Core::sync('manual');check(Core::public_cache()===$snap,'oversized Google page does not replace valid snapshot');check(publication_data()['until']===0,'lock released after oversized page');
+seed_snapshot(array_replace($snap,['events'=>array_fill(0,5001,$row)]));check(Core::public_cache()===[],'reject oversized cached snapshot');
+seed_snapshot($snap);
 function nocache_headers(){ $GLOBALS['no_cache_called']=true; }
 Core::prevent_page_cache();check(defined('DONOTCACHEPAGE')&&DONOTCACHEPAGE===true,'cache plugin convention preserved');
 // Contrast calculation against WCAG 4.5:1 for all 4096 colors on an RGB grid.
 function luminance($hex){$v=[];foreach([1,3,5] as $i){$x=hexdec(substr($hex,$i,2))/255;$v[]=$x<=.04045?$x/12.92:pow(($x+.055)/1.055,2.4);}return .2126*$v[0]+.7152*$v[1]+.0722*$v[2];}
 $worst=21;for($r=0;$r<=255;$r+=17)for($g=0;$g<=255;$g+=17)for($b=0;$b<=255;$b+=17){$hex=sprintf('#%02x%02x%02x',$r,$g,$b);$a=luminance($hex);$f=luminance(Display::text_color($hex));$worst=min($worst,(max($a,$f)+.05)/(min($a,$f)+.05));}check($worst>=4.5,'event foreground contrast calculation on 4096 colors, minimum '.round($worst,3));
-update_option(Core::CACHE,$snap); token_seed($key); $remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]]; $GLOBALS['fail_cache_write']=true; Core::sync('manual'); $GLOBALS['fail_cache_write']=false;
-check(Core::public_cache()===$snap,'failed cache write preserves previous valid snapshot');check(get_option(Core::STATE)['ok']===false,'failed cache write not recorded as success');check(get_option(Core::LOCK,null)===null,'lock released after failed cache write');
+seed_snapshot($snap); token_seed($key); $remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]]; $GLOBALS['fail_publication_write']=true; Core::sync('manual'); $GLOBALS['fail_publication_write']=false;
+check(Core::public_cache()===$snap,'failed cache write preserves previous valid snapshot');check(stored_snapshot()===$snap,'failed cache write did not publish new data');check(publication_data()['until']===0,'lock released after failed cache write');
 // A real successful write after failure must update both the snapshot and diagnostics.
-$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check(Core::public_cache()['events']===[]&&get_option(Core::STATE)['ok']===true,'successful recovery publishes empty snapshot');
+$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check(Core::public_cache()['events']===[]&&(publication_data()['state']??[])['ok']===true,'successful recovery publishes empty snapshot');
 // Deterministically make an identical snapshot; the mock emulates update_option returning false.
-$identical=['schema'=>2,'at'=>time(),'calendar'=>$fingerprint,'events'=>[]];update_option(Core::CACHE,$identical);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check(get_option(Core::STATE)['ok']===true&&Core::public_cache()['events']===[],'unchanged or renewed snapshot accepted');
+$identical=['schema'=>2,'at'=>time(),'calendar'=>$fingerprint,'events'=>[]];seed_snapshot($identical);$remote=[['code'=>200,'body'=>json_encode(['kind'=>'calendar#events','accessRole'=>'reader','items'=>[]])]];Core::sync('manual');check((publication_data()['state']??[])['ok']===true&&Core::public_cache()['events']===[],'unchanged or renewed snapshot accepted');
 // WPR-001: run the same ID policy through the form, persisted data and public readers.
 $label = str_repeat('a',63);
 $domain = "$label.$label.$label.".str_repeat('b',61);
@@ -254,15 +303,15 @@ function save_fixture($input) {
     $_POST=['gathering_bell'=>$input];
     try { Core::save(); } catch (RuntimeException $e) { return $e->getMessage(); }
 }
-$store[Core::SETTINGS]=$settings; $store[Core::CACHE]=$snap; reload_fixture_settings();
+$store[Core::SETTINGS]=$settings; seed_snapshot($snap); reload_fixture_settings();
 $http_calls=[]; $writes=[];
-check(str_contains(save_fixture(array_replace($settings,['id'=>'invalid'])),'status=invalid') && $store[Core::SETTINGS]===$settings && $store[Core::CACHE]===$snap,'invalid POST preserves option and cache');
+check(str_contains(save_fixture(array_replace($settings,['id'=>'invalid'])),'status=invalid') && $store[Core::SETTINGS]===$settings && stored_snapshot()===$snap,'invalid POST preserves option and cache');
 check($http_calls===[] && $writes===[],'invalid POST does not call Google or write');
 $store[Core::SETTINGS]=array_replace($settings,['id'=>false]); reload_fixture_settings();
-$busyLock=(time()+120).':fixture';
-$store[Core::LOCK]=$busyLock;
+$busyLock=time()+120;
+seed_publication(['until'=>$busyLock]);
 foreach (['manual','cron','front'] as $source) Core::sync($source);
-check($http_calls===[] && $store[Core::LOCK]===$busyLock && $store[Core::CACHE]===$snap,'invalid ID blocks all sync sources without stealing a busy lock');
+check($http_calls===[] && publication_data()['until']===$busyLock && stored_snapshot()===$snap,'invalid ID blocks all sync sources without stealing a busy lock');
 check(Core::public_cache()===[] && Core::peek_public_cache()===[],'invalid ID blocks public and status readers with intact snapshot');
 check(RestApi::events(new Req(['start'=>$day1,'end'=>$day2]))->data['status']===503 && RestApi::upcoming(new Req([]))->data['status']===503 && RestApi::info(new Req([]))->data['sync']===null,'invalid ID blocks REST events, upcoming and metadata');
 foreach (['servidor','dinamico'] as $mode) {
@@ -271,17 +320,17 @@ foreach (['servidor','dinamico'] as $mode) {
         check(!str_contains($html,'Mass'),'invalid ID excludes stale event from '.$mode.' '.$tag);
     }
 }
-unset($store[Core::LOCK]);
-check(str_contains(save_fixture(array_replace($settings,['id'=>''])),'status=invalid') && $store[Core::SETTINGS]['id']===false && $store[Core::CACHE]===$snap,'invalid existing ID cannot be disconnected without explicit confirmation');
+seed_publication(['until'=>0]);
+check(str_contains(save_fixture(array_replace($settings,['id'=>''])),'status=invalid') && $store[Core::SETTINGS]['id']===false && stored_snapshot()===$snap,'invalid existing ID cannot be disconnected without explicit confirmation');
 check(str_contains(save_fixture($settings),'status=saved') && Core::public_cache()===[] && $http_calls===[],'recovering same ID through Settings requires a new sync without calling Google on save');
-$store[Core::CACHE]=$snap; $store[Core::SETTINGS]=['id'=>null]; reload_fixture_settings();
+seed_snapshot($snap); $store[Core::SETTINGS]=['id'=>null]; reload_fixture_settings();
 $before=$store;
 $writes=[]; $http_calls=[];
 check(Core::peek_public_cache()===[] && RestApi::info(new Req([]))->data['sync']===null,'info hides invalid configuration snapshot');
 check($store===$before && $writes===[],'info is read-only with invalid configuration and an intact snapshot');
 check($http_calls===[],'info never contacts Google for an invalid configuration');
 Core::sync('cron');
-check(!isset($store[Core::CACHE]) && $http_calls===[],'explicit sync discards invalid configuration snapshot under existing lock without Google');
+check(stored_snapshot()===[] && $http_calls===[],'explicit sync discards invalid configuration snapshot under existing lock without Google');
 $store[Core::SETTINGS]=$settings; reload_fixture_settings();
 check(Core::public_cache()===[],'restoring external ID after discard does not republish a snapshot');
 $store[Core::SETTINGS]=['id'=>null]; reload_fixture_settings();
@@ -306,8 +355,8 @@ foreach ([['Europe/Lisbon',12],['Europe/Lisbon',6],['UTC',12],['UTC',6]] as [$zo
     }
 }
 $store[Core::SETTINGS]=array_replace($settings,['id'=>null]);
-$store[Core::CACHE]=$snap;
-$store[Core::STATE]=['calendar'=>null,'message'=>'stale diagnostic fixture'];
+seed_snapshot($snap);
+seed_publication(['state'=>['calendar'=>null,'message'=>'stale diagnostic fixture']]);
 reload_fixture_settings();
 foreach (['admin','diagnostics'] as $page) {
     ob_start();
@@ -316,51 +365,48 @@ foreach (['admin','diagnostics'] as $page) {
     check(str_contains($html,'The configured Google Calendar ID is invalid.') && !str_contains($html,'stale diagnostic fixture'),"$page is safe for invalid legacy fingerprint");
 }
 $writes=[]; $http_calls=[];
-$store[Core::SETTINGS]=$settings; $store[Core::CACHE]=$snap; reload_fixture_settings();
+$store[Core::SETTINGS]=$settings; seed_snapshot($snap); reload_fixture_settings();
 $info=RestApi::info(new Req([]));
-check($info->data['sync']!==null && $http_calls===[] && $writes===[] && $store[Core::CACHE]===$snap,'info reads a valid snapshot without Google, lock or writes');
+check($info->data['sync']!==null && $http_calls===[] && $writes===[] && stored_snapshot()===$snap,'info reads a valid snapshot without Google, lock or writes');
 
 // Inject lost writes and deletes through the option stubs, with no sleeping or real concurrency.
 $other=array_replace($settings,['id'=>'other@example.org']);
-$store[Core::CACHE]=$snap;
-$fail_option_delete=[Core::CACHE=>true];
-check(str_contains(save_fixture($other),'status=save_error') && $store[Core::SETTINGS]===$settings && $store[Core::CACHE]===$snap,'failed snapshot deletion prevents changing origin');
+seed_snapshot($snap);
+$fail_publication_write=true;
+check(str_contains(save_fixture($other),'status=save_error') && $store[Core::SETTINGS]===$settings && stored_snapshot()===$snap,'failed snapshot deletion prevents changing origin');
 $store[Core::SETTINGS]=array_replace($settings,['id'=>null]); reload_fixture_settings();
 check(str_contains(save_fixture($settings),'status=save_error') && $store[Core::SETTINGS]['id']===null && Core::peek_public_cache()===[],'failed snapshot deletion prevents recovery of the same ID');
-$fail_option_delete=[];
-check(str_contains(save_fixture($settings),'status=saved') && !isset($store[Core::CACHE]),'same ID recovery succeeds after deletion failure is resolved');
+$fail_publication_write=false;
+check(str_contains(save_fixture($settings),'status=saved') && stored_snapshot()===[],'same ID recovery succeeds after deletion failure is resolved');
 
-$store[Core::CACHE]=$snap; token_seed($key);
-$fail_transient_delete=[Core::TOKEN=>true];
-check(str_contains(save_fixture($other),'status=save_error') && $store[Core::SETTINGS]===$settings && !isset($store[Core::CACHE]) && get_transient(Core::TOKEN)!==false,'transient deletion failure keeps previous settings after partial invalidation');
-$fail_transient_delete=[];
+seed_snapshot($snap); token_seed($key);
 $fail_option_write=[Core::SETTINGS=>true];
-check(str_contains(save_fixture($other),'status=save_error') && $store[Core::SETTINGS]===$settings && !isset($store[Core::CACHE]) && get_transient(Core::TOKEN)===false,'settings write failure retains old settings and never restores deleted data');
+check(str_contains(save_fixture($other),'status=save_error') && $store[Core::SETTINGS]===$settings && stored_snapshot()===[] && (publication_data()['token']??false)===false,'settings write failure retains old settings and never restores deleted data');
 $fail_option_write=[];
-$store[Core::CACHE]=$snap; $store[Core::LOCK]=$busyLock;
+seed_snapshot($snap); seed_publication(['until'=>$busyLock]);
 $writes=[];
-check(str_contains(save_fixture($other),'status=busy') && $store[Core::SETTINGS]===$settings && $store[Core::CACHE]===$snap && $store[Core::LOCK]===$busyLock && $writes===[],'busy lock prevents save and invalidation');
-unset($store[Core::LOCK]);
+check(str_contains(save_fixture($other),'status=busy') && $store[Core::SETTINGS]===$settings && stored_snapshot()===$snap && publication_data()['until']===$busyLock && $writes===[],'busy lock prevents save and invalidation');
+seed_publication(['until'=>0]);
 $writes=[];
-check(str_contains(save_fixture($other),'status=saved') && !isset($store[Core::CACHE]),'retry permits A to B after the failure and lock clear');
-$deleted=array_search(['delete',Core::CACHE],$writes,true);
+check(str_contains(save_fixture($other),'status=saved') && stored_snapshot()===[],'retry permits A to B after the failure and lock clear');
+$deleted=array_search(['compare',Publication::OPTION,[]],$writes,true);
 $updated=array_search(['update',Core::SETTINGS],$writes,true);
 check($deleted!==false && $updated!==false && $deleted<$updated,'snapshot deletion precedes making the new settings visible');
-$store[Core::CACHE]=array_replace($snap,['calendar'=>$ref->getMethod('fingerprint')->invoke(null)]);
+seed_snapshot(array_replace($snap,['calendar'=>$ref->getMethod('fingerprint')->invoke(null)]));
 check(str_contains(save_fixture($settings),'status=saved') && Core::public_cache()===[],'B to A cannot serve the old B or A snapshot');
-$store[Core::CACHE]=$snap;
-check(str_contains(save_fixture(array_replace($settings,['id'=>''])),'status=saved') && !isset($store[Core::CACHE]),'valid to explicit disconnect invalidates snapshot');
+seed_snapshot($snap);
+check(str_contains(save_fixture(array_replace($settings,['id'=>''])),'status=saved') && stored_snapshot()===[],'valid to explicit disconnect invalidates snapshot');
 check(str_contains(save_fixture($settings),'status=saved') && Core::public_cache()===[],'reconnect cannot serve pre-disconnect snapshot');
 foreach ([['months'=>6],['timezone'=>'UTC']] as $change) {
-    $store[Core::CACHE]=$snap;
-    $fail_option_delete=[Core::CACHE=>true];
+    seed_snapshot($snap);
+    $fail_publication_write=true;
     check(str_contains(save_fixture(array_replace($settings,$change)),'status=save_error') && $store[Core::SETTINGS]===$settings,'failed invalidation blocks change of '.key($change));
-    $fail_option_delete=[];
-    check(str_contains(save_fixture(array_replace($settings,$change)),'status=saved') && !isset($store[Core::CACHE]),'verified invalidation allows change of '.key($change));
+    $fail_publication_write=false;
+    check(str_contains(save_fixture(array_replace($settings,$change)),'status=saved') && stored_snapshot()===[],'verified invalidation allows change of '.key($change));
     check(str_contains(save_fixture($settings),'status=saved'),'restore original '.key($change));
 }
 check($http_calls===[],'no Google communication during any of the save success and failure scenarios');
-unlink(GATHERING_BELL_GOOGLE_CREDENTIALS);Core::sync('manual');check(Core::public_cache()===[]&&get_transient(Core::TOKEN)===false,'missing local credentials fail closed');
+unlink(GATHERING_BELL_GOOGLE_CREDENTIALS);Core::sync('manual');check(Core::public_cache()===[]&&(publication_data()['token']??false)===false,'missing local credentials fail closed');
 // WPR-003 covers the complete CORS setting and the administrative save boundary.
 $integration=['mode'=>'dinamico','refresh'=>5,'origins'=>''];
 $padded=str_pad('https://one.example.org',4000);
@@ -489,11 +535,11 @@ foreach ($handlers as [$action,$nonce,$success]) {
     // Keep sync disconnected so a valid manual request cannot call the provider.
     $store[Core::SETTINGS]=array_replace($coreForm,['name'=>'Previous fixture']);
     reload_fixture_settings();
-    $store[Core::CACHE]=['fixture'=>true];
+    seed_snapshot(['fixture'=>true]);
     try { $callback(); $redirect=''; }
     catch (RuntimeException $e) { $redirect=$e->getMessage(); }
     $effect=match ($action) {
-        'gathering_bell_clear'=>!isset($store[Core::CACHE]),
+        'gathering_bell_clear'=>stored_snapshot()===[],
         'gathering_bell_save'=>$store[Core::SETTINGS]['name']==='Method fixture',
         'gathering_bell_display_save'=>$store[Display::OPTION]['view']==='semana',
         'gathering_bell_integration_save'=>$store[Integration::OPTION]['mode']==='servidor',
@@ -502,4 +548,128 @@ foreach ($handlers as [$action,$nonce,$success]) {
     check(str_contains($redirect,'status='.$success) && $effect && $http_calls===[],
           'WPR-009 accepts authorized POST for '.$action);
 }
+
+// Exercise indicated interleavings at the provider boundary, before the worker can write.
+file_put_contents(GATHERING_BELL_GOOGLE_CREDENTIALS,json_encode($key));
+$store[Core::SETTINGS]=$settings;
+reload_fixture_settings();
+$healthy=['code'=>200,'body'=>'{"kind":"calendar#events","accessRole":"reader","items":[]}'];
+foreach (['deactivate','reinstall','successor'] as $interleaving) {
+    seed_publication(['active'=>true,'until'=>0,'state'=>[]]);
+    seed_snapshot($snap);
+    token_seed($key);
+    $remote=[$healthy];
+    $during_fetch=static function()use($interleaving) {
+        if ($interleaving==='successor') {
+            $row=Publication::read();
+            $next=$row['data'];
+            $next['snapshot']=[];
+            $next['state']=['message'=>'new worker result'];
+            $next['until']=time()+120;
+            Publication::replace($row,$next);
+        } else {
+            Core::deactivate();
+            if ($interleaving==='reinstall') {
+                Publication::remove_stopped(Publication::read());
+                Core::activation();
+            }
+        }
+        $GLOBALS['confirmed_authority']=Publication::raw(Publication::OPTION);
+    };
+    Core::sync('manual');
+    check(Publication::raw(Publication::OPTION)===$confirmed_authority && Core::peek_public_cache()===[],
+          'WPR-006 late worker cannot publish, write state/token or release successor after '.$interleaving);
+    if ($interleaving==='deactivate') {
+        $before=$http_calls;
+        Core::sync('cron');
+        check(!Core::activate() && $before===$http_calls && !isset($scheduled[Core::HOOK]),
+              'WPR-006 residual cron and admin reconciliation cannot restart stopped publication');
+    }
+    if ($interleaving==='reinstall') {
+        check(isset($scheduled[Core::HOOK],$scheduled['apgc_poc_sync']),'WPR-006 reinstall restores only the own cron');
+    }
+}
+seed_publication(['active'=>true,'until'=>0]);
+seed_snapshot($snap);
+$store[Core::SETTINGS]=array_replace($settings,['id'=>'invalid']);
+check(Core::peek_public_cache()===[],'WPR-006 ignores stale process settings when the stored origin is invalid');
+
+$store[Core::SETTINGS]=$settings;
+seed_snapshot($snap);
+token_seed($key);
+$remote=[$healthy];
+$during_fetch=static function()use($settings) {
+    $GLOBALS['store'][Core::SETTINGS]=array_replace($settings,['id'=>'invalid']);
+};
+Core::sync('manual');
+$store[Core::SETTINGS]=$settings;
+reload_fixture_settings();
+check(stored_snapshot()===[] && Core::peek_public_cache()===[],
+      'WPR-006 a worker observing invalid external settings invalidates rather than publishing');
+seed_snapshot($snap);
+token_seed($key);
+$remote=[['code'=>403,'body'=>'{}']];
+$publication_attempts=0;
+$fail_publication_write=true;
+Core::sync('manual');
+$fail_publication_write=false;
+check(Core::peek_public_cache()===[] && Core::public_cache()===[] && stored_snapshot()===$snap && $publication_attempts===2,
+      'WPR-006 two rejected writes hide the snapshot in this request, without extending it');
+(new ReflectionClass(Core::class))->getProperty('publication_denied')->setValue(null,false);
+check(Core::peek_public_cache()===$snap,
+      'WPR-006 negative control: a new request can see the previous snapshot after storage refused revocation');
+
+$past=array_replace($snap,['at'=>time()-1800]);
+seed_snapshot($past);
+check(Core::public_cache()===[] && Core::peek_public_cache()===[] && RestApi::info(new Req([]))->data['sync']===null,
+      'WPR-006 snapshot expires at its original age limit after a refused revocation');
+seed_snapshot($snap);
+token_seed($key);
+$publication_attempts=0;
+$fail_publication_once=1;
+$remote=[['code'=>403,'body'=>'{}']];
+$before_calls=count($http_calls);
+Core::sync('manual');
+check($publication_attempts===2 && count($http_calls)===$before_calls+1 && stored_snapshot()===[] && (publication_data()['token']??null)===null
+      && Core::peek_public_cache()===[],'WPR-006 one retry persists a failed revocation without another provider call');
+seed_snapshot($snap);
+token_seed($key);
+$fail_publication_once=1;
+$remote=[['code'=>403,'body'=>'{}']];
+$after_revocation_failure=static function() {
+    $GLOBALS['stopped_during_retry']=Publication::stop();
+};
+Core::sync('manual');
+check($stopped_during_retry && Publication::read()===$stopped_during_retry,
+      'WPR-006 revocation retry and lease release cannot overwrite a concurrent stop');
+seed_publication(['active'=>true,'until'=>0]);
+seed_snapshot($snap);
+token_seed($key);
+$remote=[['code'=>500,'body'=>'{}']];
+$during_fetch=static function()use($snap) {
+    check(Core::peek_public_cache()===$snap,'WPR-006 snapshot stays available while a worker is fetching');
+};
+Core::sync('manual');
+check(Core::peek_public_cache()===$snap,'WPR-006 transient failure preserves the original snapshot and timestamp');
+
+// Seed unique sentinels in private fields and verify public projections and response headers.
+seed_publication(['snapshot'=>$snap,'state'=>['message'=>'WPR006-PRIVATE-DIAGNOSTIC'],
+                  'token'=>['token'=>'WPR006-PRIVATE-TOKEN'],'extra'=>'WPR006-PRIVATE-EXTRA']);
+$private=publication_data();
+$public=[
+    RestApi::info(new Req([])),RestApi::upcoming(new Req(['days'=>0])),
+    RestApi::events(new Req(['start'=>$day1,'end'=>$day2])),
+    Core::shortcode(['carregamento'=>'servidor'],null,'gathering_bell_agenda'),
+    Core::shortcode(['carregamento'=>'servidor'],null,'gathering_bell_upcoming'),
+    Display::shortcode(['carregamento'=>'servidor']),
+    Integration::list_shortcode([], 'gathering_bell_agenda'),
+];
+$json=json_encode($public,JSON_THROW_ON_ERROR);
+check(str_contains($json,'Mass') && !str_contains($json,'WPR006-PRIVATE-') &&
+      !str_contains($json,$private['revision']) && !str_contains($json,'gathering_bell_publication'),
+      'WPR-006 public REST, metadata headers and shortcode projections omit private authority fields');
+$store[Core::SETTINGS]=$settings;
+$store[Core::CACHE]=$snap;
+unset($store[Publication::OPTION]);
+check(Core::peek_public_cache()===[],'WPR-006 does not import an unguarded legacy snapshot');
 echo "TOTAL $count\n";
