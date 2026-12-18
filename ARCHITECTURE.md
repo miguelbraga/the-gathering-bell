@@ -31,6 +31,10 @@ The plugin requires WordPress 6.4+, PHP 8.2+ and OpenSSL. No Composer build is r
 - Temporary provider failures may retain a still-valid snapshot; confirmed auth/configuration failures invalidate it. Expiry and recovery must be correct in dynamic and server modes, including when the last-sync indicator is hidden. No-store REST and fallback; page-cache exclusions for server-rendered event pages. Static no-JS HTML cannot remove previously delivered data.
 - Narrow graphical list uses calendar container width below 640 CSS px. Preserve accepted day grouping (24 px heading top, 8 px heading/list gap, 12 px between event cards, 16 px lateral and bottom spacing), text wrapping, accessibility and desktop rendering.
 
+## Refresh and caching in the 1.0.1 candidate
+
+Native WP-Cron, manual requests and configured on-demand list requests can refresh the snapshot. One frontend request attempts refresh at most once. A competing worker with an active lease prevents another provider fetch. Keep /info read-only. Exclude canonical REST URLs, equivalent rest_route requests and the HTML fallback through admin-post.php from CDNs and caches. Also exclude pages with server-rendered event data. Hosts can apply appropriate rate limits without caching those responses. Previously sent data and static HTML cannot be recalled.
+
 ## Publication authority in the 1.0.1 candidate
 
 One non-autoloaded site option, `gathering_bell_publication`, holds the lease deadline, a unique revision, the snapshot, diagnostics and the cached OAuth token. Read access uses the database row and bypasses the WordPress object cache. Worker acquisition, release and publication use exact conditional updates through the existing wpdb connection. The snapshot, token and diagnostic change together. Provider I/O runs outside SQL. Settings changes use the same lease and invalidate the snapshot before making a changed source visible. Public readers reject unset or malformed calendar identifiers, source mismatches, expired snapshots and inactive or unreadable authority. The REST info route performs no writes or synchronization.

@@ -51,6 +51,9 @@ function wp_clear_scheduled_hook($h,...$a){global $scheduled;unset($scheduled[$h
 function wp_get_scheduled_event($h){return $GLOBALS['scheduled'][$h]??false;} function wp_schedule_event($time,$s,$h,...$a){$GLOBALS['scheduled'][$h]=(object)['timestamp'=>$time,'schedule'=>$s,'interval'=>\TheGatheringBell\Core::settings()['interval']*60];return true;}
 function admin_url($p){return home_url('/wp-admin/'.$p);} function add_query_arg($args,$url){return $url.'?'.http_build_query($args);} function wp_safe_redirect($url){throw new RuntimeException($url);}
 function wp_nonce_field($nonce){} function submit_button($label,$type=null){}
+if (!in_array('--privacy-api-missing',$argv,true)) {
+    function wp_add_privacy_policy_content($plugin,$text){$GLOBALS['privacy'][]=[$plugin,$text];}
+}
 function load_plugin_textdomain(...$a){} function plugin_basename($file){return basename($file);}
 function shortcode_atts($defaults,$atts,$tag=''){return array_replace($defaults,array_intersect_key($atts,$defaults));}
 function determine_locale(){return 'en_US';} function get_locale(){return determine_locale();} function switch_to_locale($x){} function status_header($code){$GLOBALS['status_code']=$code;} function esc_url($url){return esc_attr($url);} function plugins_url($p,$f){return home_url('/plugins/'.$p);} function wp_enqueue_style(...$a){} function wp_print_styles(...$a){} function wp_enqueue_script(...$a){} function wp_set_script_translations(...$a){}
@@ -103,6 +106,14 @@ require dirname(__DIR__).'/the-gathering-bell/the-gathering-bell.php';
 use TheGatheringBell\Publication;use TheGatheringBell\Core;use TheGatheringBell\RestApi;use TheGatheringBell\Freshness;use TheGatheringBell\Integration;use TheGatheringBell\Display;
 function check($b,$s){global $count;if(!$b){fwrite(STDERR,"FAIL $s\n");exit(1);}++$count;echo "PASS $s\n";}
 $ref=new ReflectionClass(Core::class);
+if (in_array('--privacy-api-missing',$argv,true)) {
+    $before=$store;
+    Core::privacy_policy();
+    check($store===$before && empty($privacy) && empty($http_calls),'privacy hook tolerates unavailable WordPress API');
+    echo "TOTAL $count\n";
+    exit;
+}
+
 function reload_fixture_settings(){ (new ReflectionClass(Core::class))->getMethod('reload_settings')->invoke(null); }
 function publication_data(){return Publication::read()['data']??[];}
 function seed_publication(array $patch=[]){
@@ -672,4 +683,70 @@ $store[Core::SETTINGS]=$settings;
 $store[Core::CACHE]=$snap;
 unset($store[Publication::OPTION]);
 check(Core::peek_public_cache()===[],'WPR-006 does not import an unguarded legacy snapshot');
+
+// WPR-007 uses the actual scheduling callback and a mocked provider.
+$store[Core::SETTINGS]=array_replace($settings,['on_demand'=>1]);
+seed_publication(['active'=>true,'until'=>0,'snapshot'=>[],'state'=>[]]);
+token_seed($key);
+$http_calls=[]; $writes=[];
+$cronCallback=$actions[Core::HOOK][0];
+check(RestApi::info(new Req([]))->data['sync']===null && $http_calls===[] && $writes===[],
+      'WPR-007 cold info does not synchronize or write');
+$ref->getProperty('front_attempted')->setValue(null,false);
+$remote=[$healthy];
+$during_fetch=static function()use($cronCallback){$cronCallback();};
+$result=RestApi::upcoming(new Req(['days'=>0]));
+check($result instanceof Resp && $result->data===[] && count($http_calls)===1
+      && is_string($result->headers['X-TGB-Sync']??null) && publication_data()['state']['source']==='front',
+      'WPR-007 cold on-demand list and concurrent cron share one fetch');
+seed_snapshot(array_replace($snap,['at'=>time()-1800]));
+check(RestApi::upcoming(new Req([]))->data['status']===503 && count($http_calls)===1,
+      'WPR-007 same frontend request never makes a second attempt');
+$before_calls=count($http_calls);
+seed_publication(['snapshot'=>[],'state'=>['calendar'=>$fingerprint,'at'=>time(),'ok'=>false]]);
+$cronCallback();
+check(count($http_calls)===$before_calls && stored_snapshot()===[],'WPR-007 cron observes retry cooldown');
+seed_publication(['state'=>['calendar'=>$fingerprint,'at'=>time()-Core::RETRY-1,'ok'=>false]]);
+$remote=[$healthy];
+$cronCallback();
+check(count($http_calls)===$before_calls+1 && publication_data()['state']['source']==='cron'
+      && publication_data()['state']['ok']===true,'WPR-007 cron recovers after retry cooldown');
+$remote=[$healthy];
+$cronCallback();
+check(count($http_calls)===$before_calls+1,'WPR-007 cron keeps a fresh snapshot without a provider request');
+Core::sync('manual');
+check(count($http_calls)===$before_calls+2 && publication_data()['state']['source']==='manual',
+      'WPR-007 explicit manual sync can refresh a fresh snapshot');
+$resp=RestApi::headers(new Resp([]),null,new Req([],'/'.RestApi::NS.'/upcoming'));
+check($resp->headers['Cache-Control']==='no-store, max-age=0, must-revalidate','WPR-007 REST cache-control is no-store');
+
+$page=['kind'=>'calendar#events','accessRole'=>'reader','items'=>array_fill(0,250,$event),'nextPageToken'=>'another-page'];
+$pages=array_fill(0,19,['code'=>200,'body'=>json_encode($page,JSON_THROW_ON_ERROR)]);
+unset($page['nextPageToken']);
+$remote=array_merge($pages,[['code'=>200,'body'=>json_encode($page,JSON_THROW_ON_ERROR)]]);
+$http_calls=[];
+Core::sync('manual');
+check(count($http_calls)===20 && count(stored_snapshot()['events'])===5000
+      && max(array_column(array_column($http_calls,2),'timeout'))<=5,'WPR-007 accepts 5000 events across 20 bounded requests');
+$keep=stored_snapshot();
+$remote=array_merge($pages,[$pages[0],$healthy]);
+$http_calls=[];
+Core::sync('manual');
+check(count($http_calls)===20 && count($remote)===1 && stored_snapshot()===$keep
+      && publication_data()['state']['ok']===false,'WPR-007 stops before page 21 and preserves the prior snapshot');
+$clock=$ref->getMethod('timeout');
+check(Core::FRONT_BUDGET===8 && Core::WORKER_BUDGET===45 && Core::LOCK_TTL===120 && Core::RETRY===60
+      && $clock->invoke(null,microtime(true)+2)<3 && $clock->invoke(null,microtime(true)+10)===5,
+      'WPR-007 request cap and remaining deadline remain bounded');
+try { $clock->invoke(null,microtime(true)-1); $expired=false; }
+catch (TheGatheringBell\SyncError $e) { $expired=true; }
+check($expired,'WPR-007 an expired deadline refuses another provider request');
+
+// WPR-008 registers editor guidance without mutating site settings or fetching data.
+check(in_array([Core::class,'privacy_policy'],$actions['admin_init'],true),'WPR-008 privacy guidance is attached to admin_init');
+$before=[$store,$scheduled,$http_calls,$writes];
+Core::privacy_policy();
+check(count($privacy)===1 && $privacy[0][0]==='The Gathering Bell' &&
+      substr_count($privacy[0][1],'<p>')===3 && str_contains($privacy[0][1],'personal data') &&
+      $before===[$store,$scheduled,$http_calls,$writes],'WPR-008 editor text only, with no writes, cron changes or provider calls');
 echo "TOTAL $count\n";

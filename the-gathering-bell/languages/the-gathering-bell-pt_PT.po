@@ -1135,3 +1135,19 @@ msgstr "Não é possível verificar as raízes públicas. Verifica DOCUMENT_ROOT
 #: the-gathering-bell.php:118
 msgid "Use an absolute filesystem path for the Google credentials in wp-config.php."
 msgstr "Indica um caminho absoluto do sistema de ficheiros para as credenciais Google em wp-config.php."
+
+#: the-gathering-bell.php:195
+msgid "This site can use The Gathering Bell to publish events from a dedicated Google Calendar shared with a read-only service account. When the site administrator configures the integration, the WordPress server sends a signed authentication assertion and calendar requests to Google. The service account key stays on the server. Google processes the requests under its terms and privacy policy."
+msgstr "Este sítio pode utilizar o The Gathering Bell para publicar eventos de um calendário Google dedicado, partilhado com uma conta de serviço com acesso apenas de leitura. Quando o administrador configura a integração, o servidor WordPress envia à Google uma declaração de autenticação assinada e pedidos de calendário. A chave da conta de serviço permanece no servidor. A Google trata esses pedidos de acordo com os seus termos e a sua política de privacidade."
+
+#: the-gathering-bell.php:196
+msgid "The plugin requests event titles, start and end information, locations, identifiers, status, visibility and event type. It keeps a local snapshot of eligible events and may store a temporary access token and synchronization diagnostics in WordPress. Public views and unauthenticated endpoints may show titles, dates, all-day status, locations and opaque event identifiers. The plugin excludes events marked private or confidential. It does not publish guest lists, descriptions, organizer details, attachments, keys or tokens. Titles and locations can contain personal data. Only place information intended for publication in the publication calendar."
+msgstr "O plugin pede títulos, datas de início e fim, locais, identificadores, estado, visibilidade e tipo de evento. Mantém no WordPress uma cópia local dos eventos elegíveis e pode guardar um token de acesso temporário e diagnósticos de sincronização. As vistas públicas e os endpoints sem autenticação podem mostrar títulos, datas, indicações de dia inteiro, locais e identificadores opacos. O plugin exclui eventos assinalados como privados ou confidenciais. Não publica listas de convidados, descrições, dados dos organizadores, anexos, chaves ou tokens. Os títulos e locais podem conter dados pessoais. Introduza no calendário de publicação apenas informação destinada ao público."
+
+#: the-gathering-bell.php:197
+msgid "The site configuration determines how long the plugin may serve a snapshot. Older records and expired access tokens may remain in storage or backups until overwritten or cleared. Protect backups and restrict access. Removing an event or changing sharing does not recall copies already received or cached by visitors or intermediaries. Contact the site operator about the site's retention and privacy practices."
+msgstr "A configuração do sítio determina durante quanto tempo o plugin pode servir a cópia local. Registos anteriores e tokens de acesso expirados podem permanecer no armazenamento ou em cópias de segurança até serem substituídos ou limpos. Proteja as cópias de segurança e restrinja o acesso. A remoção de um evento ou a alteração da partilha não recupera cópias já recebidas ou guardadas por visitantes ou intermediários. Contacte o responsável pelo sítio para conhecer as suas práticas de retenção e privacidade."
+
+#: the-gathering-bell.php:728
+msgid "Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor."
+msgstr "Os títulos e locais dos eventos podem conter dados pessoais. Utilize um calendário dedicado à publicação e reveja o texto sugerido no editor da política de privacidade do WordPress."

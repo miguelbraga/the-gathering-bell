@@ -54,6 +54,7 @@ final class Core {
         add_filter('cron_schedules', [self::class, 'schedules']);
         add_action(self::HOOK, [self::class, 'sync']);
         add_action('admin_init', [self::class, 'ensure_schedule']);
+        add_action('admin_init', [self::class, 'privacy_policy']);
         add_action('admin_menu', [self::class, 'menu']);
         add_action('admin_post_gathering_bell_poc_sync', [self::class, 'manual']);
         add_action('admin_post_gathering_bell_save', [self::class, 'save']);
@@ -187,6 +188,14 @@ final class Core {
         $s['gathering_bell_five_minutes'] = ['interval' => 300, 'display' => __('The Gathering Bell: 5 minutes (legacy)', 'the-gathering-bell')];
         $s[self::SCHEDULE] = ['interval' => self::fresh(), 'display' => __('The Gathering Bell: ', 'the-gathering-bell') . self::settings()['interval'] . ' min'];
         return $s;
+    }
+    public static function privacy_policy() {
+        if (!function_exists('wp_add_privacy_policy_content')) return;
+        wp_add_privacy_policy_content('The Gathering Bell',
+            '<p>' . esc_html__('This site can use The Gathering Bell to publish events from a dedicated Google Calendar shared with a read-only service account. When the site administrator configures the integration, the WordPress server sends a signed authentication assertion and calendar requests to Google. The service account key stays on the server. Google processes the requests under its terms and privacy policy.', 'the-gathering-bell') . '</p>'
+            . '<p>' . esc_html__('The plugin requests event titles, start and end information, locations, identifiers, status, visibility and event type. It keeps a local snapshot of eligible events and may store a temporary access token and synchronization diagnostics in WordPress. Public views and unauthenticated endpoints may show titles, dates, all-day status, locations and opaque event identifiers. The plugin excludes events marked private or confidential. It does not publish guest lists, descriptions, organizer details, attachments, keys or tokens. Titles and locations can contain personal data. Only place information intended for publication in the publication calendar.', 'the-gathering-bell') . '</p>'
+            . '<p>' . esc_html__('The site configuration determines how long the plugin may serve a snapshot. Older records and expired access tokens may remain in storage or backups until overwritten or cleared. Protect backups and restrict access. Removing an event or changing sharing does not recall copies already received or cached by visitors or intermediaries. Contact the site operator about the site\'s retention and privacy practices.', 'the-gathering-bell') . '</p>'
+        );
     }
     public static function ensure_schedule() {
         if (!current_user_can('manage_options')) return;
@@ -716,7 +725,8 @@ final class Core {
         self::select_field('timezone',__('Time zone', 'the-gathering-bell'),$zones,$s['timezone'],__('Prefer a geographic time zone (e.g. Europe/Lisbon) to account for daylight saving time. Use the calendar time zone for all-day events.', 'the-gathering-bell'));
         echo ('<tr><th scope="row">' . esc_html__('On-demand updates', 'the-gathering-bell') . '</th><td><label><input type="checkbox" name="gathering_bell[on_demand]" value="1" ') . checked($s['on_demand'],1,false) . ('> ' . esc_html__('Refresh when the cache expires and a calendar is requested', 'the-gathering-bell') . '</label></td></tr>');
         echo ('<tr><th scope="row"><label for="gathering-bell-limit">' . esc_html__('Default upcoming events limit', 'the-gathering-bell') . '</label></th><td><input type="number" id="gathering-bell-limit" name="gathering_bell[limit]" min="1" max="500" required value="') . esc_attr((string)$s['limit']) . ('"> <p class="description">' . esc_html__('Applies to [gathering_bell_upcoming] without a limit parameter.', 'the-gathering-bell') . '</p></td></tr>');
-        echo ('</tbody></table><p><strong>' . esc_html__('Credentials:', 'the-gathering-bell') . '</strong> ' . esc_html__('the path remains defined by the constant', 'the-gathering-bell') . ' <code>GATHERING_BELL_GOOGLE_CREDENTIALS</code> ' . esc_html__('in wp-config.php. Keep the JSON file outside the public web root.', 'the-gathering-bell') . '</p>');
+        echo '</tbody></table><p>' . esc_html__('Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor.', 'the-gathering-bell') . '</p>';
+        echo ('<p><strong>' . esc_html__('Credentials:', 'the-gathering-bell') . '</strong> ' . esc_html__('the path remains defined by the constant', 'the-gathering-bell') . ' <code>GATHERING_BELL_GOOGLE_CREDENTIALS</code> ' . esc_html__('in wp-config.php. Keep the JSON file outside the public web root.', 'the-gathering-bell') . '</p>');
         submit_button(__('Save settings', 'the-gathering-bell')); echo '</form></div>';
     }
     public static function shortcodes_page() {

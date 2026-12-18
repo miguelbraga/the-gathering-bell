@@ -1100,3 +1100,19 @@ msgstr ""
 #: the-gathering-bell.php:118
 msgid "Use an absolute filesystem path for the Google credentials in wp-config.php."
 msgstr ""
+
+#: the-gathering-bell.php:195
+msgid "This site can use The Gathering Bell to publish events from a dedicated Google Calendar shared with a read-only service account. When the site administrator configures the integration, the WordPress server sends a signed authentication assertion and calendar requests to Google. The service account key stays on the server. Google processes the requests under its terms and privacy policy."
+msgstr ""
+
+#: the-gathering-bell.php:196
+msgid "The plugin requests event titles, start and end information, locations, identifiers, status, visibility and event type. It keeps a local snapshot of eligible events and may store a temporary access token and synchronization diagnostics in WordPress. Public views and unauthenticated endpoints may show titles, dates, all-day status, locations and opaque event identifiers. The plugin excludes events marked private or confidential. It does not publish guest lists, descriptions, organizer details, attachments, keys or tokens. Titles and locations can contain personal data. Only place information intended for publication in the publication calendar."
+msgstr ""
+
+#: the-gathering-bell.php:197
+msgid "The site configuration determines how long the plugin may serve a snapshot. Older records and expired access tokens may remain in storage or backups until overwritten or cleared. Protect backups and restrict access. Removing an event or changing sharing does not recall copies already received or cached by visitors or intermediaries. Contact the site operator about the site's retention and privacy practices."
+msgstr ""
+
+#: the-gathering-bell.php:728
+msgid "Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor."
+msgstr ""
