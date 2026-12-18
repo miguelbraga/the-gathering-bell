@@ -4,7 +4,7 @@ Tags: calendar, catholic, church, google calendar, events
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -74,6 +74,12 @@ Project source, full English and Portuguese guides, development tests, dependenc
 FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](https://github.com/fullcalendar/fullcalendar/tree/v7.1.5) and [release](https://github.com/fullcalendar/fullcalendar/releases/tag/v7.1.5). Exact source/package references and original notices for identified runtime dependencies are in THIRD-PARTY-NOTICES.txt. Translation sources are included in languages/. The plugin is licensed GPL-2.0-or-later. Independent reproduction of the compiled upstream bundle and comprehensive security/accessibility certification are not claimed.
 
 == Changelog ==
+
+= 1.0.1 =
+
+* Harden calendar configuration, credentials, administrative methods and CORS.
+* Coordinate publication and revocation across concurrent workers.
+* Add bilingual privacy guidance. Replace legacy shortcodes with the documented canonical tags.
 
 = 1.0.0 =
 * First stable version, with calendar, agenda, upcoming events and read-only Google Calendar integration.

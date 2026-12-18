@@ -2,7 +2,7 @@
 /**
  * Plugin Name: The Gathering Bell
  * Description: Publish Catholic pastoral calendars and community events from a privately shared Google Calendar.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: Miguel Braga
@@ -38,7 +38,7 @@ final class Core {
     const WORKER_BUDGET = 45;
     const LOCK_TTL = 120;
     const TOKEN = 'gathering_bell_poc_token';
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
     const SETTINGS = 'gathering_bell_settings';
     const SCHEDULE = 'gathering_bell_interval';
     private static $shortcode_hook = '';

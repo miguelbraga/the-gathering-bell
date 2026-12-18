@@ -1,5 +1,5 @@
-THE GATHERING BELL 1.0.0 — Calendário Pastoral Católico
-Autor: Miguel Braga (WordPress.org: miguelbraga) | GPL-2.0-or-later | Versão 1.0.0
+THE GATHERING BELL 1.0.1 — Calendário Pastoral Católico
+Autor: Miguel Braga (WordPress.org: miguelbraga) | GPL-2.0-or-later | Versão 1.0.1
 Código-fonte e documentação: https://github.com/miguelbraga/the-gathering-bell
 
 Publicação de uma agenda destinada à divulgação, a partir de um Google Calendar privado partilhado com uma Service Account (reader). Não ligar a agenda pastoral interna. Testar com dados fictícios antes da utilização em produção. WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. Sem Composer, SSH ou Cron externo. O FullCalendar 7.1.5 e os cinco temas permanecem incluídos localmente. A ativação em rede multisite não é suportada; a compatibilidade multisite ainda não foi validada.
@@ -61,6 +61,9 @@ Expiração efetiva dos eventos no navegador, mesmo com o rodapé oculto; rejei�
 ALTERAÇÕES 0.9.1
 Registo do ambiente de testes WordPress 7.2 / PHP 8.4; justificação da constante DONOTCACHEPAGE; limites explícitos de 250 itens por página Google e 5000 por snapshot; remoção de eventos em falha de pedidos dinâmicos; consideração do cabeçalho HTTP Age na validade; melhoria da gestão do foco de teclado. A versão 0.9.1 foi validada pelo autor.
 
+
+ALTERAÇÕES 1.0.1
+Reforço da validação do calendário, das credenciais, dos métodos administrativos e do CORS. Coordenação da publicação e da revogação entre sincronizações concorrentes. Orientações de privacidade em ambos os idiomas. Substituir shortcodes antigos pelos identificadores canónicos documentados.
 
 ALTERAÇÕES 1.0.0
 Correção do cabeçalho MO português para WordPress 6.4, avisos legais verificados e documentação atualizada. Sem novas funcionalidades. A vista Lista do calendário gráfico adapta-se a contentores com menos de 640 píxeis CSS: data acima dos eventos, hora acima do título, títulos e locais com quebra de linha e barra de navegação ajustável. Espaçamento uniforme: 24 px acima da data, 8 px entre o cabeçalho e a lista de eventos, 12 px entre eventos e 16 px de margem lateral; separador entre dias preservado. 
