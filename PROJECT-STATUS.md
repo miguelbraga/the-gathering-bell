@@ -2,6 +2,22 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## Official approval and local preparation — 2026-12-23
+
+The maintainer confirmed WordPress.org approval at 12:18 UTC for slug the-gathering-bell. Public SVN revision 3888752 contained empty trunk, tags and assets directories. The local working copy was prepared before the P7 publication recorded below.
+
+The submitted 1.0.1 ZIP was recovered and its SHA-256 verified as 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Its 62 files match approved Git tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The original is preserved under release-artifacts/the-gathering-bell/1.0.1 outside both working copies.
+
+The maintainer authorized eight screenshot captions in readme.txt. Both SVN copies now contain 62 identical files and differ from the submitted distribution only in that readme. The prepared Git tree identity is fba9e83e9b1239ad03fdfcdbf677d0d21a980782, computed without creating a Git commit or tree object. All 32 vendor hashes match. The 12 images remain unchanged. See [the audit](evidence/publication-1.0.1.md) for hashes and screenshot differences. Publication was completed in SVN revision 3888775.
+
+## P7 publication verified — 2026-12-23
+
+The maintainer completed the SVN commit interactively after the initial non-interactive authentication failure. Revision 3888775 was committed by MiguelBraga at 23:16:50 UTC with message Release The Gathering Bell 1.0.1. An independent anonymous export of that revision matched all 136 authorized files and 14 MIME properties. The working copy is clean. Public directory availability remains a separate P8 check.
+
+## P8 public release verified — 2026-12-23
+
+The public WordPress.org listing and API returned HTTP 200 for version 1.0.1. The official download matched all 62 authorized files and 32 vendor hashes. All 12 public graphics matched the authorized assets. A disposable WordPress 7.2 installation on PHP 8.2.29 and MySQL 8.4.0 found the plugin in admin search, installed and activated it, opened Settings and deactivated it. The isolated instance was removed. See [the audit](evidence/publication-1.0.1.md). GitHub consolidation follows the maintainer-authorized P9 process.
+
 ## Release 1.0.0
 - Runtime revision list2 accepted by the maintainer. On 2026-12-13 the maintainer reported successful real-installation validation, controlled uninstall, clean setup, synchronization, cache expiry/recovery, i18n and responsive checks in WordPress 6.4 / PHP 8.2.29 / Twenty Twenty-Four and WordPress 7.2 / PHP 8.4 / Divi.
 - Final distribution candidate: the-gathering-bell-1.0.0-submission-church.zip. The maintainer reported the official readme validator and Plugin Check passed (no errors or warnings requiring justification), then reported submission on 2026-12-13. The directory review response is not available in this repository. Do not claim approval, assigned slug, publication date or public installability.
@@ -31,6 +47,24 @@ The [Windows post-merge run](evidence/validation.md#post-merge-validation-of-pr-
 
 All 61 installable paths and physical SHA-256 hashes were preserved. The frozen 1.0.0 tree remains `25559f3659714e5fca30084717b311857b01d4e1`. A4.1 is the next stage and requires separate authorization. See the [roadmap](ROADMAP.md#process-supervision-and-ci-preparation-after-a40) for pending issues.
 
+## WPR-006 architecture investigation closed
+
+The WPR.3.5.2.2-A series evaluated an owned SQL connection and a single authoritative aggregate. The final R3 proof passed 8/8 scenarios on Windows with WordPress 6.4, PHP 8.2.29, MySQL 8.4.0 and MariaDB 10.11.18 in disposable installations. It demonstrated a durable write without committing or rolling back an existing WordPress transaction, authoritative reads despite stale in-process option cache, refusal after a lease expired while waiting for an actual row lock, and enforcement of revocation, deactivation and installation identity transitions. R2 established that wpdb can replay a conditional write after a lost response, return zero after the first write was applied, and report a write that is later rolled back in an ambient transaction.
+
+The final proof used a dedicated connection to a known IPv4 loopback primary. Persistent object caches, production routing and TLS, Linux and the actual plugin lifecycle hooks remain unverified. These experiments used fictitious data and did not integrate the adapter into the plugin. The architectural investigation ends at R3. The later implementation uses the existing WordPress connection within the reduced scope approved for 1.0.1. A4.3.4.2 remains suspended.
+
+## 1.0.1 review candidate
+
+WPR-009 is approved. The five administrative handlers that change state require an exact POST method before the existing capability and action-specific nonce checks. Other methods receive HTTP 405 with Allow: POST. Public REST, GET/HEAD fallback and admin_init maintenance retain their existing contracts. The focused PHP run passed 276 checks, including 25 new groups. The loopback HTTP fixture passed 27 checks using simulated WordPress services.
+
+The maintainer approved preserving a valid snapshot during synchronization and transient provider failures. When the plugin observes a revocation, that request omits the snapshot and attempts to persist invalidation. If the first write cannot be confirmed, it can retry once with the same lease revision and without another provider request. A confirmed change fences old workers. Failure never renews the previous timestamp. If both attempts fail, other requests may serve the previous snapshot until its original expiry or a later confirmed invalidation. This residual risk is accepted for the supported hosting context. WPR-006 is implemented, validated and approved within this scope. The full 1.0.1 acceptance gates still apply. The directed PHP suite passed 291 checks, including original expiry, one-write recovery, concurrent stop and public projection. Both HTML fallback fixtures excluded private values. Disposable WordPress 6.4 installations on MySQL 8.4 and MariaDB 10.11 passed the upgrade from the historical code, deactivation, rollback, reactivation and uninstall scenarios, with third-party settings and cron intact. The lifecycle harness switched code between fresh CLI processes and exercised the activation and deactivation hooks. It did not install a release ZIP or contact Google.
+
+WPR-007 and WPR-008 are implemented and approved. The WPR-007 and WPR-008 commit is c49c48e8cb1c633b634763f6330f6c72597007b0. Directed tests cover native cron callbacks, manual and on-demand synchronization with a simulated provider, expiry, retry timing and pagination limits. The bilingual privacy guidance is registered in the WordPress editor and documented in both languages. Validate HTTP methods, roles, nonces, fallback, CORS and credential path policy in disposable WordPress installations. Keep reproducible HTTP/CORS coverage and verify the filesystem cases unavailable on the reference Windows host. The validation run below records the checks completed and the acceptance work still pending. Preserve the historical 1.0.0 validation profile and distribution. Packaging and submission require separate authorization.
+
+The WPR.2 candidate run passed 305 PHP regression checks, 99 Chromium checks, four translation checks, the four uninstall modes and seven PHP plus four JavaScript lint checks. A separate path suite passed 49 cases and 220 assertions. WordPress 6.4 and 7.2 disposable installations validated the HTTP and CORS contracts, roles and nonces, local provider simulation, cache behavior, WP-Cron hook and bilingual privacy editor. Lifecycle and concurrency passed on the disposable SQL matrix. Plugin Check 2.2.0 reported zero errors after tightening the publication include guard, with five explained static warnings and five passing runtime checks per WordPress version. The official readme validator reported three informational notes and no errors or warnings. The historical infrastructure suite passed 67/67 on the frozen tree.
+
+The candidate may enter 1.0.1 preparation after review of the local guard correction. Final acceptance still requires the pending credential filesystem cases, the authorized version metadata and exact distribution validation, and separate authorization for a real Google service test if required. The historical coordinator remains tied to 1.0.0. The version and historical ZIP have not been changed.
+
 ## Remaining publication work
 1. Obtain WordPress.org response and follow reviewer instructions. If approved, verify assigned slug and SVN access.
 2. Recover and verify the approved artwork package, editable artwork sources and captions. Integrate the Screenshots section in coordination with review, validate exact readme/ZIP and keep source/distribution aligned.
@@ -41,3 +75,7 @@ All 61 installable paths and physical SHA-256 hashes were preserved. The frozen 
 See evidence/validation.md, RELEASE-CHECKLIST.md, CHANGELOG.md, dependency-audit/DEPENDENCY-AUDIT.md and sbom.cdx.json. Earlier pending statements in the evidence log are historical; later maintainer-reported acceptance supersedes them. The real-environment results were reported, not reproduced during this handoff. Full security/accessibility certification, independent upstream build reproduction, complete SBOM schema validation, exhaustive browser/theme and multisite testing are not claimed. The Local native CA MU helper is separate from the plugin.
 
 This file supersedes older publication-status wording in README.md, RELEASE-CHECKLIST.md and PUBLICATION-NEXT-STEPS.md; use those documents for their procedures and evidence, not as live status. Update this status when the maintainer confirms a state change.
+
+## 1.0.1 final technical acceptance
+
+The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70d and installable tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The candidate ZIP SHA-256 is 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Directed Linux credential-path checks and the live Google test passed within the limits recorded below. Native Windows symlinks remain unverified. The later official approval and local publication preparation are recorded above. Publication remains a maintainer-controlled action.

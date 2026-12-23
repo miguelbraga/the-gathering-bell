@@ -4,7 +4,7 @@ Tags: calendar, catholic, church, google calendar, events
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -30,6 +30,7 @@ Requires WordPress 6.4+, PHP 8.2+ and OpenSSL. No Composer, SSH or external cron
 2. In Google Cloud, enable the Google Calendar API and create a dedicated service account and its JSON key. No domain-wide delegation is needed. Share only the publication calendar with the account as a reader.
 3. Store the JSON outside WordPress and every public document root with restrictive permissions (0600 where feasible). Never upload it to the media library.
 4. Add the following to wp-config.php before WordPress loads, using your real private file path: `define('GATHERING_BELL_GOOGLE_CREDENTIALS', '/home/USER/private/google-calendar.json');`
+   Use a regular, readable file at an absolute filesystem path. Relative paths, PHP wrappers, explicit UNC paths and devices are refused. When HTTP omits DOCUMENT_ROOT, or WP-CLI or CLI cron omits it or supplies an empty value, set GATHERING_BELL_PUBLIC_ROOT to the verified public directory. An invalid HTTP root still blocks reading. Keep the credentials and parent directories protected, including against exposure by aliases or links.
 5. Install and activate the plugin. Open The Gathering Bell > Settings, enter the calendar ID and save. In Diagnostics, run the first synchronization. Keep WP-Cron enabled.
 6. Configure appearance and integration. Insert shortcodes and apply the cache exclusions below.
 
@@ -50,21 +51,21 @@ Google Calendar API is required for synchronization. When configured by an admin
 
 = What data is published? =
 
-The API requests event titles, dates, locations, identifiers, status, visibility and event type. Private, confidential, non-confirmed and non-default events are excluded. Public responses include title, start/end, all-day status, location, an opaque identifier and formatted labels. Descriptions, guests, organizer data, attachments, keys and tokens are not published. The key stays on the server; a temporary access token may be stored in a WordPress transient. Protect backups. Public REST endpoints are intentionally unauthenticated; CORS is not authentication. Already received data cannot be recalled. No GDPR compliance claim is made.
+The API requests event titles, dates, locations, identifiers, status, visibility and event type. Private, confidential, non-confirmed and non-default events are excluded. Public responses include title, start/end, all-day status, location, an opaque identifier and formatted labels. Descriptions, guests, organizer data, attachments, keys and tokens are not published. The key stays on the server. WordPress may retain a local snapshot, a temporary access token and synchronization diagnostics. Expired tokens and older records can remain in storage or backups until overwritten or cleared. Protect backups. Event titles and locations may contain personal data. The WordPress privacy policy editor offers suggested text for the site operator to review and adapt. Public REST endpoints are intentionally unauthenticated; CORS is not authentication. Already received data cannot be recalled. No GDPR compliance claim is made.
 
 = How should I configure caching? =
 
-Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Migrated sites must also exclude /wp-json/agenda-paroquial/v1/*. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. Temporary Google failures can retain the last valid snapshot until expiry; confirmed authentication/configuration errors invalidate it. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
+Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. A valid public list request can trigger a bounded refresh when on-demand synchronization is enabled. The /info route reads status without triggering a refresh. Temporary Google failures can retain the last valid snapshot until its original expiry. An observed revocation suppresses the snapshot for that request. If invalidation cannot be saved, other requests may still see the previous snapshot until its original expiry or a later confirmed invalidation. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
 
-= Can I migrate from Agenda Paroquial? =
+= What happens when I update The Gathering Bell? =
 
-Back up the site, deactivate the old plugin without deleting it, then install The Gathering Bell as a separate plugin. Do not keep both active. The old general, display and integration settings are copied, not the event cache, token, lock or diagnostics. On migrated sites legacy credentials, shortcodes and REST aliases remain supported under the documented conditions. Use the new names for new integrations. For rollback, retain the old plugin and settings and follow the full migration guide in the source repository.
+The plugin preserves its existing settings and canonical shortcodes. Back up the site before upgrading. Other plugins’ settings, cron tasks and content are left untouched.
 
 = Why are my settings still present after deleting and reinstalling the plugin? =
 
 The native WordPress deletion dialog may warn that plugin data will be deleted even though The Gathering Bell retains its settings by default. Deactivation and uninstall clear the plugin's temporary data and schedule, subject to synchronization safety checks. To explicitly remove local settings on a single-site installation, back up first, deactivate, wait for synchronization to finish (at least 120 seconds if uncertain), add `define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true);` to wp-config.php before deleting the plugin, then remove the constant. An active synchronization lock prevents uninstall cleanup; reinstall, deactivate, wait and retry if necessary. Network-wide cleanup is not supported.
 
-The plugin never deletes the Google credential file, Google Calendar events, wp-config.php or old Agenda Paroquial settings. If legacy settings remain, a subsequent activation can import them again. To test a truly clean installation use a fresh staging site without legacy options or calendar-ID overrides. On an existing site, only remove the three legacy options after backing up and confirming that the old plugin is no longer needed. See the migration guide for details.
+The plugin never deletes the Google credential file, Google Calendar events, wp-config.php or other plugins’ settings. For a clean setup, use a fresh staging installation without existing The Gathering Bell settings or a calendar ID constant.
 
 = Where can I find source code and documentation? =
 
@@ -72,11 +73,28 @@ Project source, full English and Portuguese guides, development tests, dependenc
 
 FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](https://github.com/fullcalendar/fullcalendar/tree/v7.1.5) and [release](https://github.com/fullcalendar/fullcalendar/releases/tag/v7.1.5). Exact source/package references and original notices for identified runtime dependencies are in THIRD-PARTY-NOTICES.txt. Translation sources are included in languages/. The plugin is licensed GPL-2.0-or-later. Independent reproduction of the compiled upstream bundle and comprehensive security/accessibility certification are not claimed.
 
+== Screenshots ==
+
+1. Monthly pastoral calendar with fictional community events.
+2. Weekly calendar with timed events and an all-day event.
+3. Responsive mobile list view, grouping events by date.
+4. Event details with date, time and location.
+5. General settings and Google Calendar configuration.
+6. Calendar themes and appearance customization.
+7. Built-in shortcode generator.
+8. Synchronization diagnostics.
+
 == Changelog ==
+
+= 1.0.1 =
+
+* Harden calendar configuration, credentials, administrative methods and CORS.
+* Coordinate publication and revocation across concurrent workers.
+* Add bilingual privacy guidance. Replace legacy shortcodes with the documented canonical tags.
 
 = 1.0.0 =
 * First stable version, with calendar, agenda, upcoming events and read-only Google Calendar integration.
 * Correct Portuguese MO compatibility with WordPress 6.4.
 * Include audited third-party notices and bilingual documentation.
 * Improve responsive list layout and spacing across all five themes.
-* Preserve legacy migration support, shortcode and REST interfaces.
+* Provide canonical shortcode and REST interfaces.

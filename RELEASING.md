@@ -1,6 +1,8 @@
 # Release procedure (human-controlled)
 
-Use PROJECT-STATUS.md for live-as-recorded state, RELEASE-CHECKLIST.md and PUBLICATION-NEXT-STEPS.md for historical evidence and procedures. The current WordPress.org review is pending according to the maintainer; never infer approval from Plugin Check.
+For the verified 1.0.1 publication, see [PROJECT-STATUS.md](PROJECT-STATUS.md) and [PUBLICATION-NEXT-STEPS.md](PUBLICATION-NEXT-STEPS.md). The 1.0.0 procedures below are historical. Publication requires express authorization.
+
+Use PROJECT-STATUS.md for live-as-recorded state, RELEASE-CHECKLIST.md and PUBLICATION-NEXT-STEPS.md for historical evidence and procedures. The review-pending statements below describe the historical 1.0.0 process. Plugin Check alone does not establish approval.
 
 ## During review
 - Preserve the exact submitted package and its version; do not replace it silently with a newly generated archive. Capture the official review message, identify the requested change, agree scope, and use an isolated branch.

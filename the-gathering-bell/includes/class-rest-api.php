@@ -18,10 +18,9 @@ final class RestApi {
         add_filter('rest_pre_serve_request',[self::class,'cors'],99,4);
     }
     public static function routes() {
-        foreach (Core::migrated()?[self::NS,'agenda-paroquial/v1']:[self::NS] as $namespace)
-            foreach(['events','upcoming','info'] as $route) register_rest_route($namespace,'/'.$route,['methods'=>'GET','callback'=>[self::class,$route],'permission_callback'=>'__return_true']);
+        foreach(['events','upcoming','info'] as $route) register_rest_route(self::NS,'/'.$route,['methods'=>'GET','callback'=>[self::class,$route],'permission_callback'=>'__return_true']);
     }
-    public static function ours($req) { return strpos($req->get_route(),'/'.self::NS.'/')===0 || (Core::migrated() && strpos($req->get_route(),'/agenda-paroquial/v1/')===0); }
+    public static function ours($req) { return strpos($req->get_route(),'/'.self::NS.'/')===0; }
     public static function headers($response,$server,$req) {
         if(self::ours($req)) $response->header('Cache-Control','no-store, max-age=0, must-revalidate');
         return $response;
@@ -30,8 +29,9 @@ final class RestApi {
         if(!self::ours($req)||headers_sent()) return $served;
         header('Cache-Control: no-store, max-age=0, must-revalidate',true);
         header_remove('Access-Control-Allow-Origin'); header_remove('Access-Control-Allow-Credentials'); header_remove('Access-Control-Allow-Methods');
+        header_remove('Access-Control-Expose-Headers');
         $origin=$req->get_header('origin');
-        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER.(Core::migrated()?', X-APGC-Sync':'')); }
+        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER); }
         header('Vary: Origin',false);
         return $served;
     }
@@ -90,7 +90,6 @@ final class RestApi {
         $meta=Freshness::metadata($cache);
         if($meta===null) return self::error(503);
         $response->header(Freshness::HEADER,wp_json_encode($meta,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT));
-        if (Core::migrated()) $response->header('X-APGC-Sync',wp_json_encode($meta,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT));
         return $response;
     }
     public static function events($req) {

@@ -24,7 +24,8 @@ with mo.with_suffix('.po').open('rb') as f:
 expected=BytesIO(); write_mo(expected,catalog);expected.seek(0)
 a=gettext.GNUTranslations(BytesIO(raw)); b=gettext.GNUTranslations(expected)
 assert a._catalog == b._catalog and a.gettext('Settings') == 'Definições'
-assert a.info()['project-id-version'] == 'The Gathering Bell 1.0.0'
+version = (root.parent / 'the-gathering-bell.php').read_text(encoding='utf-8').split(' * Version: ',1)[1].splitlines()[0]
+assert a.info()['project-id-version'] == f'The Gathering Bell {version}'
 completed += 1
 print('PASS PO/MO equivalence, Settings translation and release metadata')
 files=list(root.glob('*.json')); assert len(files)==8

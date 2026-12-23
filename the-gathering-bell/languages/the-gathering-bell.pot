@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: The Gathering Bell 1.0.0\n"
+"Project-Id-Version: The Gathering Bell 1.0.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-11 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -327,10 +327,6 @@ msgstr ""
 
 #: assets/js/calendar.js:72
 msgid "Day"
-msgstr ""
-
-#: the-gathering-bell.php:87
-msgid "Deactivate Agenda Paroquial before activating The Gathering Bell."
 msgstr ""
 
 #: includes/class-display.php:156 includes/class-freshness.php:94 the-gathering-bell.php:590
@@ -901,10 +897,6 @@ msgstr ""
 msgid "The Gathering Bell"
 msgstr ""
 
-#: the-gathering-bell.php:82
-msgid "The Gathering Bell is disabled while Agenda Paroquial is active. Deactivate the old plugin first."
-msgstr ""
-
 #: includes/class-display.php:161
 msgid "The Gathering Bell — Appearance"
 msgstr ""
@@ -927,12 +919,6 @@ msgstr ""
 
 #: the-gathering-bell.php:121
 msgid "The credentials file must be outside the public web root and WordPress installation."
-msgstr ""
-
-#: the-gathering-bell.php:566
-msgid ""
-"The legacy credentials constant is still accepted on this migrated site. Use "
-"GATHERING_BELL_GOOGLE_CREDENTIALS when ready."
 msgstr ""
 
 #: includes/class-display.php:171
@@ -1016,7 +1002,7 @@ msgstr ""
 #: the-gathering-bell.php:571
 msgid ""
 "Use only a calendar intended for publication, shared with the service account as a reader. Leave "
-"empty to disable publication. The saved ID takes precedence over the legacy constant."
+"empty to disable publication. The saved ID takes precedence over the calendar ID constant."
 msgstr ""
 
 #: includes/class-display.php:161 the-gathering-bell.php:535
@@ -1098,3 +1084,35 @@ msgstr ""
 msgid "Calendar API: the reader role is required exactly."
 msgstr ""
 
+
+#: the-gathering-bell.php:636
+msgid "The configured Google Calendar ID is invalid. Enter a valid ID in Settings or confirm that you want to disable publication."
+msgstr ""
+
+#: the-gathering-bell.php:669
+msgid "Disable calendar publication if the ID is left empty."
+msgstr ""
+
+#: the-gathering-bell.php:117
+msgid "Cannot verify the public web roots. Check DOCUMENT_ROOT and GATHERING_BELL_PUBLIC_ROOT."
+msgstr ""
+
+#: the-gathering-bell.php:118
+msgid "Use an absolute filesystem path for the Google credentials in wp-config.php."
+msgstr ""
+
+#: the-gathering-bell.php:195
+msgid "This site can use The Gathering Bell to publish events from a dedicated Google Calendar shared with a read-only service account. When the site administrator configures the integration, the WordPress server sends a signed authentication assertion and calendar requests to Google. The service account key stays on the server. Google processes the requests under its terms and privacy policy."
+msgstr ""
+
+#: the-gathering-bell.php:196
+msgid "The plugin requests event titles, start and end information, locations, identifiers, status, visibility and event type. It keeps a local snapshot of eligible events and may store a temporary access token and synchronization diagnostics in WordPress. Public views and unauthenticated endpoints may show titles, dates, all-day status, locations and opaque event identifiers. The plugin excludes events marked private or confidential. It does not publish guest lists, descriptions, organizer details, attachments, keys or tokens. Titles and locations can contain personal data. Only place information intended for publication in the publication calendar."
+msgstr ""
+
+#: the-gathering-bell.php:197
+msgid "The site configuration determines how long the plugin may serve a snapshot. Older records and expired access tokens may remain in storage or backups until overwritten or cleared. Protect backups and restrict access. Removing an event or changing sharing does not recall copies already received or cached by visitors or intermediaries. Contact the site operator about the site's retention and privacy practices."
+msgstr ""
+
+#: the-gathering-bell.php:728
+msgid "Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor."
+msgstr ""

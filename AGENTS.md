@@ -6,7 +6,7 @@ These instructions apply throughout the repository. Read [PROJECT-STATUS.md](PRO
 Miguel Braga is the maintainer and product owner. Work from explicit task scope. If requirements or evidence conflict, report the discrepancy rather than silently changing product behavior. Technical documentation and commit messages are in English; user-facing interfaces and documentation must support English and European Portuguese (pt_PT). Communicate with the maintainer in European Portuguese unless requested otherwise.
 
 ## Release freeze
-1.0.0 is technically accepted and, as reported by the maintainer, submitted to WordPress.org; official approval is not yet confirmed. Keep the submitted plugin tree unchanged. During review, propose documentation, isolated tooling and read-only audits; runtime changes require an explicit authorized defect/security/reviewer task. Do not start roadmap features during the freeze. Never assume that review is complete.
+The maintainer confirmed WordPress.org approval of 1.0.1 on 2026-12-23. Keep the approved plugin tree unchanged. WordPress.org publication was verified at SVN revision 3888775. Runtime changes require an explicit authorized defect/security/reviewer task. Do not start roadmap features during the freeze. Check PROJECT-STATUS.md for the latest recorded publication state.
 
 ## Git and task workflow
 - Inspect git status, the active branch and current commit; preserve existing user changes.
@@ -17,7 +17,7 @@ Miguel Braga is the maintainer and product owner. Work from explicit task scope.
 
 ## Technical invariants
 - Minimum supported WordPress 6.4 and PHP 8.2; OpenSSL is required. Do not introduce unsupported PHP syntax/APIs or raise minimums silently. Network activation is unsupported. Do not imply support for all host/browser combinations.
-- Retain the namespace TheGatheringBell, text domain the-gathering-bell, public shortcodes gathering_bell_calendar, gathering_bell_agenda and gathering_bell_upcoming, REST v1 routes and persisted settings. Maintain documented legacy aliases, migration and English/Portuguese shortcode parameters. Do not rename internal option/hook names just to remove historical suffixes.
+- Retain the namespace TheGatheringBell, text domain the-gathering-bell, public shortcodes gathering_bell_calendar, gathering_bell_agenda and gathering_bell_upcoming, REST v1 routes and persisted settings. Maintain English/Portuguese shortcode parameters and compatibility with earlier versions of The Gathering Bell. Leave data owned by Agenda Paroquial intact, as specified by D08. Do not rename internal option/hook names just to remove historical suffixes.
 - One dedicated publication Google Calendar, read-only service account. Native WP-Cron, bounded provider requests, cache and locking semantics, and server/dynamic rendering remain the architecture unless approved otherwise.
 - Preserve event filtering, limited public projection, explicit cache expiration and recovery, no-store REST/fallback behavior, and accessibility including keyboard/focus. Freshness expiry must work even when its visual indicator is hidden. Responsive list layout must depend on calendar container width; retain desktop behavior and all five themes.
 - Keep deactivation/uninstall semantics: only remove owned data, respect locks, preserve settings by default, purge settings only with explicit boolean opt-in, never remove legacy settings, Google events or credential files.

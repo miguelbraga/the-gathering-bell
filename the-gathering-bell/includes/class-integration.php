@@ -17,20 +17,28 @@ final class Integration {
         add_action('admin_post_gathering_bell_integration_save',[self::class,'save']);
         add_action('admin_post_gathering_bell_public_list',[self::class,'plain_page']);
         add_action('admin_post_nopriv_gathering_bell_public_list',[self::class,'plain_page']);
-        if (Core::migrated()) { add_action('admin_post_apgc_public_list',[self::class,'plain_page']); add_action('admin_post_nopriv_apgc_public_list',[self::class,'plain_page']); }
     }
     public static function defaults() { return ['mode'=>'dinamico','refresh'=>5,'origins'=>'']; }
     public static function validate($a) {
-        if (!is_array($a) || !in_array($a['mode']??null,['dinamico','servidor'],true) || !is_scalar($a['refresh']??null) || !in_array((string)$a['refresh'],['0','1','5','10','15'],true) || !is_string($a['origins']??null) || strlen($a['origins'])>4000) return null;
+        if (!is_array($a) || !in_array($a['mode']??null,['dinamico','servidor'],true)) return null;
+        $refresh=$a['refresh']??null;
+        $list=$a['origins']??null;
+        if ((!is_int($refresh) && !is_string($refresh)) || !in_array((string)$refresh,['0','1','5','10','15'],true)
+            || !is_string($list) || strlen($list)>4000 || preg_match('//u',$list)!==1) return null;
+
+        $lines=preg_split('/\r\n|\n/',$list);
+        if ($lines===false) return null;
         $origins=[];
-        foreach(preg_split('/\R/u',trim($a['origins']))?:[] as $line) {
-            $line=trim($line); if($line==='') continue;
-            if(!preg_match('~^https?://(?:[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?|\[[0-9a-fA-F:]+\])(?::[0-9]{1,5})?$~D',$line)) return null;
-            $p=wp_parse_url($line); if(!$p || (isset($p['port'])&&($p['port']<1||$p['port']>65535))) return null;
-            $origins[]=self::origin($line);
+        foreach($lines as $line) {
+            $line=trim($line,' ');
+            if ($line==='') continue;
+            if (!preg_match('~\Ahttps?://(?:[a-z0-9.-]+|\[[a-f0-9:.]+\])(?::[0-9]{1,5})?\z~i',$line)) return null;
+            $origin=self::origin($line);
+            if ($origin==='') return null;
+            $origins[$origin]=true;
         }
-        $origins=array_values(array_unique($origins)); if(count($origins)>20) return null;
-        return ['mode'=>$a['mode'],'refresh'=>(int)$a['refresh'],'origins'=>implode("\n",$origins)];
+        if (count($origins)>20) return null;
+        return ['mode'=>$a['mode'],'refresh'=>(int)$refresh,'origins'=>implode("\n",array_keys($origins))];
     }
     public static function settings() {
         $s=get_option(self::OPTION,[]);
@@ -39,8 +47,26 @@ final class Integration {
     public static function origin($url) {
         $p=wp_parse_url($url); if(!$p||empty($p['scheme'])||empty($p['host'])) return '';
         $scheme=strtolower($p['scheme']); if(!in_array($scheme,['http','https'],true)) return '';
+        $host=strtolower($p['host']);
         $port=$p['port']??null;
-        return $scheme.'://'.strtolower($p['host']).($port && !(($scheme==='https'&&$port===443)||($scheme==='http'&&$port===80))?':'.$port:'');
+        if ($port!==null && ($port<1 || $port>65535)) return '';
+        if (str_starts_with($host,'[') && str_ends_with($host,']')) {
+            $address=substr($host,1,-1);
+            if (!filter_var($address,FILTER_VALIDATE_IP,FILTER_FLAG_IPV6)) return '';
+            $packed=inet_pton($address);
+            $address=inet_ntop($packed);
+            if (str_contains($address,'.')) {
+                // Browsers serialize the last two groups of mapped addresses in hexadecimal.
+                $groups=unpack('n2',substr($packed,-4));
+                $address=substr($address,0,strrpos($address,':')+1).dechex($groups[1]).':'.dechex($groups[2]);
+            }
+            $host='['.$address.']';
+        } elseif (preg_match('/\A[0-9.]+\z/',$host)) {
+            if (!filter_var($host,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)) return '';
+        } elseif (strlen($host)>253 || !preg_match('/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\z/',$host)) {
+            return '';
+        }
+        return $scheme.'://'.$host.($port!==null && !(($scheme==='https'&&$port===443)||($scheme==='http'&&$port===80))?':'.$port:'');
     }
     public static function allowed_origin($origin) {
         return is_string($origin)&&$origin!==''&&in_array($origin,array_filter(array_merge([self::origin(home_url()),self::origin(site_url()),self::origin(rest_url())],explode("\n",self::settings()['origins']))),true);
@@ -98,11 +124,14 @@ final class Integration {
     }
     public static function menu() { add_submenu_page('gathering-bell-poc',__('Integration', 'the-gathering-bell'),__('Integration', 'the-gathering-bell'),'manage_options',self::PAGE,[self::class,'page']); }
     public static function save() {
-        if(!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'),'',['response'=>403]);
-        check_admin_referer('gathering_bell_integration_save');
+        Core::authorize_admin_post('gathering_bell_integration_save');
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict per-field validation; origin list preserves newlines for validation.
-        $s=self::validate(wp_unslash($_POST['gathering_bell_integration']??[]));
-        $status='invalid'; if($s!==null){update_option(self::OPTION,$s,false);$status=self::settings()===$s?'saved':'save_error';}
+        $s=self::validate(wp_unslash($_POST['gathering_bell_integration']??null));
+        $status='invalid';
+        if ($s!==null) {
+            update_option(self::OPTION,$s,false);
+            $status=get_option(self::OPTION,null)===$s?'saved':'save_error';
+        }
         wp_safe_redirect(add_query_arg(['page'=>self::PAGE,'gathering_bell_status'=>$status],admin_url('admin.php'))); exit;
     }
     public static function page() {
