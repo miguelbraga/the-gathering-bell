@@ -73,6 +73,17 @@ Project source, full English and Portuguese guides, development tests, dependenc
 
 FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](https://github.com/fullcalendar/fullcalendar/tree/v7.1.5) and [release](https://github.com/fullcalendar/fullcalendar/releases/tag/v7.1.5). Exact source/package references and original notices for identified runtime dependencies are in THIRD-PARTY-NOTICES.txt. Translation sources are included in languages/. The plugin is licensed GPL-2.0-or-later. Independent reproduction of the compiled upstream bundle and comprehensive security/accessibility certification are not claimed.
 
+== Screenshots ==
+
+1. Monthly pastoral calendar with fictional community events.
+2. Weekly calendar with timed events and an all-day event.
+3. Responsive mobile list view, grouping events by date.
+4. Event details with date, time and location.
+5. General settings and Google Calendar configuration.
+6. Calendar themes and appearance customization.
+7. Built-in shortcode generator.
+8. Synchronization diagnostics.
+
 == Changelog ==
 
 = 1.0.1 =

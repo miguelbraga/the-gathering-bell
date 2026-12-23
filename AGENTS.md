@@ -6,7 +6,7 @@ These instructions apply throughout the repository. Read [PROJECT-STATUS.md](PRO
 Miguel Braga is the maintainer and product owner. Work from explicit task scope. If requirements or evidence conflict, report the discrepancy rather than silently changing product behavior. Technical documentation and commit messages are in English; user-facing interfaces and documentation must support English and European Portuguese (pt_PT). Communicate with the maintainer in European Portuguese unless requested otherwise.
 
 ## Release freeze
-1.0.0 is technically accepted and, as reported by the maintainer, submitted to WordPress.org; official approval is not yet confirmed. Keep the submitted plugin tree unchanged. During review, propose documentation, isolated tooling and read-only audits; runtime changes require an explicit authorized defect/security/reviewer task. Do not start roadmap features during the freeze. Never assume that review is complete.
+The maintainer confirmed WordPress.org approval of 1.0.1 on 2026-12-23. Keep the approved plugin tree unchanged. WordPress.org publication was verified at SVN revision 3888775. Runtime changes require an explicit authorized defect/security/reviewer task. Do not start roadmap features during the freeze. Check PROJECT-STATUS.md for the latest recorded publication state.
 
 ## Git and task workflow
 - Inspect git status, the active branch and current commit; preserve existing user changes.

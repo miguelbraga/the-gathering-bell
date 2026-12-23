@@ -2,6 +2,22 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## Official approval and local preparation — 2026-12-23
+
+The maintainer confirmed WordPress.org approval at 12:18 UTC for slug the-gathering-bell. Public SVN revision 3888752 contained empty trunk, tags and assets directories. The local working copy was prepared before the P7 publication recorded below.
+
+The submitted 1.0.1 ZIP was recovered and its SHA-256 verified as 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Its 62 files match approved Git tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The original is preserved under release-artifacts/the-gathering-bell/1.0.1 outside both working copies.
+
+The maintainer authorized eight screenshot captions in readme.txt. Both SVN copies now contain 62 identical files and differ from the submitted distribution only in that readme. The prepared Git tree identity is fba9e83e9b1239ad03fdfcdbf677d0d21a980782, computed without creating a Git commit or tree object. All 32 vendor hashes match. The 12 images remain unchanged. See [the audit](evidence/publication-1.0.1.md) for hashes and screenshot differences. Publication was completed in SVN revision 3888775.
+
+## P7 publication verified — 2026-12-23
+
+The maintainer completed the SVN commit interactively after the initial non-interactive authentication failure. Revision 3888775 was committed by MiguelBraga at 23:16:50 UTC with message Release The Gathering Bell 1.0.1. An independent anonymous export of that revision matched all 136 authorized files and 14 MIME properties. The working copy is clean. Public directory availability remains a separate P8 check.
+
+## P8 public release verified — 2026-12-23
+
+The public WordPress.org listing and API returned HTTP 200 for version 1.0.1. The official download matched all 62 authorized files and 32 vendor hashes. All 12 public graphics matched the authorized assets. A disposable WordPress 7.2 installation on PHP 8.2.29 and MySQL 8.4.0 found the plugin in admin search, installed and activated it, opened Settings and deactivated it. The isolated instance was removed. See [the audit](evidence/publication-1.0.1.md). GitHub consolidation follows the maintainer-authorized P9 process.
+
 ## Release 1.0.0
 - Runtime revision list2 accepted by the maintainer. On 2026-12-13 the maintainer reported successful real-installation validation, controlled uninstall, clean setup, synchronization, cache expiry/recovery, i18n and responsive checks in WordPress 6.4 / PHP 8.2.29 / Twenty Twenty-Four and WordPress 7.2 / PHP 8.4 / Divi.
 - Final distribution candidate: the-gathering-bell-1.0.0-submission-church.zip. The maintainer reported the official readme validator and Plugin Check passed (no errors or warnings requiring justification), then reported submission on 2026-12-13. The directory review response is not available in this repository. Do not claim approval, assigned slug, publication date or public installability.
@@ -62,4 +78,4 @@ This file supersedes older publication-status wording in README.md, RELEASE-CHEC
 
 ## 1.0.1 final technical acceptance
 
-The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70d and installable tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The candidate ZIP SHA-256 is 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Directed Linux credential-path checks and the live Google test passed within the limits recorded below. Native Windows symlinks remain unverified. Submission to WordPress.org remains a maintainer-controlled action.
+The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70d and installable tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The candidate ZIP SHA-256 is 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Directed Linux credential-path checks and the live Google test passed within the limits recorded below. Native Windows symlinks remain unverified. The later official approval and local publication preparation are recorded above. Publication remains a maintainer-controlled action.
