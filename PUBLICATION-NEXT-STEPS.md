@@ -25,7 +25,7 @@ After an initial non-interactive authentication failure, the maintainer complete
 
 An independent anonymous export of revision 3888775 matched the authorized content byte for byte. It contained 62 files in trunk, 62 in tags/1.0.1 and 12 in assets. All 14 MIME properties matched. The working copy is clean. No further SVN commit is required.
 
-Public listing and installation availability remain for P8. Do not infer availability from the SVN commit.
+Historical P7 note. P8 subsequently verified listing and installation.
 
 ## P8 public release verified
 
@@ -42,4 +42,8 @@ The approved list2 runtime is unchanged. WordPress.org contributor: `miguelbraga
 4. Submit the exact ZIP at https://wordpress.org/plugins/developers/add/ using the confirmed WordPress.org account. Respond to review requests. The intended slug is not reserved; check the assigned slug before publishing. Do not tag an official release until the reviewed package is final.
 5. After approval, follow the SVN instructions and upload separately the licensed directory assets (128/256 px icons, 772x250 and 1544x500 banners, real screenshots with fictional data). Keep source and distribution synchronized and tag v1.0.0. Domains and an external website are optional.
 
-The source is public. The installable ZIP remains a local candidate, not an accepted WordPress.org submission.
+Historical 1.0.0 handoff. Official 1.0.1 publication supersedes this pending state.
+
+## Current state — P10
+
+P1–P9 complete. WordPress.org revision 3888775 and [GitHub release v1.0.1](https://github.com/miguelbraga/the-gathering-bell/releases/tag/v1.0.1) are verified. PR #8 merged at 21d857b646a6c858821de984ffa64a168756a220. P10 closes documentation and prepares announcements for maintainer review.

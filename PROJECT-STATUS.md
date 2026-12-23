@@ -16,7 +16,7 @@ The maintainer completed the SVN commit interactively after the initial non-inte
 
 ## P8 public release verified — 2026-12-23
 
-The public WordPress.org listing and API returned HTTP 200 for version 1.0.1. The official download matched all 62 authorized files and 32 vendor hashes. All 12 public graphics matched the authorized assets. A disposable WordPress 7.2 installation on PHP 8.2.29 and MySQL 8.4.0 found the plugin in admin search, installed and activated it, opened Settings and deactivated it. The isolated instance was removed. See [the audit](evidence/publication-1.0.1.md). GitHub consolidation follows the maintainer-authorized P9 process.
+The public WordPress.org listing and API returned HTTP 200 for version 1.0.1. The official download matched all 62 authorized files and 32 vendor hashes. All 12 public graphics matched the authorized assets. A disposable WordPress 7.2 installation on PHP 8.2.29 and MySQL 8.4.0 found the plugin in admin search, installed and activated it, opened Settings and deactivated it. The isolated instance was removed. See [the audit](evidence/publication-1.0.1.md). P9 integrated PR #8 at 21d857b646a6c858821de984ffa64a168756a220, tagged v1.0.1 and published the GitHub release.
 
 ## Release 1.0.0
 - Runtime revision list2 accepted by the maintainer. On 2026-12-13 the maintainer reported successful real-installation validation, controlled uninstall, clean setup, synchronization, cache expiry/recovery, i18n and responsive checks in WordPress 6.4 / PHP 8.2.29 / Twenty Twenty-Four and WordPress 7.2 / PHP 8.4 / Divi.
@@ -79,3 +79,7 @@ This file supersedes older publication-status wording in README.md, RELEASE-CHEC
 ## 1.0.1 final technical acceptance
 
 The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70d and installable tree 4fbd37fe1d039f24e0fd653f3f780a336f38ea51. The candidate ZIP SHA-256 is 48496a9c8eda517760fa4820e707ca6f69e4eba1f505bc08a3570a1dd703daeb. Directed Linux credential-path checks and the live Google test passed within the limits recorded below. Native Windows symlinks remain unverified. The later official approval and local publication preparation are recorded above. Publication remains a maintainer-controlled action.
+
+## P10 closure
+
+P1–P10 are complete following integration of the closure documentation. Technical release closure is complete. Public announcements remain pending maintainer approval and publication. The published plugin tree remains frozen.

@@ -67,3 +67,7 @@ This was a static source comparison with the existing images. No new visual or f
 The working copy contains local additions only. The PNG files have svn:mime-type image/png and the two MO files have application/octet-stream. No svn:eol-style or svn:keywords properties were set. The diff was checked for credential assignment and private-key markers without displaying matching content. This limited scan does not certify absence of secrets.
 
 Public HEAD requests returned HTTP 200 for the project and FullCalendar GitHub links, Google terms and privacy, and GNU license. API endpoints were not invoked. No functional or security suites were repeated because the plugin bytes match the accepted tree. SVN write access remains unverified.
+
+## P9 and P10 closure
+
+P9 verified PR #8 merged at 21d857b646a6c858821de984ffa64a168756a220, tag v1.0.1 and the GitHub release. The attached official ZIP digest is dc1b69ad77bce9f259a46d0a7da5cf890bc49968b65c6960861de6c1ee737242. The installed tree is fba9e83e9b1239ad03fdfcdbf677d0d21a980782. P10 checked installation, documentation, support and private reporting links by HTTP HEAD (200). The private form may require authentication; no report was submitted. Announcements were drafted only.

@@ -1,9 +1,9 @@
 # Roadmap — proposals, not commitments
 
-Snapshot 2026-12-15. No future version numbers, deadlines or implementation scope have been approved. The 1.0.0 runtime remains frozen during directory review.
+Snapshot 2026-12-23. Version 1.0.1 is published. No future version numbers, deadlines or implementation scope have been approved.
 
-## Current priority: first public release
-Follow PROJECT-STATUS.md and RELEASING.md. Do not implement new functionality while waiting. Review requests or concrete security/compatibility defects take precedence, under maintainer authorization.
+## Post-release maintenance
+The official 1.0.1 release is complete. Triage defects under separate maintainer authorization. A4.3.4.2 remains suspended. Functional proposals remain unapproved and unscheduled.
 
 ## Development infrastructure after A3
 

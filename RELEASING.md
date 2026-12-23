@@ -7,7 +7,7 @@ Use PROJECT-STATUS.md for live-as-recorded state, RELEASE-CHECKLIST.md and PUBLI
 ## During review
 - Preserve the exact submitted package and its version; do not replace it silently with a newly generated archive. Capture the official review message, identify the requested change, agree scope, and use an isolated branch.
 - If a reviewer requires corrections, update relevant code, docs and tests only, validate affected behavior on staging, confirm readme and Plugin Check, compare distribution to source, and obtain maintainer approval before resubmission.
-- Keep graphic assets separate. The final screenshots captions proposal is not yet part of the submitted readme. Coordinate incorporation with review; validate the updated exact readme and ZIP. Verify the 12 approved assets and corresponding editable source/licensing before publication.
+- Keep graphic assets separate. The approved screenshot captions were subsequently added to the published 1.0.1 readme. Coordinate incorporation with review; validate the updated exact readme and ZIP. Verify the 12 approved assets and corresponding editable source/licensing before publication.
 
 ## Preserving the 1.0.0 submission
 

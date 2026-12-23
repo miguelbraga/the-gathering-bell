@@ -1,6 +1,6 @@
 # Release gates — 1.0.0
 
-This checklist records the historical 1.0.0 gates. The maintainer confirmed official approval for 1.0.1 on 2026-12-23. See [PROJECT-STATUS.md](PROJECT-STATUS.md) and [PUBLICATION-NEXT-STEPS.md](PUBLICATION-NEXT-STEPS.md) for the current preparation and outstanding decisions.
+This checklist records the historical 1.0.0 gates. The maintainer confirmed official approval for 1.0.1 on 2026-12-23. See [PROJECT-STATUS.md](PROJECT-STATUS.md) and [PUBLICATION-NEXT-STEPS.md](PUBLICATION-NEXT-STEPS.md) for the completed publication record.
 
 Status 2026-12-13. Technically accepted by the maintainer; not a public release.
 
