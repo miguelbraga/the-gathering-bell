@@ -268,16 +268,16 @@ class CoordinatorTests(unittest.TestCase):
         plan = self.runner.plan(self.options("translations", "js-lint", "translations"))
         self.assertEqual([x["id"] for x in plan if x["status"] == "pending"],
                          ["js-lint", "translations"])
-        self.assertEqual(sum(self.runner.EXPECTED.values()), 184)
+        self.assertEqual(sum(self.runner.EXPECTED.values()), 423)
 
     def test_total_contract(self):
-        for out in ("", "PASS check", "TOTAL 65", "TOTAL 67", "TOTAL 66\nTOTAL 66",
-                    "TOTAL 66\nmore", "FAIL\nTOTAL 66", "TOTAL invalid\nTOTAL 66"):
+        for out in ("", "PASS check", "TOTAL 304", "TOTAL 306", "TOTAL 305\nTOTAL 305",
+                    "TOTAL 305\nmore", "FAIL\nTOTAL 305", "TOTAL invalid\nTOTAL 305"):
             with self.subTest(out=out):
                 self.assertEqual(self.runner.contract("regression", "", 0, out, "")[0], 4)
-        self.assertEqual(self.runner.contract("regression", "", 0, "TOTAL 66\n", "")[0], 4)
-        self.assertEqual(self.runner.contract("regression", "", *complete(66))[0], 0)
-        self.assertEqual(self.runner.contract("regression", "", 1, "PASS\nTOTAL 66", "")[0], 1)
+        self.assertEqual(self.runner.contract("regression", "", 0, "TOTAL 305\n", "")[0], 4)
+        self.assertEqual(self.runner.contract("regression", "", *complete(305))[0], 0)
+        self.assertEqual(self.runner.contract("regression", "", 1, "PASS\nTOTAL 305", "")[0], 1)
 
     def test_scenario_contract(self):
         check = self.runner.contract
@@ -309,11 +309,11 @@ class CoordinatorTests(unittest.TestCase):
     def test_continue_after_failure(self):
         summary, calls = self.simulate([(1, "PASS", ""), complete(4)])
         self.assertEqual((calls, summary["passed"], summary["unverified"], summary["exit_code"]),
-                         (2, 4, 66, 1))
+                         (2, 4, 305, 1))
 
     def test_missing_dependency(self):
         summary, calls = self.simulate([complete(4)], [env.Finding("ERROR", "PHP", "", 3)])
-        self.assertEqual((calls, summary["skipped"], summary["exit_code"]), (1, 66, 3))
+        self.assertEqual((calls, summary["skipped"], summary["exit_code"]), (1, 305, 3))
 
     def test_fail_fast(self):
         summary, calls = self.simulate([(1, "", "")], fast=True)
@@ -324,7 +324,7 @@ class CoordinatorTests(unittest.TestCase):
         self.assertEqual((calls, summary["passed"], summary["overall_status"]), (0, 0, "dry_run"))
 
     def test_stop_on_integrity_change(self):
-        summary, calls = self.simulate([complete(66)], intact=False)
+        summary, calls = self.simulate([complete(305)], intact=False)
         self.assertEqual((calls, summary["exit_code"]), (1, 5))
 
     def test_interrupt_and_timeout_status(self):
@@ -332,7 +332,7 @@ class CoordinatorTests(unittest.TestCase):
         for exc, code in ((KeyboardInterrupt(), 130), (subprocess.TimeoutExpired("x", 1), 124)):
             summary, calls = self.simulate([exc, complete(4)])
             self.assertEqual(summary["exit_code"], code)
-            self.assertEqual(summary["interrupted"], 66)
+            self.assertEqual(summary["interrupted"], 305)
             self.assertEqual(calls, 1 if code == 130 else 2)
 
     def test_inventory(self):
@@ -377,10 +377,10 @@ class CoordinatorTests(unittest.TestCase):
         import json
         with tempfile.TemporaryDirectory() as folder:
             target = self.runner.destination(Path(folder) / "report.json")
-            data, _ = self.simulate([complete(66), complete(4)])
+            data, _ = self.simulate([complete(305), complete(4)])
             self.runner.write_report(target, data)
             self.assertEqual(json.loads(target.read_text()), data)
-            self.assertEqual(data["passed"], 70)
+            self.assertEqual(data["passed"], 309)
             with self.assertRaises(FileExistsError):
                 self.runner.write_report(target, {})
 

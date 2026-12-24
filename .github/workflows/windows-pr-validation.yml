@@ -168,7 +168,7 @@ jobs:
             throw 'Expected all 67 unit tests to pass without skips.'
           }
 
-      - name: Run and verify all 184 product checks
+      - name: Run and verify all 423 product checks
         id: product
         env:
           TGB_PR_CONTEXT: ${{ steps.revision.outputs.context }}
@@ -241,7 +241,7 @@ jobs:
             commit = $context.merge_sha; installable_tree = $tree; working_tree = 'clean'; clean_after_checks = $true
           } 'report.repository'
           $zeroCounts = @{ failed = 0; skipped = 0; interrupted = 0; unverified = 0 }
-          $summaryValues = $zeroCounts + @{ exit_code = $code; overall_status = 'passed'; selected_checks = 184; passed = 184 }
+          $summaryValues = $zeroCounts + @{ exit_code = $code; overall_status = 'passed'; selected_checks = 423; passed = 423 }
           Assert-Values $data.summary $summaryValues 'report.summary'
           Assert-Values $data.integrity @{ status = 'passed'; files_before = 62; files_after = 62 } 'report.integrity'
           foreach ($key in @('preexisting', 'added', 'removed', 'modified')) {
@@ -256,7 +256,7 @@ jobs:
           Assert-Values $console $reportedSummary 'console summary'
 
           $expected = @{
-            'php-lint' = 7; 'js-lint' = 4; regression = 66; uninstall = 4
+            'php-lint' = 7; 'js-lint' = 4; regression = 305; uninstall = 4
             translations = 4; browser = 19; 'mobile-list' = 55; 'list-spacing' = 25
           }
           $stepCounts = @{ 'php-lint' = 7; 'js-lint' = 4; uninstall = 4 }

@@ -18,7 +18,7 @@ import process_control
 
 ROOT = env.ROOT
 PLUGIN = ROOT / "the-gathering-bell"
-EXPECTED = {"php-lint": 7, "js-lint": 4, "regression": 66, "uninstall": 4,
+EXPECTED = {"php-lint": 7, "js-lint": 4, "regression": 305, "uninstall": 4,
             "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25}
 LIMITS = dict(zip(EXPECTED, (15, 15, 60, 30, 60, 180, 300, 180)))
 PRIORITY = (5, 6, 130, 124, 4, 3, 2, 1)

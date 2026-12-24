@@ -67,8 +67,8 @@ The verifier's `--probe-browser` launches and closes Chromium after successful d
 
 The resumed experimental PR workflow checks tree
 `fba9e83e9b1239ad03fdfcdbf677d0d21a980782` (62 files).
-The coordinator expects 184 product checks, including seven PHP lint
-checks. The 183-check, 61-file results elsewhere in this document refer
+The coordinator expects 423 product checks, including seven PHP lint
+checks and 305 regression checks. The 183-check, 61-file results elsewhere in this document refer
 to the historical 1.0.0 baseline. See
 [Windows PR validation](docs/ci-windows-pr-validation.md) for the trial
 contract and acceptance limits.
