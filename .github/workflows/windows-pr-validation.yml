@@ -3,7 +3,7 @@ name: Windows PR validation (experimental)
 on:
   pull_request:
     branches:
-      - codex/a4342-base
+      - main
     types: [opened, synchronize, reopened, edited]
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           $source = $pr.head.sha
           $tested = $env:GITHUB_SHA
           $repository = $env:GITHUB_REPOSITORY
-          $expectedBase = 'codex/a4342-base'
+          $expectedBase = 'main'
           $shaPattern = '^[0-9a-f]{40}\z'
           if ($env:GITHUB_EVENT_NAME -cne 'pull_request' -or
               ($number -isnot [long] -and $number -isnot [int]) -or $number -le 0 -or
