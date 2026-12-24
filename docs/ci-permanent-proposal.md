@@ -64,3 +64,5 @@ For permanent activation, change the workflow branch filter and
 `$expectedBase` from `codex/a4342-base` to `main` in the same reviewed
 change. Keep the stable job name. The current workflow remains limited
 to the experimental base. No required checks are configured.
+
+Post-activation smoke PR verification.
