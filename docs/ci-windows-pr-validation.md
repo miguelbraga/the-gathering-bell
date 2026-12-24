@@ -1,0 +1,51 @@
+# Experimental Windows PR validation
+
+The workflow targets the isolated `codex/a4342-base` branch, based on the
+1.0.1 closure baseline `b88f8fc77d6791a2c5aed19d312ee96114cb3852`.
+It is informational only. No required checks or protection changes are
+authorized. The original proposal remains in commit `696b44d`; the
+push-only pilot and its historical evidence remain unchanged.
+
+## Contract
+
+The `pull_request` events opened, synchronize, reopened and edited run one
+Windows 2025 x64 job with a 30-minute limit. There are no path filters.
+Concurrency is scoped to the PR and does not cancel an in-progress job.
+Pending runs can be superseded. Review the latest merge SHA and treat
+cancelled, missing or superseded runs as incomplete.
+
+The workflow verifies the event, base and source parents of the checked-out
+merge commit, run identity and clean Git state. It provisions the pinned
+pilot toolchain without a shared cache and runs the environment and Chromium
+probes, 67 infrastructure tests and 183 product checks. The report must
+match the console and all suite contracts. The 1.0.1 installable tree is
+`fba9e83e9b1239ad03fdfcdbf677d0d21a980782` with 62 files. The regression
+suite contains additional assertions within its existing 66 groups.
+
+The artifact contains `validation.json` and `pr-context.json` for seven
+days. The latter records the PR and run identities and the SHA-256 of the
+physical report. Both files are checked again before upload. This is
+within-run traceability, not independent attestation. Artifacts and logs
+are accessible to repository readers.
+
+The job requests only contents read, disables persisted checkout
+credentials and uses no production secrets or deployment. PR code can
+change its own workflow and tests, so review their diffs independently.
+External fork approval depends on repository policy. Never approve
+unreviewed code or grant write tokens or secrets to make a run pass.
+
+## Acceptance
+
+Verify opened, synchronize, reopened and retargeted edited events on the
+current merge revision. Check effective permissions, job identity,
+toolchain, console, report, context and artifact digest. Exercise a
+controlled missing-report failure on a disposable revision and confirm
+that no validated artifact is published, then verify recovery. An external
+fork trial requires a suitable independently controlled fork and review
+of its code. Record unavailable coverage explicitly.
+
+Activation on main and any required-check or protection changes require
+separate authorization. Keep the stable job name. Before removing an
+enforced workflow, arrange the separately authorized protection rollback.
+The existing A40-001 and A40-004 process-containment limitations remain
+open. Chromium launch arguments do not establish OS or network isolation.

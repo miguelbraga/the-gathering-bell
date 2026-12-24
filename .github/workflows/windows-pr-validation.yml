@@ -1,0 +1,322 @@
+name: Windows PR validation (experimental)
+
+on:
+  pull_request:
+    branches:
+      - codex/a4342-base
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-pr-validation-${{ github.event.number }}
+  cancel-in-progress: false
+
+jobs:
+  windows-pr-validation:
+    name: Windows PR validation
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the event merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify the pull request revision
+        id: revision
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+          if ($event -isnot [System.Collections.IDictionary]) { throw 'Expected a pull request event object.' }
+          $pr = $event.pull_request
+          foreach ($object in @($pr, $pr.base, $pr.head, $pr.base.repo, $event.repository)) {
+            if ($object -isnot [System.Collections.IDictionary]) { throw 'Unexpected pull request event structure.' }
+          }
+          $number = $event.number
+          $base = $pr.base.sha
+          $source = $pr.head.sha
+          $tested = $env:GITHUB_SHA
+          $repository = $env:GITHUB_REPOSITORY
+          $expectedBase = 'codex/a4342-base'
+          $shaPattern = '^[0-9a-f]{40}\z'
+          if ($env:GITHUB_EVENT_NAME -cne 'pull_request' -or
+              ($number -isnot [long] -and $number -isnot [int]) -or $number -le 0 -or
+              ($pr.number -isnot [long] -and $pr.number -isnot [int]) -or $pr.number -cne $number -or
+              $pr.base.ref -isnot [string] -or $pr.base.ref -cne $expectedBase -or
+              $env:GITHUB_BASE_REF -cne $expectedBase -or
+              $env:GITHUB_REF -cne "refs/pull/$number/merge" -or
+              $repository -cnotmatch '^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+\z' -or
+              $event.repository.full_name -isnot [string] -or $event.repository.full_name -cne $repository -or
+              $pr.base.repo.full_name -isnot [string] -or $pr.base.repo.full_name -cne $repository -or
+              $base -isnot [string] -or $base -cnotmatch $shaPattern -or
+              $source -isnot [string] -or $source -cnotmatch $shaPattern -or
+              $tested -cnotmatch $shaPattern -or (git rev-parse HEAD) -cne $tested) {
+            throw 'The event or checkout does not identify the expected pull request merge.'
+          }
+          [long]$runId = 0
+          [long]$runAttempt = 0
+          if ($env:GITHUB_RUN_ID -cnotmatch '^[1-9][0-9]*\z' -or
+              ![long]::TryParse($env:GITHUB_RUN_ID, [ref]$runId) -or
+              $env:GITHUB_RUN_ATTEMPT -cnotmatch '^[1-9][0-9]*\z' -or
+              ![long]::TryParse($env:GITHUB_RUN_ATTEMPT, [ref]$runAttempt)) {
+            throw 'Invalid GitHub run ID or attempt.'
+          }
+
+          # Read the raw commit headers because a shallow checkout can hide parents from rev-list.
+          $headers = @()
+          foreach ($line in (git cat-file -p HEAD)) {
+            if ($line -ceq '') { break }
+            $headers += $line
+          }
+          $parents = @($headers -cmatch '^parent ')
+          if ($parents.Count -ne 2 -or $parents[0] -cne "parent $base" -or
+              $parents[1] -cne "parent $source") {
+            throw 'The checkout is not the merge of the event base and source commits.'
+          }
+          "PR #$number | base $base | source $source | tested merge $tested"
+          $context = [ordered]@{
+            schema_version = 1
+            repository = $repository
+            pull_request_number = $number
+            base_ref = $expectedBase
+            base_sha = $base
+            head_sha = $source
+            merge_sha = $tested
+            run_id = $runId
+            run_attempt = $runAttempt
+          }
+          "context=$($context | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
+
+      - name: Select Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+
+      - name: Select Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          architecture: x64
+          package-manager-cache: false
+
+      - name: Provision PHP and Python dependencies
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'Expected an x64 runner.' }
+          if ((git rev-parse HEAD) -cne $env:GITHUB_SHA) { throw 'Unexpected checkout.' }
+          if ((git --version) -cne 'git version 2.56.1.windows.2') { throw 'Unexpected runner Git version.' }
+          if ((python --version) -cne 'Python 3.12.10') { throw 'Unexpected Python version.' }
+          if ((node --version) -cne 'v24.24.0') { throw 'Unexpected Node.js version.' }
+
+          $validationRoot = Join-Path $env:RUNNER_TEMP ("tgb-pr-validation-" + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $validationRoot | Out-Null
+          $phpArchive = Join-Path $validationRoot 'php.zip'
+          $phpRoot = Join-Path $validationRoot 'php'
+          $uri = 'https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip'
+          $sha256 = '38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6'
+          Invoke-WebRequest -Uri $uri -OutFile $phpArchive
+          if ((Get-FileHash -LiteralPath $phpArchive -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Unexpected SHA-256 for the official PHP archive.'
+          }
+          Expand-Archive -LiteralPath $phpArchive -DestinationPath $phpRoot
+          $php = Join-Path $phpRoot 'php.exe'
+          $ext = Join-Path $phpRoot 'ext'
+          $phpInfo = & $php -n -d "extension_dir=$ext" -d extension=openssl -r 'echo PHP_SAPI," ",PHP_VERSION; exit(function_exists("openssl_sign") ? 0 : 1);'
+          if ($phpInfo -cne 'cli 8.3.37') { throw 'Unexpected PHP CLI version.' }
+
+          $venv = Join-Path $validationRoot 'venv'
+          python -X utf8 -B -m venv $venv
+          $py = Join-Path $venv 'Scripts/python.exe'
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: -r requirements-dev.txt
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check check
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $validationRoot 'browsers'
+          & $py -X utf8 -B -m playwright install --only-shell chromium
+          "TGB_PR_VALIDATION_ROOT=$validationRoot" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH" >> $env:GITHUB_ENV
+
+      - name: Diagnose the environment and probe sandboxed Chromium
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $py = Join-Path $env:TGB_PR_VALIDATION_ROOT 'venv/Scripts/python.exe'
+          $php = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/php.exe'
+          $ext = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/ext'
+          $opts = @('--profile', 'compatible', '--require-clean', '--php', $php,
+                    '--php-arg=-n', '--php-extension-dir', $ext, '--php-arg=-d', '--php-arg=extension=openssl')
+          & $py -X utf8 -B tools/verify-environment.py @opts
+          $lines = @(& $py -X utf8 -B tools/verify-environment.py @opts --probe-browser)
+          $lines | Write-Output
+          if (@($lines -cmatch '^\[OK\] Chromium launch: .*CDP launch arguments verified').Count -ne 1) {
+            throw 'The standalone Chromium launch probe did not confirm the launch policy.'
+          }
+
+      - name: Run 67 infrastructure unit tests
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $py = Join-Path $env:TGB_PR_VALIDATION_ROOT 'venv/Scripts/python.exe'
+          $lines = @(& $py -X utf8 -B -m unittest discover -s tests -p test_dev_tools.py 2>&1 | ForEach-Object { "$_" })
+          $code = $LASTEXITCODE
+          $lines | Write-Output
+          if ($code -ne 0 -or @($lines -match '^Ran 67 tests in ').Count -ne 1 -or $lines[-1] -cne 'OK') {
+            throw 'Expected all 67 unit tests to pass without skips.'
+          }
+
+      - name: Run and verify all 183 product checks
+        id: product
+        env:
+          TGB_PR_CONTEXT: ${{ steps.revision.outputs.context }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $py = Join-Path $env:TGB_PR_VALIDATION_ROOT 'venv/Scripts/python.exe'
+          $php = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/php.exe'
+          $ext = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/ext'
+          $report = Join-Path $env:TGB_PR_VALIDATION_ROOT 'validation.json'
+          $lines = @(& $py -X utf8 -B tools/run-checks.py --profile compatible --require-clean --json $report --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
+          $code = $LASTEXITCODE
+          $lines | Write-Output
+          if ($code -ne 0 -or !(Test-Path -LiteralPath $report -PathType Leaf)) {
+            throw 'The coordinator failed or did not produce its report.'
+          }
+
+          function Assert-UniqueJsonKeys([System.Text.Json.JsonElement]$Element) {
+            if ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Object) {
+              $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+              foreach ($property in $Element.EnumerateObject()) {
+                if (!$names.Add($property.Name)) { throw 'Duplicate JSON property.' }
+                Assert-UniqueJsonKeys $property.Value
+              }
+            } elseif ($Element.ValueKind -eq [System.Text.Json.JsonValueKind]::Array) {
+              foreach ($item in $Element.EnumerateArray()) { Assert-UniqueJsonKeys $item }
+            }
+          }
+
+          function Read-StrictJson([string]$Json) {
+            # Validate syntax and duplicates before ConvertFrom-Json can normalize them.
+            $document = [System.Text.Json.JsonDocument]::Parse($Json)
+            try { Assert-UniqueJsonKeys $document.RootElement }
+            finally { $document.Dispose() }
+            ConvertFrom-Json -InputObject $Json -AsHashtable -NoEnumerate
+          }
+
+          function Assert-Values($Object, [System.Collections.IDictionary]$Expected, [string]$Location) {
+            if ($Object -isnot [System.Collections.IDictionary]) { throw "Expected an object at $Location." }
+            foreach ($key in $Expected.Keys) {
+              if ($key -cnotin $Object.Keys -or $null -eq $Object[$key]) {
+                throw "Missing or null field: $Location.$key."
+              }
+              $actual = $Object[$key]
+              $value = $Expected[$key]
+              # ConvertFrom-Json normally returns Int64 for these integers. Reject floating-point values and coercions.
+              $same = if ($value -is [int] -or $value -is [long]) {
+                ($actual -is [int] -or $actual -is [long]) -and $actual -eq $value
+              } else {
+                $actual.GetType() -eq $value.GetType() -and $actual -ceq $value
+              }
+              if (!$same) { throw "Unexpected type or value: $Location.$key." }
+            }
+          }
+
+          function Assert-ArrayCount($Object, [string]$Key, [int]$Count, [string]$Location) {
+            if ($Key -cnotin $Object.Keys -or $Object[$Key] -isnot [array] -or $Object[$Key].Length -ne $Count) {
+              throw "Expected an array of length $Count at $Location.$Key."
+            }
+          }
+
+          $context = $env:TGB_PR_CONTEXT | ConvertFrom-Json -AsHashtable -NoEnumerate
+          Assert-Values $context @{ merge_sha = $env:GITHUB_SHA } 'event context'
+          # Parse one physical byte snapshot and use it to bind the digest to the validated report.
+          $reportBytes = [IO.File]::ReadAllBytes($report)
+          $utf8 = [Text.UTF8Encoding]::new($false, $true)
+          $data = Read-StrictJson ($utf8.GetString($reportBytes))
+          $tree = 'fba9e83e9b1239ad03fdfcdbf677d0d21a980782'
+          Assert-Values $data @{ schema_version = 1; profile = 'compatible'; dry_run = $false; mode = 'full' } 'report'
+          Assert-Values $data.repository @{
+            commit = $context.merge_sha; installable_tree = $tree; working_tree = 'clean'; clean_after_checks = $true
+          } 'report.repository'
+          $zeroCounts = @{ failed = 0; skipped = 0; interrupted = 0; unverified = 0 }
+          $summaryValues = $zeroCounts + @{ exit_code = $code; overall_status = 'passed'; selected_checks = 183; passed = 183 }
+          Assert-Values $data.summary $summaryValues 'report.summary'
+          Assert-Values $data.integrity @{ status = 'passed'; files_before = 62; files_after = 62 } 'report.integrity'
+          foreach ($key in @('preexisting', 'added', 'removed', 'modified')) {
+            Assert-ArrayCount $data.integrity $key 0 'report.integrity'
+          }
+
+          $finalLines = @($lines -cmatch '^Summary: ')
+          if ($finalLines.Count -ne 1) { throw 'Missing or duplicate console summary.' }
+          $console = Read-StrictJson ($finalLines[0].Substring(9))
+          $reportedSummary = @{}
+          foreach ($key in $summaryValues.Keys) { $reportedSummary[$key] = $data.summary[$key] }
+          Assert-Values $console $reportedSummary 'console summary'
+
+          $expected = @{
+            'php-lint' = 6; 'js-lint' = 4; regression = 66; uninstall = 4
+            translations = 4; browser = 19; 'mobile-list' = 55; 'list-spacing' = 25
+          }
+          $stepCounts = @{ 'php-lint' = 6; 'js-lint' = 4; uninstall = 4 }
+          Assert-ArrayCount $data 'suites' $expected.Count 'report'
+          $seen = @{}
+          foreach ($suite in $data.suites) {
+            if ($suite -isnot [System.Collections.IDictionary] -or 'id' -cnotin $suite.Keys -or
+                $suite.id -isnot [string] -or $suite.id -cnotin $expected.Keys -or $seen.ContainsKey($suite.id)) {
+              throw 'Invalid, unexpected or duplicate suite ID.'
+            }
+            $id = $suite.id
+            $seen[$id] = $true
+            $stepCount = if ($stepCounts.ContainsKey($id)) { $stepCounts[$id] } else { 1 }
+            $suiteValues = $zeroCounts + @{ status = 'passed'; code = 0; expected = $expected[$id]; passed = $expected[$id] }
+            Assert-Values $suite $suiteValues "suite $id"
+            Assert-ArrayCount $suite 'steps' $stepCount "suite $id"
+            foreach ($step in $suite.steps) {
+              Assert-Values $step @{ exit_code = 0; code = 0 } "step in $id"
+              if ($id -in @('browser', 'mobile-list', 'list-spacing')) {
+                Assert-Values $step @{ launch_verified = $true; chromium_version = '160.0.8195.19' } "step in $id"
+              }
+            }
+          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git rev-parse HEAD) -cne $context.merge_sha -or
+              (git rev-parse 'HEAD:the-gathering-bell') -cne $tree -or
+              (git status --porcelain --untracked-files=all)) {
+            throw 'The revision, installable tree or clean Git status was not preserved.'
+          }
+          $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($reportBytes)).ToLowerInvariant()
+          if ((Get-FileHash -LiteralPath $report -Algorithm SHA256).Hash.ToLowerInvariant() -cne $digest) {
+            throw 'The physical report differs from the validated bytes.'
+          }
+          $context['validation_sha256'] = $digest
+          $manifest = Join-Path $env:TGB_PR_VALIDATION_ROOT 'pr-context.json'
+          New-Item -ItemType File -Path $manifest -Value ($context | ConvertTo-Json) | Out-Null
+          "report=$report" >> $env:GITHUB_OUTPUT
+          "manifest=$manifest" >> $env:GITHUB_OUTPUT
+          "report_digest=$digest" >> $env:GITHUB_OUTPUT
+          "manifest_digest=$((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Confirm both artifact files immediately before upload
+        env:
+          TGB_REPORT_PATH: ${{ steps.product.outputs.report }}
+          TGB_MANIFEST_PATH: ${{ steps.product.outputs.manifest }}
+          TGB_REPORT_DIGEST: ${{ steps.product.outputs.report_digest }}
+          TGB_MANIFEST_DIGEST: ${{ steps.product.outputs.manifest_digest }}
+        run: |
+          if ((Get-FileHash -LiteralPath $env:TGB_REPORT_PATH -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:TGB_REPORT_DIGEST -or
+              (Get-FileHash -LiteralPath $env:TGB_MANIFEST_PATH -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:TGB_MANIFEST_DIGEST) {
+            throw 'An artifact file changed after validation.'
+          }
+
+      - name: Retain the verified report and PR context for seven days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-pr-validation
+          path: |
+            ${{ steps.product.outputs.report }}
+            ${{ steps.product.outputs.manifest }}
+          archive: true
+          if-no-files-found: error
+          retention-days: 7
