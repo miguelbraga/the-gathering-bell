@@ -83,3 +83,30 @@ The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70
 ## P10 closure
 
 P1–P10 are complete following integration of the closure documentation. Technical release closure is complete. Public announcements remain pending maintainer approval and publication. The published plugin tree remains frozen.
+
+## A4.3.4.2 resumed — 2026-12-24
+
+The maintainer authorized isolated Windows PR validation against the
+1.0.1 closure baseline. The internal trigger, failure and recovery trials
+passed. The external-fork policy trial remains pending. See
+[CI evidence](evidence/ci-a4342.md). No change was integrated into main.
+
+## A4.3.5 proposal
+
+The maintainer conditionally accepted A4.3.4.2 with external-fork
+validation pending. The [permanent CI proposal](docs/ci-permanent-proposal.md)
+records the proposed contracts and acceptance criteria. Implementation
+and activation remain unapproved.
+
+## A4.3.5 implementation
+
+The maintainer authorized implementation on the experimental PR branch.
+Release and candidate contracts are separated in `tools/ci-contract.json`.
+The workflow remains restricted to the experimental base. External fork
+validation remains pending. See [the design](docs/ci-permanent-proposal.md).
+
+## A4.3.5.1 contract correction
+
+The coordinator now uses an immutable validation context per invocation.
+Both release and candidate full local runs passed 423 checks each while
+preserving the published tree. See [CI evidence](evidence/ci-a435.md).

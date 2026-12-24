@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "release": {
+    "version": "1.0.1",
+    "tree": "fba9e83e9b1239ad03fdfcdbf677d0d21a980782",
+    "files": 62,
+    "counts": {"php-lint": 7, "js-lint": 4, "regression": 305, "uninstall": 4, "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25},
+    "php": ["the-gathering-bell.php", "uninstall.php", "includes/class-display.php", "includes/class-freshness.php", "includes/class-integration.php", "includes/class-publication.php", "includes/class-rest-api.php"],
+    "js": ["admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js", "assets/js/frontend.js"]
+  },
+  "candidate": {
+    "version": "1.0.1",
+    "files": 62,
+    "counts": {"php-lint": 7, "js-lint": 4, "regression": 305, "uninstall": 4, "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25},
+    "php": ["the-gathering-bell.php", "uninstall.php", "includes/class-display.php", "includes/class-freshness.php", "includes/class-integration.php", "includes/class-publication.php", "includes/class-rest-api.php"],
+    "js": ["admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js", "assets/js/frontend.js"]
+  }
+}
