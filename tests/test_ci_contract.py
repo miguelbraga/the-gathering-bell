@@ -47,6 +47,14 @@ class ContractTests(unittest.TestCase):
                                                                   Mock(php="php", php_arg=[],
                                                                        php_extension_dir=None),
                                                                   context))), php_count)
+                broken = json.loads(path.read_text(encoding="utf-8"))
+                broken["candidate"]["counts"]["php-lint"] = 1
+                path.write_text(json.dumps(broken), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    runner.select_contract("candidate")
+                path.write_text(json.dumps(data), encoding="utf-8")
+                self.assertEqual(runner.select_contract("candidate").counts["regression"], 306)
+                self.assertEqual(runner.select_contract("release").counts["regression"], 305)
                 self.assertEqual(runner.RELEASE_CONTEXT.counts["regression"], 305)
     def test_release_and_candidate(self):
         release, digest = ci_contract.load("release")

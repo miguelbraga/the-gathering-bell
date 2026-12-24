@@ -104,3 +104,9 @@ The maintainer authorized implementation on the experimental PR branch.
 Release and candidate contracts are separated in `tools/ci-contract.json`.
 The workflow remains restricted to the experimental base. External fork
 validation remains pending. See [the design](docs/ci-permanent-proposal.md).
+
+## A4.3.5.1 contract correction
+
+The coordinator now uses an immutable validation context per invocation.
+Both release and candidate full local runs passed 423 checks each while
+preserving the published tree. See [CI evidence](evidence/ci-a435.md).
