@@ -460,7 +460,7 @@ class CoordinatorTests(unittest.TestCase):
         import io
         import json
         r = self.runner
-        tree = "25559f3659714e5fca30084717b311857b01d4e1"
+        tree = "fba9e83e9b1239ad03fdfcdbf677d0d21a980782"
         for change, required, expected in (("none", True, 0), ("untracked", True, 2),
                                            ("staged", True, 2), ("untracked", False, 0),
                                            ("integrity", True, 5)):

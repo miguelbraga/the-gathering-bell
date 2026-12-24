@@ -358,7 +358,7 @@ def main(argv=None):
     cli.add_argument("--json", metavar="PATH")
     args = cli.parse_args(argv)
     start = time.monotonic()
-    report = dict(schema_version=1, project=PLUGIN.name, plugin_version="1.0.0",
+    report = dict(schema_version=1, project=PLUGIN.name, plugin_version="1.0.1",
                   started_at=datetime.now(timezone.utc).isoformat(), profile=args.profile,
                   dry_run=args.dry_run, mode="selected" if args.suite else "full",
                   repository={}, environment={}, suites=plan(args), integrity={"status": "unchecked"})
@@ -390,7 +390,7 @@ def main(argv=None):
             report["integrity"].update(status="preexisting" if pre else "passed",
                                        files_before=len(files), preexisting=pre,
                                        added=[], removed=[], modified=[])
-            if pre or tree != "25559f3659714e5fca30084717b311857b01d4e1":
+            if pre or tree != "fba9e83e9b1239ad03fdfcdbf677d0d21a980782":
                 report["integrity"]["status"] = "preexisting"
                 codes.append(5)
                 print("Frozen Git tree or initial file inventory mismatch.")
