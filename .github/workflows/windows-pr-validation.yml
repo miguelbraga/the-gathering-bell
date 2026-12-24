@@ -1,4 +1,4 @@
-name: Windows PR validation (experimental)
+name: Windows PR validation
 
 on:
   pull_request:
