@@ -268,7 +268,7 @@ class CoordinatorTests(unittest.TestCase):
         plan = self.runner.plan(self.options("translations", "js-lint", "translations"))
         self.assertEqual([x["id"] for x in plan if x["status"] == "pending"],
                          ["js-lint", "translations"])
-        self.assertEqual(sum(self.runner.EXPECTED.values()), 183)
+        self.assertEqual(sum(self.runner.EXPECTED.values()), 184)
 
     def test_total_contract(self):
         for out in ("", "PASS check", "TOTAL 65", "TOTAL 67", "TOTAL 66\nTOTAL 66",

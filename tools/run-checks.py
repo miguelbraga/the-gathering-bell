@@ -18,7 +18,7 @@ import process_control
 
 ROOT = env.ROOT
 PLUGIN = ROOT / "the-gathering-bell"
-EXPECTED = {"php-lint": 6, "js-lint": 4, "regression": 66, "uninstall": 4,
+EXPECTED = {"php-lint": 7, "js-lint": 4, "regression": 66, "uninstall": 4,
             "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25}
 LIMITS = dict(zip(EXPECTED, (15, 15, 60, 30, 60, 180, 300, 180)))
 PRIORITY = (5, 6, 130, 124, 4, 3, 2, 1)
@@ -27,7 +27,7 @@ UNINSTALL = ("normal", "purge", "locked", "multisite")
 JS = ("admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js",
       "assets/js/frontend.js")
 PHP_FILES = ("the-gathering-bell.php", "uninstall.php", "includes/class-display.php",
-             "includes/class-freshness.php", "includes/class-integration.php",
+             "includes/class-freshness.php", "includes/class-integration.php", "includes/class-publication.php",
              "includes/class-rest-api.php")
 
 

@@ -63,6 +63,16 @@ Both CLIs accept repeated `--suite` selectors. Omit them for all eight suites. T
 
 The verifier's `--probe-browser` launches and closes Chromium after successful diagnostics. The runner launches it inside each selected browser suite. The shared tests/browser_support.py replaces the historical in-memory launch adapter. It requires managed Chromium Headless Shell 160.0.8195.19 (reference build 1259), requests sandboxing and inspects actual arguments via CDP. Unset CHROMIUM_PATH. Alternate browsers are unsupported. For a missing shell check PLAYWRIGHT_BROWSERS_PATH or pass the absolute cache directory with `--browser-cache`. If process isolation prevents launch, obtain permission before running outside it. Never disable Chromium sandboxing. Argument inspection cannot prove OS confinement. The resolver rule blocks hostname resolution without guaranteeing network isolation. Additional offline controls (A3-D12) remain conditional on demonstrated scenario equivalence and preserved security.
 
+### Current 1.0.1 CI baseline
+
+The resumed experimental PR workflow checks tree
+`fba9e83e9b1239ad03fdfcdbf677d0d21a980782` (62 files).
+The coordinator expects 184 product checks, including seven PHP lint
+checks. The 183-check, 61-file results elsewhere in this document refer
+to the historical 1.0.0 baseline. See
+[Windows PR validation](docs/ci-windows-pr-validation.md) for the trial
+contract and acceptance limits.
+
 ### Linux and macOS (full product validation pending)
 
 An independent run on Linux 6.18.64 with CPython 3.12.16 passed 67/67 infrastructure unit tests with the A4.0.3 fixture correction. Three separate real supervisor checks covered normal exit, timeout and `SIGINT`, including preservation of an independent process. The Windows reference passed all 250 checks after PR #5 merged. See [revisions, results and limits](evidence/validation.md#post-merge-validation-of-pr-5).

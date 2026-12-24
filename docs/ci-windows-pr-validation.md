@@ -17,10 +17,11 @@ cancelled, missing or superseded runs as incomplete.
 The workflow verifies the event, base and source parents of the checked-out
 merge commit, run identity and clean Git state. It provisions the pinned
 pilot toolchain without a shared cache and runs the environment and Chromium
-probes, 67 infrastructure tests and 183 product checks. The report must
+probes, 67 infrastructure tests and 184 product checks. The report must
 match the console and all suite contracts. The 1.0.1 installable tree is
 `fba9e83e9b1239ad03fdfcdbf677d0d21a980782` with 62 files. The regression
-suite contains additional assertions within its existing 66 groups.
+suite contains additional assertions within its existing 66 groups. The
+new publication class adds one PHP lint check.
 
 The artifact contains `validation.json` and `pr-context.json` for seven
 days. The latter records the PR and run identities and the SHA-256 of the
