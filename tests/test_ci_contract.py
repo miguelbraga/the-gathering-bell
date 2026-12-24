@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_contract
@@ -31,3 +33,21 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(candidate["counts"]["php-lint"], len(candidate["php"]))
         self.assertEqual(candidate["counts"]["js-lint"], len(candidate["js"]))
         self.assertEqual(sum(candidate["counts"].values()), 423)
+
+    def test_invalid_candidate_inventory(self):
+        data = json.loads(ci_contract.PATH.read_bytes())
+        data["candidate"]["counts"]["php-lint"] += 1
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "contract.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with patch.object(ci_contract, "PATH", path), self.assertRaises(ValueError):
+                ci_contract.load("candidate")
+
+    def test_candidate_requires_all_suites(self):
+        data = json.loads(ci_contract.PATH.read_bytes())
+        del data["candidate"]["counts"]["browser"]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "contract.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with patch.object(ci_contract, "PATH", path), self.assertRaises(ValueError):
+                ci_contract.load("candidate")

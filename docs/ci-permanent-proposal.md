@@ -51,3 +51,16 @@ consistency with the candidate, not release approval. Hosted images may
 drift. Artifact hashes provide traceability without independent attestation.
 Browser launch flags do not prove OS isolation. No implementation or
 activation is authorized by this proposal.
+
+## Implementation
+
+The experimental workflow selects `--contract candidate`. The coordinator
+defaults to `--contract release`. Both contracts are in
+`tools/ci-contract.json`; candidate inventory, version and counts must
+be reviewed when the product changes. The release tree remains pinned.
+Reports include the contract mode and SHA-256 of the manifest.
+
+For permanent activation, change the workflow branch filter and
+`$expectedBase` from `codex/a4342-base` to `main` in the same reviewed
+change. Keep the stable job name. The current workflow remains limited
+to the experimental base. No required checks are configured.
