@@ -15,20 +15,26 @@ if __name__ == "__main__" and not sys.dont_write_bytecode:
     sys.exit(2)
 import check_environment as env
 import process_control
+import ci_contract
 
 ROOT = env.ROOT
 PLUGIN = ROOT / "the-gathering-bell"
-EXPECTED = {"php-lint": 7, "js-lint": 4, "regression": 305, "uninstall": 4,
-            "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25}
+RELEASE, _ = ci_contract.load("release")
+EXPECTED = RELEASE["counts"].copy()
 LIMITS = dict(zip(EXPECTED, (15, 15, 60, 30, 60, 180, 300, 180)))
 PRIORITY = (5, 6, 130, 124, 4, 3, 2, 1)
 PHP = {"regression", "php-lint", "uninstall"}
 UNINSTALL = ("normal", "purge", "locked", "multisite")
-JS = ("admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js",
-      "assets/js/frontend.js")
-PHP_FILES = ("the-gathering-bell.php", "uninstall.php", "includes/class-display.php",
-             "includes/class-freshness.php", "includes/class-integration.php", "includes/class-publication.php",
-             "includes/class-rest-api.php")
+JS = tuple(RELEASE["js"])
+PHP_FILES = tuple(RELEASE["php"])
+
+
+def select_contract(mode):
+    global EXPECTED, JS, PHP_FILES
+    contract, digest = ci_contract.load(mode)
+    EXPECTED = contract["counts"].copy()
+    JS, PHP_FILES = tuple(contract["js"]), tuple(contract["php"])
+    return contract, digest
 
 
 def priority(codes):
@@ -356,9 +362,12 @@ def main(argv=None):
     cli.add_argument("--dry-run", action="store_true")
     cli.add_argument("--fail-fast", action="store_true")
     cli.add_argument("--json", metavar="PATH")
+    cli.add_argument("--contract", choices=("release", "candidate"), default="release")
     args = cli.parse_args(argv)
+    contract_data, contract_digest = select_contract(args.contract)
     start = time.monotonic()
-    report = dict(schema_version=1, project=PLUGIN.name, plugin_version="1.0.1",
+    report = dict(schema_version=2, project=PLUGIN.name, plugin_version=contract_data["version"],
+                  contract_mode=args.contract, contract_sha256=contract_digest,
                   started_at=datetime.now(timezone.utc).isoformat(), profile=args.profile,
                   dry_run=args.dry_run, mode="selected" if args.suite else "full",
                   repository={}, environment={}, suites=plan(args), integrity={"status": "unchecked"})
@@ -380,6 +389,7 @@ def main(argv=None):
         codes.extend(f.code for f in findings if f.code)
         tree = report["repository"].get("installable_tree")
         if tree and re.fullmatch("[0-9a-f]{40}", tree):
+            ci_contract.check_version(PLUGIN, contract_data["version"])
             try:
                 before, pre = baseline(tree)
             except OSError:
@@ -390,7 +400,8 @@ def main(argv=None):
             report["integrity"].update(status="preexisting" if pre else "passed",
                                        files_before=len(files), preexisting=pre,
                                        added=[], removed=[], modified=[])
-            if pre or tree != "fba9e83e9b1239ad03fdfcdbf677d0d21a980782":
+            if (pre or len(files) != contract_data["files"] or
+                    (args.contract == "release" and tree != contract_data["tree"])):
                 report["integrity"]["status"] = "preexisting"
                 codes.append(5)
                 print("Frozen Git tree or initial file inventory mismatch.")

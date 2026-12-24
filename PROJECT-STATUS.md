@@ -90,3 +90,17 @@ The maintainer authorized isolated Windows PR validation against the
 1.0.1 closure baseline. The internal trigger, failure and recovery trials
 passed. The external-fork policy trial remains pending. See
 [CI evidence](evidence/ci-a4342.md). No change was integrated into main.
+
+## A4.3.5 proposal
+
+The maintainer conditionally accepted A4.3.4.2 with external-fork
+validation pending. The [permanent CI proposal](docs/ci-permanent-proposal.md)
+records the proposed contracts and acceptance criteria. Implementation
+and activation remain unapproved.
+
+## A4.3.5 implementation
+
+The maintainer authorized implementation on the experimental PR branch.
+Release and candidate contracts are separated in `tools/ci-contract.json`.
+The workflow remains restricted to the experimental base. External fork
+validation remains pending. See [the design](docs/ci-permanent-proposal.md).

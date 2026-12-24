@@ -484,7 +484,9 @@ class CoordinatorTests(unittest.TestCase):
                         r.git("add", "--", "fixture")
                     return change != "integrity"
 
-                with patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
+                fixture_contract = dict(r.RELEASE, files=len(initial))
+                with patch.object(r, "select_contract", return_value=(fixture_contract, "fixture")), \
+                        patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
                         patch.object(r, "baseline", return_value=(initial, [])), \
                         patch.object(r, "check_integrity", side_effect=finish), \
                         patch("sys.stdout", new_callable=io.StringIO) as console:

@@ -167,8 +167,10 @@ jobs:
           if ($code -ne 0 -or @($lines -match '^Ran 67 tests in ').Count -ne 1 -or $lines[-1] -cne 'OK') {
             throw 'Expected all 67 unit tests to pass without skips.'
           }
+          & $py -X utf8 -B -m unittest discover -s tests -p test_ci_contract.py
+          if ($LASTEXITCODE -ne 0) { throw 'CI contract tests failed.' }
 
-      - name: Run and verify all 423 product checks
+      - name: Run and verify candidate product checks
         id: product
         env:
           TGB_PR_CONTEXT: ${{ steps.revision.outputs.context }}
@@ -178,7 +180,7 @@ jobs:
           $php = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/php.exe'
           $ext = Join-Path $env:TGB_PR_VALIDATION_ROOT 'php/ext'
           $report = Join-Path $env:TGB_PR_VALIDATION_ROOT 'validation.json'
-          $lines = @(& $py -X utf8 -B tools/run-checks.py --profile compatible --require-clean --json $report --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
+          $lines = @(& $py -X utf8 -B tools/run-checks.py --contract candidate --profile compatible --require-clean --json $report --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
           $code = $LASTEXITCODE
           $lines | Write-Output
           if ($code -ne 0 -or !(Test-Path -LiteralPath $report -PathType Leaf)) {
@@ -235,15 +237,20 @@ jobs:
           $reportBytes = [IO.File]::ReadAllBytes($report)
           $utf8 = [Text.UTF8Encoding]::new($false, $true)
           $data = Read-StrictJson ($utf8.GetString($reportBytes))
-          $tree = 'fba9e83e9b1239ad03fdfcdbf677d0d21a980782'
-          Assert-Values $data @{ schema_version = 1; plugin_version = '1.0.1'; profile = 'compatible'; dry_run = $false; mode = 'full' } 'report'
+          $contract = (Get-Content -Raw tools/ci-contract.json | ConvertFrom-Json -AsHashtable).candidate
+          $contractHash = (Get-FileHash tools/ci-contract.json -Algorithm SHA256).Hash.ToLowerInvariant()
+          $tree = git rev-parse 'HEAD:the-gathering-bell'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve candidate tree.' }
+          Assert-Values $data @{ schema_version = 2; plugin_version = $contract.version; contract_mode = 'candidate'; contract_sha256 = $contractHash; profile = 'compatible'; dry_run = $false; mode = 'full' } 'report'
           Assert-Values $data.repository @{
             commit = $context.merge_sha; installable_tree = $tree; working_tree = 'clean'; clean_after_checks = $true
           } 'report.repository'
           $zeroCounts = @{ failed = 0; skipped = 0; interrupted = 0; unverified = 0 }
-          $summaryValues = $zeroCounts + @{ exit_code = $code; overall_status = 'passed'; selected_checks = 423; passed = 423 }
+          $total = 0
+          foreach ($n in $contract.counts.Values) { $total += $n }
+          $summaryValues = $zeroCounts + @{ exit_code = $code; overall_status = 'passed'; selected_checks = $total; passed = $total }
           Assert-Values $data.summary $summaryValues 'report.summary'
-          Assert-Values $data.integrity @{ status = 'passed'; files_before = 62; files_after = 62 } 'report.integrity'
+          Assert-Values $data.integrity @{ status = 'passed'; files_before = $contract.files; files_after = $contract.files } 'report.integrity'
           foreach ($key in @('preexisting', 'added', 'removed', 'modified')) {
             Assert-ArrayCount $data.integrity $key 0 'report.integrity'
           }
@@ -255,11 +262,8 @@ jobs:
           foreach ($key in $summaryValues.Keys) { $reportedSummary[$key] = $data.summary[$key] }
           Assert-Values $console $reportedSummary 'console summary'
 
-          $expected = @{
-            'php-lint' = 7; 'js-lint' = 4; regression = 305; uninstall = 4
-            translations = 4; browser = 19; 'mobile-list' = 55; 'list-spacing' = 25
-          }
-          $stepCounts = @{ 'php-lint' = 7; 'js-lint' = 4; uninstall = 4 }
+          $expected = $contract.counts
+          $stepCounts = @{ 'php-lint' = $expected['php-lint']; 'js-lint' = $expected['js-lint']; uninstall = 4 }
           Assert-ArrayCount $data 'suites' $expected.Count 'report'
           $seen = @{}
           foreach ($suite in $data.suites) {
