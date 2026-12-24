@@ -181,6 +181,8 @@ jobs:
           $lines = @(& $py -X utf8 -B tools/run-checks.py --profile compatible --require-clean --json $report --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
           $code = $LASTEXITCODE
           $lines | Write-Output
+          # Disposable A4.3.4.2 trial: the report must be present at the gate.
+          if (Test-Path -LiteralPath $report -PathType Leaf) { Remove-Item -LiteralPath $report }
           if ($code -ne 0 -or !(Test-Path -LiteralPath $report -PathType Leaf)) {
             throw 'The coordinator failed or did not produce its report.'
           }
