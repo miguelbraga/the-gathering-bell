@@ -268,16 +268,16 @@ class CoordinatorTests(unittest.TestCase):
         plan = self.runner.plan(self.options("translations", "js-lint", "translations"))
         self.assertEqual([x["id"] for x in plan if x["status"] == "pending"],
                          ["js-lint", "translations"])
-        self.assertEqual(sum(self.runner.EXPECTED.values()), 183)
+        self.assertEqual(sum(self.runner.RELEASE_CONTEXT.counts.values()), 423)
 
     def test_total_contract(self):
-        for out in ("", "PASS check", "TOTAL 65", "TOTAL 67", "TOTAL 66\nTOTAL 66",
-                    "TOTAL 66\nmore", "FAIL\nTOTAL 66", "TOTAL invalid\nTOTAL 66"):
+        for out in ("", "PASS check", "TOTAL 304", "TOTAL 306", "TOTAL 305\nTOTAL 305",
+                    "TOTAL 305\nmore", "FAIL\nTOTAL 305", "TOTAL invalid\nTOTAL 305"):
             with self.subTest(out=out):
                 self.assertEqual(self.runner.contract("regression", "", 0, out, "")[0], 4)
-        self.assertEqual(self.runner.contract("regression", "", 0, "TOTAL 66\n", "")[0], 4)
-        self.assertEqual(self.runner.contract("regression", "", *complete(66))[0], 0)
-        self.assertEqual(self.runner.contract("regression", "", 1, "PASS\nTOTAL 66", "")[0], 1)
+        self.assertEqual(self.runner.contract("regression", "", 0, "TOTAL 305\n", "")[0], 4)
+        self.assertEqual(self.runner.contract("regression", "", *complete(305))[0], 0)
+        self.assertEqual(self.runner.contract("regression", "", 1, "PASS\nTOTAL 305", "")[0], 1)
 
     def test_scenario_contract(self):
         check = self.runner.contract
@@ -309,11 +309,11 @@ class CoordinatorTests(unittest.TestCase):
     def test_continue_after_failure(self):
         summary, calls = self.simulate([(1, "PASS", ""), complete(4)])
         self.assertEqual((calls, summary["passed"], summary["unverified"], summary["exit_code"]),
-                         (2, 4, 66, 1))
+                         (2, 4, 305, 1))
 
     def test_missing_dependency(self):
         summary, calls = self.simulate([complete(4)], [env.Finding("ERROR", "PHP", "", 3)])
-        self.assertEqual((calls, summary["skipped"], summary["exit_code"]), (1, 66, 3))
+        self.assertEqual((calls, summary["skipped"], summary["exit_code"]), (1, 305, 3))
 
     def test_fail_fast(self):
         summary, calls = self.simulate([(1, "", "")], fast=True)
@@ -324,7 +324,7 @@ class CoordinatorTests(unittest.TestCase):
         self.assertEqual((calls, summary["passed"], summary["overall_status"]), (0, 0, "dry_run"))
 
     def test_stop_on_integrity_change(self):
-        summary, calls = self.simulate([complete(66)], intact=False)
+        summary, calls = self.simulate([complete(305)], intact=False)
         self.assertEqual((calls, summary["exit_code"]), (1, 5))
 
     def test_interrupt_and_timeout_status(self):
@@ -332,7 +332,7 @@ class CoordinatorTests(unittest.TestCase):
         for exc, code in ((KeyboardInterrupt(), 130), (subprocess.TimeoutExpired("x", 1), 124)):
             summary, calls = self.simulate([exc, complete(4)])
             self.assertEqual(summary["exit_code"], code)
-            self.assertEqual(summary["interrupted"], 66)
+            self.assertEqual(summary["interrupted"], 305)
             self.assertEqual(calls, 1 if code == 130 else 2)
 
     def test_inventory(self):
@@ -377,10 +377,10 @@ class CoordinatorTests(unittest.TestCase):
         import json
         with tempfile.TemporaryDirectory() as folder:
             target = self.runner.destination(Path(folder) / "report.json")
-            data, _ = self.simulate([complete(66), complete(4)])
+            data, _ = self.simulate([complete(305), complete(4)])
             self.runner.write_report(target, data)
             self.assertEqual(json.loads(target.read_text()), data)
-            self.assertEqual(data["passed"], 70)
+            self.assertEqual(data["passed"], 309)
             with self.assertRaises(FileExistsError):
                 self.runner.write_report(target, {})
 
@@ -460,7 +460,7 @@ class CoordinatorTests(unittest.TestCase):
         import io
         import json
         r = self.runner
-        tree = "25559f3659714e5fca30084717b311857b01d4e1"
+        tree = "fba9e83e9b1239ad03fdfcdbf677d0d21a980782"
         for change, required, expected in (("none", True, 0), ("untracked", True, 2),
                                            ("staged", True, 2), ("untracked", False, 0),
                                            ("integrity", True, 5)):
@@ -472,7 +472,7 @@ class CoordinatorTests(unittest.TestCase):
                                      root.resolve())
                     self.assertEqual(Path(r.git("rev-parse", "--git-path", "index").decode().strip()),
                                      Path(".git/index"))
-                initial = {name: ("file", 0, "") for name in (*r.PHP_FILES, *r.JS)}
+                initial = {name: ("file", 0, "") for name in (*r.RELEASE_CONTEXT.php, *r.RELEASE_CONTEXT.js)}
                 findings = [env.Finding("OK", "commit", "fixture"),
                             env.Finding("OK", "installable tree", tree)]
 
@@ -484,7 +484,13 @@ class CoordinatorTests(unittest.TestCase):
                         r.git("add", "--", "fixture")
                     return change != "integrity"
 
-                with patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
+                fixture_contract = {
+                    "version": "1.0.1", "tree": tree, "files": len(initial),
+                    "counts": dict(r.RELEASE_CONTEXT.counts),
+                    "php": list(r.RELEASE_CONTEXT.php), "js": list(r.RELEASE_CONTEXT.js),
+                }
+                with patch.object(r.ci_contract, "load", return_value=(fixture_contract, "fixture")), \
+                        patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
                         patch.object(r, "baseline", return_value=(initial, [])), \
                         patch.object(r, "check_integrity", side_effect=finish), \
                         patch("sys.stdout", new_callable=io.StringIO) as console:
