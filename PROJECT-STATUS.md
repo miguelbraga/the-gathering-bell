@@ -83,3 +83,10 @@ The maintainer accepted candidate commit 28e5293429f5593e971fe6915a6d52580ad1f70
 ## P10 closure
 
 P1–P10 are complete following integration of the closure documentation. Technical release closure is complete. Public announcements remain pending maintainer approval and publication. The published plugin tree remains frozen.
+
+## A4.3.4.2 resumed — 2026-12-24
+
+The maintainer authorized isolated Windows PR validation against the
+1.0.1 closure baseline. The internal trigger, failure and recovery trials
+passed. The external-fork policy trial remains pending. See
+[CI evidence](evidence/ci-a4342.md). No change was integrated into main.

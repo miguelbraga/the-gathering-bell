@@ -3,7 +3,7 @@
 Snapshot 2026-12-23. Version 1.0.1 is published. No future version numbers, deadlines or implementation scope have been approved.
 
 ## Post-release maintenance
-The official 1.0.1 release is complete. Triage defects under separate maintainer authorization. A4.3.4.2 remains suspended. Functional proposals remain unapproved and unscheduled.
+The official 1.0.1 release is complete. Triage defects under separate maintainer authorization. A4.3.4.2 resumed on an isolated base; see [trial evidence](evidence/ci-a4342.md). Functional proposals remain unapproved and unscheduled.
 
 ## Development infrastructure after A3
 

@@ -48,5 +48,6 @@ of its code. Record unavailable coverage explicitly.
 Activation on main and any required-check or protection changes require
 separate authorization. Keep the stable job name. Before removing an
 enforced workflow, arrange the separately authorized protection rollback.
+See the [trial evidence](../evidence/ci-a4342.md) for run results and hashes.
 The existing A40-001 and A40-004 process-containment limitations remain
 open. Chromium launch arguments do not establish OS or network isolation.
