@@ -1,5 +1,6 @@
 """Run selected product checks offline. No install, build or repair actions."""
 from datetime import datetime, timezone
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -10,25 +11,42 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import MappingProxyType
 
 if __name__ == "__main__" and not sys.dont_write_bytecode:
     sys.exit(2)
 import check_environment as env
 import process_control
+import ci_contract
 
 ROOT = env.ROOT
 PLUGIN = ROOT / "the-gathering-bell"
-EXPECTED = {"php-lint": 6, "js-lint": 4, "regression": 66, "uninstall": 4,
-            "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25}
-LIMITS = dict(zip(EXPECTED, (15, 15, 60, 30, 60, 180, 300, 180)))
+@dataclass(frozen=True)
+class ValidationContext:
+    mode: str
+    version: str
+    tree: str | None
+    files: int
+    counts: object
+    php: tuple[str, ...]
+    js: tuple[str, ...]
+    digest: str
+
+
+def select_contract(mode):
+    data, digest = ci_contract.load(mode)
+    return ValidationContext(mode, data["version"], data.get("tree"), data["files"],
+                             MappingProxyType(data["counts"].copy()),
+                             tuple(data["php"]), tuple(data["js"]), digest)
+
+
+RELEASE_CONTEXT = select_contract("release")
+LIMITS = MappingProxyType({"php-lint": 15, "js-lint": 15, "regression": 60,
+                           "uninstall": 30, "translations": 60, "browser": 180,
+                           "mobile-list": 300, "list-spacing": 180})
 PRIORITY = (5, 6, 130, 124, 4, 3, 2, 1)
 PHP = {"regression", "php-lint", "uninstall"}
 UNINSTALL = ("normal", "purge", "locked", "multisite")
-JS = ("admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js",
-      "assets/js/frontend.js")
-PHP_FILES = ("the-gathering-bell.php", "uninstall.php", "includes/class-display.php",
-             "includes/class-freshness.php", "includes/class-integration.php",
-             "includes/class-rest-api.php")
 
 
 def priority(codes):
@@ -172,7 +190,7 @@ def execute(cmd, timeout, cache=None, *, product_python=False):
     return run_process([*prefix, cmd[-1]], timeout, child_env)
 
 
-def contract(suite, label, rc, out, err):
+def contract(suite, label, rc, out, err, context=RELEASE_CONTEXT):
     if suite in PYTHON_SUITES and rc == 6:
         return 6, "Python safety check failed"
     lines = out.splitlines()
@@ -195,21 +213,21 @@ def contract(suite, label, rc, out, err):
             return 4, "Missing scenario confirmation"
     else:
         totals = [line for line in lines if line.lstrip().startswith("TOTAL")]
-        if totals != [f"TOTAL {EXPECTED[suite]}"] or lines[-1:] != totals:
+        if totals != [f"TOTAL {context.counts[suite]}"] or lines[-1:] != totals:
             return 4, "Missing, duplicate, misplaced or unexpected total"
-        if sum(line.startswith("PASS ") for line in lines) != EXPECTED[suite]:
+        if sum(line.startswith("PASS ") for line in lines) != context.counts[suite]:
             return 4, "Progress count disagrees with final total"
         if any(line.startswith("FAIL") for line in lines):
             return 4, "Conflicting completion signals"
     return 0, "Completed"
 
 
-def commands(suite, args):
+def commands(suite, args, context=RELEASE_CONTEXT):
     if suite in PHP:
         php = env.executable(args.php)
         prefix = [str(php), *env.php_options(args, php)]
         if suite == "php-lint":
-            for name in PHP_FILES:
+            for name in context.php:
                 yield name, [*prefix, "-l", f"{PLUGIN.name}/{name}"]
         elif suite == "uninstall":
             for scenario in UNINSTALL:
@@ -217,26 +235,26 @@ def commands(suite, args):
         else:
             yield suite, [*prefix, "tests/regression.php"]
     elif suite == "js-lint":
-        for name in JS:
+        for name in context.js:
             yield name, [str(env.executable(args.node)), "--check", f"{PLUGIN.name}/{name}"]
     else:
         yield suite, [sys.executable, "-X", "utf8", "-B", "tests/" + suite.replace("-", "_") + ".py"]
 
 
-def requirements(suite, findings):
+def requirements(suite, findings, context=RELEASE_CONTEXT):
     groups = {"PHP": PHP, "PHP CLI": PHP, "OpenSSL": {"regression"},
               "Node.js": {"js-lint"}, "node --check": {"js-lint"},
               "Babel": {"translations"}, "pip check": env.BROWSER | {"translations"},
               "greenlet": env.BROWSER, "playwright": env.BROWSER, "Chromium": env.BROWSER}
-    return [f for f in findings if f.code and suite in groups.get(f.name, EXPECTED)]
+    return [f for f in findings if f.code and suite in groups.get(f.name, context.counts)]
 
 
-def plan(args):
-    chosen = set(args.suite or EXPECTED)
+def plan(args, context=RELEASE_CONTEXT):
+    chosen = set(args.suite or context.counts)
     return [dict(id=name, expected=n, status="pending" if name in chosen else "not_selected",
                  passed=0, failed=0, unverified=0, skipped=0, interrupted=0,
                  duration_ms=0, steps=[], code=0, reason="")
-            for name, n in EXPECTED.items()]
+            for name, n in context.counts.items()]
 
 
 def check_integrity(before, integrity):
@@ -253,7 +271,7 @@ def check_integrity(before, integrity):
     return True
 
 
-def run_suites(args, suites, findings, before, integrity):
+def run_suites(args, suites, findings, before, integrity, context=RELEASE_CONTEXT):
     stop = None
     cache = args.browser_cache
     if cache and cache != "0":
@@ -262,7 +280,7 @@ def run_suites(args, suites, findings, before, integrity):
         if item["status"] != "pending":
             continue
         name = item["id"]
-        errors = requirements(name, findings)
+        errors = requirements(name, findings, context)
         if stop or errors:
             code = stop or priority(f.code for f in errors)
             item.update(status="skipped", skipped=item["expected"], code=code,
@@ -275,7 +293,7 @@ def run_suites(args, suites, findings, before, integrity):
             continue
         started = time.monotonic()
         item["status"] = "running"
-        for label, cmd in commands(name, args):
+        for label, cmd in commands(name, args, context):
             count = 1 if name in ("php-lint", "js-lint", "uninstall") else item["expected"]
             display = [Path(cmd[0]).name, *["extension_dir=<ext>" if a.startswith("extension_dir=")
                                            else a for a in cmd[1:]]]
@@ -289,7 +307,7 @@ def run_suites(args, suites, findings, before, integrity):
                 else:
                     rc, out, err = execute(cmd, LIMITS[name])
                 step["exit_code"] = rc
-                code, reason = contract(name, label, rc, out, err)
+                code, reason = contract(name, label, rc, out, err, context)
                 if name in env.BROWSER:
                     step["launch_verified"] = "CDP launch arguments verified" in out
                     match = re.search(r"^Chromium ([0-9.]+): sandbox requested, CDP launch arguments verified",
@@ -356,12 +374,15 @@ def main(argv=None):
     cli.add_argument("--dry-run", action="store_true")
     cli.add_argument("--fail-fast", action="store_true")
     cli.add_argument("--json", metavar="PATH")
+    cli.add_argument("--contract", choices=("release", "candidate"), default="release")
     args = cli.parse_args(argv)
+    context = select_contract(args.contract)
     start = time.monotonic()
-    report = dict(schema_version=1, project=PLUGIN.name, plugin_version="1.0.0",
+    report = dict(schema_version=2, project=PLUGIN.name, plugin_version=context.version,
+                  contract_mode=context.mode, contract_sha256=context.digest,
                   started_at=datetime.now(timezone.utc).isoformat(), profile=args.profile,
                   dry_run=args.dry_run, mode="selected" if args.suite else "full",
-                  repository={}, environment={}, suites=plan(args), integrity={"status": "unchecked"})
+                  repository={}, environment={}, suites=plan(args, context), integrity={"status": "unchecked"})
     codes = []
     before = target = None
     try:
@@ -380,6 +401,7 @@ def main(argv=None):
         codes.extend(f.code for f in findings if f.code)
         tree = report["repository"].get("installable_tree")
         if tree and re.fullmatch("[0-9a-f]{40}", tree):
+            ci_contract.check_version(PLUGIN, context.version)
             try:
                 before, pre = baseline(tree)
             except OSError:
@@ -390,16 +412,17 @@ def main(argv=None):
             report["integrity"].update(status="preexisting" if pre else "passed",
                                        files_before=len(files), preexisting=pre,
                                        added=[], removed=[], modified=[])
-            if pre or tree != "25559f3659714e5fca30084717b311857b01d4e1":
+            if (pre or len(files) != context.files or
+                    (context.mode == "release" and tree != context.tree)):
                 report["integrity"]["status"] = "preexisting"
                 codes.append(5)
                 print("Frozen Git tree or initial file inventory mismatch.")
-            elif ({f for f in files if f.endswith(".php")} != set(PHP_FILES) or
-                  {f for f in files if f.endswith(".js") and not f.startswith("assets/vendor/")} != set(JS)):
+            elif ({f for f in files if f.endswith(".php")} != set(context.php) or
+                  {f for f in files if f.endswith(".js") and not f.startswith("assets/vendor/")} != set(context.js)):
                 codes.append(4)
                 print("Unexpected lint inventory.")
             else:
-                run_suites(args, report["suites"], findings, before, report["integrity"])
+                run_suites(args, report["suites"], findings, before, report["integrity"], context)
         elif not codes:
             codes.append(4)
     except KeyboardInterrupt:
