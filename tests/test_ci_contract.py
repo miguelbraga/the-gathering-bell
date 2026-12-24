@@ -5,12 +5,49 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import json
+import importlib.util
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_contract
 
 
 class ContractTests(unittest.TestCase):
+    def test_interleaved_real_contract_selection(self):
+        source = Path(__file__).resolve().parents[1] / "tools/run-checks.py"
+        spec = importlib.util.spec_from_file_location("ci_runner_fixture", source)
+        runner = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = runner
+        spec.loader.exec_module(runner)
+        data = json.loads(ci_contract.PATH.read_bytes())
+        data["candidate"]["counts"]["regression"] = 306
+        data["candidate"]["counts"]["php-lint"] = 8
+        data["candidate"]["php"].append("includes/fixture.php")
+        data["candidate"]["files"] = 63
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "contract.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with patch.object(ci_contract, "PATH", path):
+                for modes in (("release", "candidate", "release"),
+                              ("candidate", "release", "candidate")):
+                    for mode in modes:
+                        context = runner.select_contract(mode)
+                        expected = 305 if mode == "release" else 306
+                        php_count = 7 if mode == "release" else 8
+                        self.assertEqual(context.counts["regression"], expected)
+                        self.assertEqual(len(context.php), php_count)
+                        self.assertEqual(runner.LIMITS["regression"], 60)
+                        items = runner.plan(Mock(suite=None), context)
+                        self.assertEqual(next(x for x in items if x["id"] == "regression")["expected"], expected)
+                        output = "PASS check\n" * expected + f"TOTAL {expected}\n"
+                        self.assertEqual(runner.contract("regression", "", 0, output, "", context)[0], 0)
+                        self.assertEqual(runner.contract("regression", "", 0, output, "",
+                                                         runner.select_contract("candidate" if mode == "release" else "release"))[0], 4)
+                        self.assertEqual(len(list(runner.commands("php-lint",
+                                                                  Mock(php="php", php_arg=[],
+                                                                       php_extension_dir=None),
+                                                                  context))), php_count)
+                self.assertEqual(runner.RELEASE_CONTEXT.counts["regression"], 305)
     def test_release_and_candidate(self):
         release, digest = ci_contract.load("release")
         candidate, other = ci_contract.load("candidate")

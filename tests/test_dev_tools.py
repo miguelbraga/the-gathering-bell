@@ -268,7 +268,7 @@ class CoordinatorTests(unittest.TestCase):
         plan = self.runner.plan(self.options("translations", "js-lint", "translations"))
         self.assertEqual([x["id"] for x in plan if x["status"] == "pending"],
                          ["js-lint", "translations"])
-        self.assertEqual(sum(self.runner.EXPECTED.values()), 423)
+        self.assertEqual(sum(self.runner.RELEASE_CONTEXT.counts.values()), 423)
 
     def test_total_contract(self):
         for out in ("", "PASS check", "TOTAL 304", "TOTAL 306", "TOTAL 305\nTOTAL 305",
@@ -472,7 +472,7 @@ class CoordinatorTests(unittest.TestCase):
                                      root.resolve())
                     self.assertEqual(Path(r.git("rev-parse", "--git-path", "index").decode().strip()),
                                      Path(".git/index"))
-                initial = {name: ("file", 0, "") for name in (*r.PHP_FILES, *r.JS)}
+                initial = {name: ("file", 0, "") for name in (*r.RELEASE_CONTEXT.php, *r.RELEASE_CONTEXT.js)}
                 findings = [env.Finding("OK", "commit", "fixture"),
                             env.Finding("OK", "installable tree", tree)]
 
@@ -484,8 +484,12 @@ class CoordinatorTests(unittest.TestCase):
                         r.git("add", "--", "fixture")
                     return change != "integrity"
 
-                fixture_contract = dict(r.RELEASE, files=len(initial))
-                with patch.object(r, "select_contract", return_value=(fixture_contract, "fixture")), \
+                fixture_contract = {
+                    "version": "1.0.1", "tree": tree, "files": len(initial),
+                    "counts": dict(r.RELEASE_CONTEXT.counts),
+                    "php": list(r.RELEASE_CONTEXT.php), "js": list(r.RELEASE_CONTEXT.js),
+                }
+                with patch.object(r.ci_contract, "load", return_value=(fixture_contract, "fixture")), \
                         patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
                         patch.object(r, "baseline", return_value=(initial, [])), \
                         patch.object(r, "check_integrity", side_effect=finish), \
