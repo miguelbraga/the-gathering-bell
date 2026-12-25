@@ -13,7 +13,8 @@ final class SourceCatalog {
         private array $sources,
         private ?string $default,
         private bool $invalid,
-        private string $installation
+        private string $installation,
+        private bool $aggregate = false
     ) {}
 
     private static function requireValid(bool $condition): void {
@@ -31,12 +32,14 @@ final class SourceCatalog {
             && is_string($catalog['installation'] ?? null)
             && preg_match('/^[a-f0-9]{32}$/D', $catalog['installation'])
             && is_array($catalog['sources'] ?? null) && is_bool($catalog['invalid'] ?? null)
+            && is_bool($catalog['aggregate'] ?? false)
             && array_key_exists('default', $catalog));
         $ids = [];
         foreach ($catalog['sources'] as $key => $source) {
             self::requireValid(is_string($key) && preg_match('/^[a-f0-9]{32}$/D', $key)
                 && is_array($source) && is_string($source['name'] ?? null)
                 && trim($source['name']) !== '' && is_bool($source['active'] ?? null)
+                && self::validColor($source['color'] ?? '#0B3D6E')
                 && is_bool($source['publish'] ?? null) && is_bool($source['federate'] ?? null)
                 && (!$source['federate'] || self::available($source)));
             $id = Core::validate_calendar_id($source['google_id'] ?? null);
@@ -48,17 +51,36 @@ final class SourceCatalog {
         self::requireValid($default === null || (is_string($default)
             && isset($catalog['sources'][$default]) && self::available($catalog['sources'][$default])));
         self::requireValid(!$catalog['invalid'] || !$catalog['sources']);
-        return new self($catalog['sources'], $default, $catalog['invalid'], $catalog['installation']);
+        return new self($catalog['sources'], $default, $catalog['invalid'], $catalog['installation'],
+            $catalog['aggregate'] ?? false);
+    }
+
+    private static function validColor(mixed $color): bool {
+        return is_string($color) && preg_match('/^#[a-fA-F0-9]{6}$/D', $color);
+    }
+
+    public function setColor(string $key, string $color): void {
+        self::requireValid(isset($this->sources[$key]) && self::validColor($color));
+        $this->sources[$key]['color'] = strtoupper($color);
+    }
+
+    public function aggregate(): void {
+        self::requireValid((bool)array_filter($this->sources, [self::class, 'available']));
+        $this->aggregate = true;
     }
 
     /** Run only under the publication lease after the catalog-aware runtime is installed. */
     public static function migrateOption(): bool {
-        global $wpdb;
         $raw = Publication::raw(Core::SETTINGS);
         if ($raw === false) return false;
         $saved = $raw === null ? null : maybe_unserialize($raw);
         $next = self::migrate($saved);
         if ($next === $saved) return true;
+        return self::writeOption($raw, $next);
+    }
+
+    public static function writeOption(?string $raw, array $next): bool {
+        global $wpdb;
         if ($raw === null) {
             add_option(Core::SETTINGS, $next, '', false);
         } else {
@@ -101,7 +123,7 @@ final class SourceCatalog {
         unset($settings['id']);
         $settings['catalog'] = [
             'version' => self::VERSION, 'installation' => $this->installation, 'sources' => $this->sources,
-            'default' => $this->default, 'invalid' => $this->invalid,
+            'default' => $this->default, 'invalid' => $this->invalid, 'aggregate' => $this->aggregate,
         ];
         return $settings;
     }
@@ -120,7 +142,7 @@ final class SourceCatalog {
         } while (isset($this->sources[$key]));
         $this->sources[$key] = [
             'google_id' => $id, 'name' => $name, 'active' => $active,
-            'publish' => $publish, 'federate' => $federate,
+            'publish' => $publish, 'federate' => $federate, 'color'=>'#0B3D6E',
         ];
         $this->invalid = false;
         return $key;
@@ -139,7 +161,8 @@ final class SourceCatalog {
         $name = sanitize_text_field($name);
         self::requireValid($name !== '' && (!$federate || ($active && $publish)));
         $this->sources[$key] = ['google_id' => $old['google_id'], 'name' => $name,
-            'active' => $active, 'publish' => $publish, 'federate' => $federate];
+            'active' => $active, 'publish' => $publish, 'federate' => $federate,
+            'color'=>$old['color'] ?? '#0B3D6E'];
         if ($this->default === $key && (!$active || !$publish)) $this->default = null;
         return $key;
     }
@@ -153,6 +176,7 @@ final class SourceCatalog {
     public function select(string $key): void {
         self::requireValid(isset($this->sources[$key]) && self::available($this->sources[$key]));
         $this->default = $key;
+        $this->aggregate = false;
     }
 
     /** Prepare a singular option only after stopping publication and backing up the catalog. */
