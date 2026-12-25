@@ -350,7 +350,7 @@ final class Core {
         return $raw;
     }
     private static function credentials() {
-        if (!self::calendar_connected() || self::credential_path() === '') throw new SyncError('Configure the calendar ID in the plugin settings and the credentials path in wp-config.php.', 403);
+        if (self::credential_path() === '') throw new SyncError('Configure the calendar ID in the plugin settings and the credentials path in wp-config.php.', 403);
         if (!function_exists('openssl_sign')) throw new SyncError('The PHP OpenSSL extension is unavailable.', 403);
         $raw = self::read_credentials_file();
         $key = json_decode($raw, true);
@@ -396,7 +396,7 @@ final class Core {
         $cached = $ttl > 60 ? ['identity' => $identity, 'token' => $data['access_token'], 'expires' => $now + $ttl] : null;
         return $data['access_token'];
     }
-    public static function normalize($e) {
+    public static function normalize($e, ?string $calendar = null) {
         if (!is_array($e) || ($e['status'] ?? '') !== 'confirmed' || !in_array(array_key_exists('visibility',$e)?$e['visibility']:'default', ['default','public'], true) || (array_key_exists('eventType',$e)?$e['eventType']:'default') !== 'default') return null;
         if (!isset($e['summary']) || !is_string($e['summary']) || !is_array($e['start'] ?? null) || !is_array($e['end'] ?? null)) return null;
         $title = sanitize_text_field($e['summary']);
@@ -418,15 +418,16 @@ final class Core {
         } catch (Exception $ex) { return null; }
         if ($f <= $s || ($all && ($s->format('Y-m-d') !== $start || $f->format('Y-m-d') !== $end))) return null;
         if (!isset($e['id']) || !is_string($e['id']) || $e['id'] === '') return null;
-        return ['public_id' => hash_hmac('sha256', self::config_id() . "\n" . $e['id'], wp_salt('auth')), 'title' => $title, 'start' => $s->getTimestamp(), 'end' => $f->getTimestamp(), 'all_day' => $all, 'location' => sanitize_text_field(is_string($e['location'] ?? null) ? $e['location'] : '')];
+        return ['public_id' => hash_hmac('sha256', ($calendar ?? self::config_id()) . "\n" . $e['id'], wp_salt('auth')), 'title' => $title, 'start' => $s->getTimestamp(), 'end' => $f->getTimestamp(), 'all_day' => $all, 'location' => sanitize_text_field(is_string($e['location'] ?? null) ? $e['location'] : '')];
     }
-    private static function fetch($deadline, &$cached_token) {
-        $token = self::token(self::credentials(), $deadline, $cached_token);
+    private static function fetch($deadline, &$cached_token, ?string $calendar = null, ?array $key = null) {
+        $calendar ??= self::config_id();
+        $token = self::token($key ?? self::credentials(), $deadline, $cached_token);
         $tz = self::timezone();
         $now = new DateTimeImmutable('now', $tz);
         $params = ['timeMin' => $now->format(DATE_RFC3339), 'timeMax' => $now->modify('+' . (int) self::settings()['months'] . ' months')->format(DATE_RFC3339), 'singleEvents' => 'true', 'orderBy' => 'startTime', 'showDeleted' => 'false', 'maxResults' => self::PAGE_SIZE, 'fields' => 'kind,accessRole,nextPageToken,items(id,summary,start,end,location,status,visibility,eventType)'];
         if (in_array($tz->getName(), DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) $params['timeZone'] = $tz->getName();
-        $base = 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode(self::config_id()) . '/events';
+        $base = 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode($calendar) . '/events';
         $events = [];
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
             $url = $base . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
@@ -436,7 +437,7 @@ final class Core {
             $items = $data['items'] ?? [];
             // Fail without publishing a partial snapshot if the service exceeds the requested page bound.
             if (count($items) > self::PAGE_SIZE || count($events) + count($items) > self::MAX_EVENTS) throw new SyncError('Page limit reached; no partial event list was published.');
-            foreach ($items as $item) { $row = self::normalize($item); if ($row) $events[] = $row; }
+            foreach ($items as $item) { $row = self::normalize($item, $calendar); if ($row) $events[] = $row; }
             if (!isset($data['nextPageToken']) || $data['nextPageToken'] === '') return $events;
             if (!is_string($data['nextPageToken']) || strlen($data['nextPageToken']) > 8192) throw new SyncError('Calendar API: invalid event list.');
             $params['pageToken'] = $data['nextPageToken'];
@@ -492,11 +493,67 @@ final class Core {
             }
         }
     }
+    private static function syncCatalog(string $trigger): void {
+        if ($trigger === 'front' && !self::settings()['on_demand']) return;
+        $deadline = microtime(true) + ($trigger === 'front' ? self::FRONT_BUDGET : self::WORKER_BUDGET);
+        $lease = self::acquire();
+        if (!$lease) return;
+        try {
+            $settings = self::read_publication_settings();
+            if (!is_array($settings) || !isset($settings['catalog'])) return;
+            if (!CatalogPublication::matches($lease['data'], $settings)) {
+                $ready = CatalogPublication::prepare($lease);
+                if (!$ready) return;
+                $lease = $ready;
+                $settings = self::read_publication_settings();
+                if (!CatalogPublication::matches($lease['data'], $settings)) return;
+            }
+            $due = CatalogPublication::due($lease['data'], $settings, $trigger);
+            $credentials = null;
+            foreach ($due as $key) {
+                if (microtime(true) >= $deadline || $lease['data']['until'] <= time()) return;
+                $data = $lease['data'];
+                $entry = $data['sources'][$key];
+                $started = microtime(true);
+                $ok = false;
+                try {
+                    $credentials ??= self::credentials();
+                    $events = self::fetch($deadline, $data['token'],
+                        $settings['catalog']['sources'][$key]['google_id'], $credentials);
+                    if (microtime(true) > $deadline) throw new SyncError('Synchronization time limit reached.');
+                    $entry['snapshot'] = ['schema'=>2, 'at'=>time(), 'calendar'=>$entry['fingerprint'], 'events'=>$events];
+                    $message = 'Synchronization completed.';
+                    $ok = true;
+                } catch (Throwable $e) {
+                    $message = $e instanceof SyncError ? $e->getMessage() : 'Unexpected synchronization error.';
+                    if (!$credentials || in_array($e->getCode(), [401,403,404], true)) {
+                        $entry['snapshot'] = [];
+                        $data['token'] = null;
+                    }
+                }
+                $entry['state'] = ['at'=>time(), 'ok'=>$ok, 'source'=>$trigger,
+                    'duration'=>microtime(true)-$started, 'message'=>$message];
+                $entry['next'] = time() + ($ok ? self::fresh() : self::RETRY);
+                $data['sources'][$key] = $entry;
+                $data['cursor'] = $key;
+                if ($lease['data']['until'] <= time() || !CatalogPublication::matches($data, $settings)) return;
+                $next = Publication::replace($lease, $data);
+                if (!$next) return;
+                $lease = $next;
+            }
+        } finally {
+            self::release($lease);
+        }
+    }
     public static function sync($source = 'cron') {
         $row = Publication::read();
         if (!$row || !$row['data']['active']) return;
         self::read_publication_settings();
-        if (array_key_exists('catalog', self::settings()) || isset($row['data']['schema'])) return;
+        if (array_key_exists('catalog', self::settings())) {
+            self::syncCatalog($source);
+            return;
+        }
+        if (isset($row['data']['schema'])) return;
         if (self::calendar_connected() && !self::eligible($source, $row['data'])) return;
         $lease = self::acquire();
         if (!$lease) return;
@@ -570,7 +627,7 @@ final class Core {
     }
     public static function public_cache() {
         $cache = self::cache();
-        if (self::calendar_connected() && self::settings()['on_demand'] && !self::$front_attempted && (!$cache || time() - $cache['at'] >= self::fresh())) {
+        if ((self::calendar_connected() || isset(self::settings()['catalog']['default'])) && self::settings()['on_demand'] && !self::$front_attempted && (!$cache || time() - $cache['at'] >= self::fresh())) {
             self::$front_attempted = true;
             self::sync('front');
             // Another request may have refreshed the cache while this request was running.
@@ -661,6 +718,10 @@ final class Core {
         if (!$lease) self::redirect('gathering-bell-diagnostics', 'busy');
         $data = $lease['data'];
         $data['snapshot'] = $data['state'] = [];
+        foreach ($data['sources'] ?? [] as $key=>$entry) {
+            $data['sources'][$key]['snapshot'] = $data['sources'][$key]['state'] = [];
+            $data['sources'][$key]['next'] = 0;
+        }
         $data['until'] = 0;
         $cleared = Publication::replace($lease, $data);
         if (!$cleared) self::release($lease);

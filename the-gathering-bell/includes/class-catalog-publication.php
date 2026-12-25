@@ -49,6 +49,26 @@ final class CatalogPublication {
             && maybe_unserialize($raw) === $settings;
     }
 
+    /** Rotate ties after the last attempted source and prioritize the earliest expiry. */
+    public static function due(array $data, array $settings, string $trigger): array {
+        $keys = array_keys($data['sources']);
+        $position = array_search($data['cursor'], $keys, true);
+        if ($position !== false) {
+            $keys = array_merge(array_slice($keys, $position + 1), array_slice($keys, 0, $position + 1));
+        }
+        $now = time();
+        $due = [];
+        foreach ($keys as $key) {
+            $entry = $data['sources'][$key];
+            $cache = self::snapshot($data, $settings, $key);
+            if ($trigger !== 'manual' && ($entry['next'] > $now
+                || ($cache && $now - $cache['at'] < $settings['interval'] * 60))) continue;
+            $due[$key] = $cache['at'] ?? 0;
+        }
+        asort($due, SORT_NUMERIC);
+        return array_keys($due);
+    }
+
     public static function snapshot(array $data, array $settings, string $key): array {
         $source = $settings['catalog']['sources'][$key] ?? [];
         if (($source['active'] ?? null) !== true || ($source['publish'] ?? null) !== true) return [];
