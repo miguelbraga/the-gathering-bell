@@ -85,18 +85,35 @@ final class Integration {
         wp_enqueue_style('gathering-bell-frontend',plugins_url('assets/css/frontend.css',$main),[],Core::VERSION);
         Core::script('gathering-bell-frontend',plugins_url('assets/js/frontend.js',$main),['gathering-bell-freshness']);
     }
-    public static function source() { return ['events'=>rest_url(RestApi::NS.'/events'),'upcoming'=>rest_url(RestApi::NS.'/upcoming'),'info'=>rest_url(RestApi::NS.'/info'),'refresh'=>self::settings()['refresh']]; }
-    public static function fallback_url($args) { return add_query_arg(['action'=>'gathering_bell_public_list','limit'=>$args['limit'],'days'=>$args['days']]+array_intersect_key($args,Freshness::defaults()),admin_url('admin-post.php')); }
+    public static function source(?array $keys=null) {
+        $params=Selection::params($keys);
+        if (!empty(Core::settings()['catalog']['aggregate'])) $params['include_source']='1';
+        $urls=['refresh'=>self::settings()['refresh']];
+        foreach (['events','upcoming','info'] as $route) {
+            $url=rest_url(RestApi::NS.'/'.$route);
+            $urls[$route]=$params ? add_query_arg($params,$url) : $url;
+        }
+        return $urls;
+    }
+    public static function sourceLabel(array $props): string {
+        if (!isset($props['source'])) return '';
+        $source=$props['source'];
+        return '<br><span class="gathering-bell-source" style="border-inline-start:4px solid '.esc_attr($source['color']).';padding-inline-start:.4em">'.esc_html($source['name']).'</span>';
+    }
+    public static function fallback_url($args) {
+        return add_query_arg(['action'=>'gathering_bell_public_list','limit'=>$args['limit'],'days'=>$args['days']]
+            +array_intersect_key($args,Freshness::defaults()+['sources'=>null]),admin_url('admin-post.php'));
+    }
     public static function fallback($args,$class='') {
         return '<div class="gathering-bell-live-fallback '.esc_attr($class).'"><a href="'.esc_url(self::fallback_url($args)).('">' . esc_html__('View the calendar as a list', 'the-gathering-bell') . '</a></div><noscript><p>' . esc_html__('Dynamic loading requires JavaScript.', 'the-gathering-bell') . '</p></noscript>');
     }
     public static function state_markup() {
         return ('<p class="gathering-bell-live-status" role="status" aria-live="polite">' . esc_html__('Loading calendar…', 'the-gathering-bell') . '</p><button class="gathering-bell-live-retry" type="button" hidden>' . esc_html__('Try again', 'the-gathering-bell') . '</button>');
     }
-    public static function list_shortcode($atts,$tag) {
+    public static function list_shortcode($atts,$tag,?array $keys=null) {
         self::assets(); $args=self::list_args($atts,$tag); $fresh=Freshness::options($atts);
-        $json=wp_json_encode(['source'=>self::source(),'args'=>$args],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
-        return ('<section class="gathering-bell-live-list" tabindex="-1" aria-label="' . esc_attr__('Pastoral agenda', 'the-gathering-bell') . '">').self::state_markup().'<div class="gathering-bell-live-results"></div>'.self::fallback($args+$fresh).Freshness::markup($fresh,null,true).'<script type="application/json" class="gathering-bell-live-data">'.$json.'</script></section>';
+        $json=wp_json_encode(['source'=>self::source($keys),'args'=>$args],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
+        return ('<section class="gathering-bell-live-list" tabindex="-1" aria-label="' . esc_attr__('Pastoral agenda', 'the-gathering-bell') . '">').self::state_markup().'<div class="gathering-bell-live-results"></div>'.self::fallback($args+$fresh+Selection::params($keys)).Freshness::markup($fresh,null,true).'<script type="application/json" class="gathering-bell-live-data">'.$json.'</script></section>';
     }
     public static function plain_page() {
         switch_to_locale(get_locale());
@@ -107,17 +124,27 @@ final class Integration {
         if(!in_array($method,['GET','HEAD'],true)||$args===null){status_header(400);exit(esc_html__('Invalid request.', 'the-gathering-bell'));}
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public read-only display parameters validated against an explicit allowlist.
         $fresh=Freshness::options(wp_unslash(array_intersect_key($_GET,Freshness::defaults())));
-        $cache=Core::public_cache();
+        try {
+            $keys=Selection::resolve(wp_unslash(array_intersect_key($_GET,['sources'=>null,'fontes'=>null])));
+        } catch (\InvalidArgumentException $e) {
+            status_header($e->getCode());
+            exit(esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell'));
+        }
+        $cache=Core::public_cache($keys);
+        if (!Selection::authorized(Core::settings(),$keys)) {
+            status_header(404);
+            exit(esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell'));
+        }
         $meta=Freshness::metadata($cache);
         if(!$meta) { $cache=[]; status_header(503); }
-        $events=$cache?RestApi::upcoming_rows($cache,$args,time(),Core::display_timezone()):[];
+        $events=$cache?RestApi::upcoming_rows($cache,$args,time(),Core::display_timezone(),true):[];
         Freshness::asset(false);
         echo '<!doctype html><html lang="'.esc_attr(Core::locale()).'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . esc_html__('Pastoral agenda', 'the-gathering-bell') . '</title>';
         wp_print_styles(['gathering-bell-freshness']);
         echo '</head><body><main><h1>'.esc_html(Core::settings()['name']).'</h1>';
         if(!$cache) echo ('<p>' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>');
         elseif(!$events) echo ('<p>' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>');
-        else { echo '<ul class="gathering-bell-agenda">'; foreach($events as $e) echo '<li><strong>'.esc_html($e['title']).'</strong><br>'.esc_html($e['extendedProps']['dateLabel']).($e['extendedProps']['location']!==''?'<br>'.esc_html($e['extendedProps']['location']):'').'</li>'; echo '</ul>'; }
+        else { echo '<ul class="gathering-bell-agenda">'; foreach($events as $e) echo '<li><strong>'.esc_html($e['title']).'</strong><br>'.esc_html($e['extendedProps']['dateLabel']).self::sourceLabel($e['extendedProps']).($e['extendedProps']['location']!==''?'<br>'.esc_html($e['extendedProps']['location']):'').'</li>'; echo '</ul>'; }
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Freshness::markup escapes every dynamic attribute and string.
         echo Freshness::markup($fresh,$meta,false,!empty($cache['partial']));
         echo '<p><a href="'.esc_url(home_url('/')).('">' . esc_html__('Back to website', 'the-gathering-bell') . '</a></p></main></body></html>'); exit;

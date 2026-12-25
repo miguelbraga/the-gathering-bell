@@ -40,10 +40,20 @@
         return run;
     }
     function validRows(rows){if(!Array.isArray(rows)||!rows.every(e=>e&&typeof e.id==='string'&&typeof e.title==='string'&&typeof e.start==='string'&&typeof e.end==='string'&&typeof e.allDay==='boolean'&&e.extendedProps&&typeof e.extendedProps.dateLabel==='string'&&typeof e.extendedProps.location==='string'))throw new Error(__("Invalid response", 'the-gathering-bell'));return rows;}
+    function sourceLabel(props) {
+        const source = props.source;
+        if (!source || typeof source.name !== 'string' || !/^#[a-f0-9]{6}$/i.test(source.color)) return null;
+        const label = document.createElement('span');
+        label.className = 'gathering-bell-source';
+        label.textContent = source.name;
+        label.style.borderInlineStart = '4px solid ' + source.color;
+        label.style.paddingInlineStart = '.4em';
+        return label;
+    }
     function render(target,rows) {
         target.replaceChildren();if(!rows.length)return;
         const ul=document.createElement('ul');ul.className='gathering-bell-agenda';
-        for(const e of rows){const li=document.createElement('li'),title=document.createElement('strong'),date=document.createElement('span');title.textContent=e.title;date.textContent=e.extendedProps.dateLabel;li.append(title,document.createElement('br'),date);if(e.extendedProps.location){const loc=document.createElement('span');loc.textContent=e.extendedProps.location;li.append(document.createElement('br'),loc);}ul.append(li);}target.append(ul);
+        for(const e of rows){const li=document.createElement('li'),title=document.createElement('strong'),date=document.createElement('span');title.textContent=e.title;date.textContent=e.extendedProps.dateLabel;li.append(title,document.createElement('br'),date);const label=sourceLabel(e.extendedProps);if(label)li.append(document.createElement("br"),label);if(e.extendedProps.location){const loc=document.createElement('span');loc.textContent=e.extendedProps.location;li.append(document.createElement('br'),loc);}ul.append(li);}target.append(ul);
     }
     function list(root) {
         if(root.dataset.gatheringBellLive)return;root.dataset.gatheringBellLive='1';
@@ -54,7 +64,7 @@
             catch(_){target.replaceChildren();setState(root,'error');}
         });run();}catch(_){setState(root,'error');}
     }
-    window.GatheringBellLive={get,getSnapshot,setState,auto,validRows};
+    window.GatheringBellLive={get,getSnapshot,setState,auto,validRows,sourceLabel};
     function start(){document.querySelectorAll('.gathering-bell-live-list').forEach(list);}
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

@@ -1240,3 +1240,27 @@ msgstr ""
 #: includes/class-catalog-admin.php
 msgid "Shared credentials"
 msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Leave unselected to use the public view."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Include in federation export"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "The export includes only selected public calendars. Other public events remain available through the REST API."
+msgstr ""
+
+#: includes/class-rest-api.php
+msgid "Calendar not found."
+msgstr ""
+
+#: admin-shortcodes.js
+msgid "Select up to 50 calendars."
+msgstr ""

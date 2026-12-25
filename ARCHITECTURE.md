@@ -2,6 +2,14 @@
 
 Scope: current review branch. See the executable source for exact behavior and docs/en/reference.txt and docs/pt_PT/reference.txt for full usage and update contracts.
 
+## MC6 selection and federation
+
+Selection::scope projects only the administrative publication scope. A singular view admits only its active and authorized default. An aggregate admits all active and authorized sources. The sources parameter and its fontes alias narrow this scope. The resolver accepts up to 50 comma-separated 32-digit hexadecimal source IDs, trims ASCII spaces, lowercases, removes duplicates and sorts. An omitted selector uses the administrative view. Empty, malformed or conflicting selectors fail with 400. A mixed selection with any unknown or excluded ID fails with 404. The public refresh rechecks authorization under the lease and limits provider requests to the selected sources. The public reader checks the binding again after refresh.
+
+The three shortcodes, REST routes and HTML fallback share the selector. The frontend encodes it in each route URL so pending requests remain separate. The generator offers only public sources. Filtered event rows include extendedProps.source with id, name and color. The unfiltered v1 response retains its previous shape unless include_source=1 is requested. The info endpoint returns the matching sources list only when identity is requested. Labels use text and a colored border.
+
+The federation/v1/events endpoint reads only the confirmed cache. It intersects the public scope with explicit federation consent and accepts the same narrowing selector. Its date range is start inclusive and end exclusive, up to 93 days. The envelope contains version, timezone, coverage, sources and events. Coverage and X-TGB-Sync apply to the selected subset. No eligible source returns 404. No valid snapshot returns 503. A successful empty range returns 200. Federation is an editorial export choice. Other public events remain available through REST v1.
+
 ## MC5 administration and publication
 
 The settings page offers explicit migration with a cache interruption warning. A catalog action uses POST, manage_options, an operation-specific nonce and the expected publication revision. A settings change fences affected snapshots before the conditional settings write, then confirms the new binding. A failed binding blocks publication until a global refresh reconciles the stored catalog. The singular form cannot replace a catalog. Source colors identify calendars in administration. A replacement needs new consent.

@@ -544,7 +544,7 @@ final class Core {
             }
         }
     }
-    private static function syncCatalog(string $trigger, ?string $target = null, ?string $expected = null): void {
+    private static function syncCatalog(string $trigger, ?string $target = null, ?string $expected = null, ?array $keys = null): void {
         if ($trigger === 'front' && !self::settings()['on_demand']) return;
         // Leave time for the final conditional write, read-back and lease release.
         $deadline = microtime(true) + ($trigger === 'front' ? self::FRONT_BUDGET - 1 : self::WORKER_BUDGET - 2);
@@ -561,7 +561,8 @@ final class Core {
                 $settings = self::read_publication_settings();
                 if (!CatalogPublication::matches($lease['data'], $settings)) return;
             }
-            $due = CatalogPublication::due($lease['data'], $settings, $trigger);
+            if (!Selection::authorized($settings,$keys)) return;
+            $due = CatalogPublication::due($lease['data'], $settings, $trigger, $keys);
             if ($target !== null) {
                 if (!isset($lease['data']['sources'][$target])) return;
                 $due = [$target];
@@ -712,30 +713,33 @@ final class Core {
         if (!is_array($cache) || !is_int($cache['at'] ?? null) || $cache['at'] <= 0 || $cache['at'] > time() || ($cache['schema'] ?? 0) !== 2 || ($cache['calendar'] ?? '') !== self::fingerprint() || !is_array($cache['events'] ?? null) || count($cache['events']) > self::MAX_EVENTS) return [];
         return $cache;
     }
-    private static function cache() {
+    private static function cache(?array $keys = null) {
         $row = Publication::read();
         $settings = self::read_publication_settings();
         if (self::$publication_denied || !$row || !$row['data']['active']) return [];
         if (isset($row['data']['schema'])) {
             if (!is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return [];
-            return CatalogPublication::view($row['data'], $settings, self::$denied_sources);
+            return CatalogPublication::view($row['data'], $settings, self::$denied_sources, $keys);
         }
-        return self::snapshot($row['data']);
+        return $keys === null ? self::snapshot($row['data']) : [];
     }
-    public static function public_cache() {
-        $cache = self::cache();
+    public static function public_cache(?array $keys = null) {
+        $cache = self::cache($keys);
+        if (!Selection::authorized(self::settings(),$keys)) return [];
         $selected = self::calendar_connected() || isset(self::settings()['catalog']['default']) || !empty(self::settings()['catalog']['aggregate']);
         if ($selected && self::settings()['on_demand'] && !self::$front_attempted && (!$cache || !empty($cache['partial']) || time() - $cache['at'] >= self::fresh())) {
             self::$front_attempted = true;
-            self::sync('front');
+            if (isset(self::settings()['catalog'])) {
+                self::syncCatalog('front',null,null,$keys ?? array_keys(Selection::scope(self::settings())));
+            } else self::sync('front');
             // Another request may have refreshed the cache while this request was running.
-            $cache = self::cache();
+            $cache = self::cache($keys);
         }
         return (!$cache || time() - $cache['at'] >= self::max_age()) ? [] : $cache;
     }
     // Inspect existing public cache without triggering a Google request (e.g. /info).
-    public static function peek_public_cache() {
-        $cache=self::cache();
+    public static function peek_public_cache(?array $keys = null) {
+        $cache=self::cache($keys);
         return (!$cache || time()-$cache['at']>=self::max_age()) ? [] : $cache;
     }
     public static function display_timezone() { return self::timezone(); }
@@ -747,21 +751,26 @@ final class Core {
     }
     public static function shortcode($atts = [], $content = null, $tag = '') {
         $atts=self::attributes($atts);
-        if (Integration::mode($atts) === 'dinamico') return Integration::list_shortcode($atts,$tag);
+        try {
+            $keys = Selection::resolve($atts);
+        } catch (\InvalidArgumentException $e) {
+            return '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
+        }
+        if (Integration::mode($atts) === 'dinamico') return Integration::list_shortcode($atts,$tag,$keys);
         self::prevent_page_cache();
         Freshness::asset();
-        $cache = self::public_cache();
+        $cache = self::public_cache($keys);
         $meta=Freshness::metadata($cache);
         if (!$meta) $cache=[];
         $footer=Freshness::markup(Freshness::options($atts),$meta,false,!empty($cache['partial']));
         if (!$cache) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>').$footer.'</div>';
         $args = Integration::list_args($atts,$tag);
-        $events = RestApi::upcoming_rows($cache, $args, time(), self::timezone());
+        $events = RestApi::upcoming_rows($cache, $args, time(), self::timezone(), true);
         if (!$events) return '<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>'.$footer.'</div>';
         $html = '<ul class="gathering-bell-agenda">';
         foreach ($events as $e) {
             $props = $e['extendedProps'];
-            $html .= '<li><strong>'.esc_html($e['title']).'</strong><br><span>'.esc_html($props['dateLabel']).'</span>'.
+            $html .= '<li><strong>'.esc_html($e['title']).'</strong><br><span>'.esc_html($props['dateLabel']).'</span>'.Integration::sourceLabel($props).
                 ($props['location'] !== '' ? '<br><span>'.esc_html($props['location']).'</span>' : '').'</li>';
         }
         return '<div class="gathering-bell-server-list">'.$html . '</ul>'.$footer.'</div>';
@@ -1029,7 +1038,7 @@ final class Core {
         if (!current_user_can('manage_options')) return;
         self::header(__('Shortcodes', 'the-gathering-bell'));
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generator helpers produce static HTML with every dynamic value escaped internally.
-        echo ('<p>' . esc_html__('Copy the generated code into a Divi text module or Shortcode block.', 'the-gathering-bell') . '</p><div id="gathering-bell-generator" style="max-width:700px"><p><label for="gathering-bell-type">' . esc_html__('Display type', 'the-gathering-bell') . '</label><br><select id="gathering-bell-type"><option value="gathering_bell_agenda">' . esc_html__('Pastoral agenda', 'the-gathering-bell') . '</option><option value="gathering_bell_upcoming">' . esc_html__('Upcoming events', 'the-gathering-bell') . '</option><option value="gathering_bell_calendar">' . esc_html__('Calendar view', 'the-gathering-bell') . '</option></select></p><div id="gathering-bell-list-options"><p><label for="gathering-bell-days">' . esc_html__('Period', 'the-gathering-bell') . '</label><br><select id="gathering-bell-days"><option value="">' . esc_html__('Entire configured horizon', 'the-gathering-bell') . '</option><option value="1">' . esc_html__('Today', 'the-gathering-bell') . '</option><option value="7">' . esc_html__('Today and the next 6 days', 'the-gathering-bell') . '</option><option value="30">' . esc_html__('Today and the next 29 days', 'the-gathering-bell') . '</option><option value="90">' . esc_html__('Today and the next 89 days', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-gen-limit">' . esc_html__('Event limit (optional)', 'the-gathering-bell') . '</label><br><input type="number" id="gathering-bell-gen-limit" min="1" max="500" placeholder="' . esc_attr__('Default', 'the-gathering-bell') . '"></p></div>') . Display::generator_fields() . Freshness::generator_fields() . ('<p><label for="gathering-bell-gen-mode">' . esc_html__('Loading method', 'the-gathering-bell') . '</label><br><select id="gathering-bell-gen-mode"><option value="">' . esc_html__('Default', 'the-gathering-bell') . '</option><option value="dinamico">' . esc_html__('Dynamic', 'the-gathering-bell') . '</option><option value="servidor">' . esc_html__('Server', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-result">' . esc_html__('Shortcode', 'the-gathering-bell') . '</label><br><input type="text" readonly id="gathering-bell-result" class="large-text code" value="[gathering_bell_agenda]"></p><p><button type="button" class="button button-primary" id="gathering-bell-copy">' . esc_html__('Copy shortcode', 'the-gathering-bell') . '</button> <span id="gathering-bell-copy-status" role="status" aria-live="polite"></span></p></div><p><code>[gathering_bell_agenda days="7" limit="20"]</code> ' . esc_html__('shows up to 20 ongoing or future events, from today through the next six days.', 'the-gathering-bell') . ' <code>[gathering_bell_upcoming]</code> ' . esc_html__('uses the configured limit. Without days, it uses the synchronized horizon. The limit is applied after the date filter. The shortcode', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code> ' . esc_html__('uses the Appearance settings.', 'the-gathering-bell') . '</p></div>');
+        echo ('<p>' . esc_html__('Copy the generated code into a Divi text module or Shortcode block.', 'the-gathering-bell') . '</p><div id="gathering-bell-generator" style="max-width:700px"><p><label for="gathering-bell-type">' . esc_html__('Display type', 'the-gathering-bell') . '</label><br><select id="gathering-bell-type"><option value="gathering_bell_agenda">' . esc_html__('Pastoral agenda', 'the-gathering-bell') . '</option><option value="gathering_bell_upcoming">' . esc_html__('Upcoming events', 'the-gathering-bell') . '</option><option value="gathering_bell_calendar">' . esc_html__('Calendar view', 'the-gathering-bell') . '</option></select></p><div id="gathering-bell-list-options"><p><label for="gathering-bell-days">' . esc_html__('Period', 'the-gathering-bell') . '</label><br><select id="gathering-bell-days"><option value="">' . esc_html__('Entire configured horizon', 'the-gathering-bell') . '</option><option value="1">' . esc_html__('Today', 'the-gathering-bell') . '</option><option value="7">' . esc_html__('Today and the next 6 days', 'the-gathering-bell') . '</option><option value="30">' . esc_html__('Today and the next 29 days', 'the-gathering-bell') . '</option><option value="90">' . esc_html__('Today and the next 89 days', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-gen-limit">' . esc_html__('Event limit (optional)', 'the-gathering-bell') . '</label><br><input type="number" id="gathering-bell-gen-limit" min="1" max="500" placeholder="' . esc_attr__('Default', 'the-gathering-bell') . '"></p></div>') . CatalogAdmin::generator() . Display::generator_fields() . Freshness::generator_fields() . ('<p><label for="gathering-bell-gen-mode">' . esc_html__('Loading method', 'the-gathering-bell') . '</label><br><select id="gathering-bell-gen-mode"><option value="">' . esc_html__('Default', 'the-gathering-bell') . '</option><option value="dinamico">' . esc_html__('Dynamic', 'the-gathering-bell') . '</option><option value="servidor">' . esc_html__('Server', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-result">' . esc_html__('Shortcode', 'the-gathering-bell') . '</label><br><input type="text" readonly id="gathering-bell-result" class="large-text code" value="[gathering_bell_agenda]"></p><p><button type="button" class="button button-primary" id="gathering-bell-copy">' . esc_html__('Copy shortcode', 'the-gathering-bell') . '</button> <span id="gathering-bell-copy-status" role="status" aria-live="polite"></span></p></div><p><code>[gathering_bell_agenda days="7" limit="20"]</code> ' . esc_html__('shows up to 20 ongoing or future events, from today through the next six days.', 'the-gathering-bell') . ' <code>[gathering_bell_upcoming]</code> ' . esc_html__('uses the configured limit. Without days, it uses the synchronized horizon. The limit is applied after the date filter. The shortcode', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code> ' . esc_html__('uses the Appearance settings.', 'the-gathering-bell') . '</p></div>');
     }
     public static function diagnostics() {
         if (!current_user_can('manage_options')) return;
@@ -1070,6 +1079,7 @@ final class Core {
 }
 require_once __DIR__ . '/includes/class-publication.php';
 require_once __DIR__ . '/includes/class-source-catalog.php';
+require_once __DIR__ . '/includes/class-selection.php';
 require_once __DIR__ . '/includes/class-catalog-publication.php';
 require_once __DIR__ . '/includes/class-catalog-admin.php';
 require_once __DIR__ . '/includes/class-freshness.php';

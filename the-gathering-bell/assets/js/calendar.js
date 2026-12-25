@@ -59,6 +59,8 @@
                 const place = dialog.querySelector('.gathering-bell-event-location');
                 title.textContent = event.title;
                 date.textContent = event.extendedProps.dateLabel || '';
+                const sourceLabel = window.GatheringBellLive?.sourceLabel(event.extendedProps);
+                if (sourceLabel) date.append(document.createElement('br'),sourceLabel);
                 place.textContent = event.extendedProps.location || '';
                 place.hidden = !place.textContent;
                 lastFocus = element;
@@ -88,12 +90,22 @@
                     return {domNodes:[normal,compact]};
                 },
                 eventContent(info) {
-                    if (!info.view.type.startsWith('list')) return true;
+                    const label = window.GatheringBellLive?.sourceLabel(info.event.extendedProps);
+                    if (!info.view.type.startsWith('list')) {
+                        if (!label) return true;
+                        const title=document.createElement('span');
+                        title.textContent=info.event.title;
+                        const nodes=[];
+                        if (o.times && info.timeText) nodes.push(document.createTextNode(info.timeText+' '));
+                        nodes.push(title,document.createElement('br'),label);
+                        return {domNodes:nodes};
+                    }
                     const nodes=[];
                     if (info.timeText) {
                         const t=document.createElement('div'); t.className=(info.timeClass||'')+' gathering-bell-list-time'; t.textContent=info.timeText; nodes.push(t);
                     }
                     const title=document.createElement('div'); title.className=(info.titleClass||'')+' gathering-bell-list-title'; title.textContent=info.event.title;
+                    if (label) title.append(document.createElement('br'),label);
                     if (o.places && info.event.extendedProps.location) {
                         const loc=document.createElement('span'); loc.className='gathering-bell-list-location'; loc.textContent=info.event.extendedProps.location; title.appendChild(loc);
                     }

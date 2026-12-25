@@ -8,6 +8,14 @@ Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
+MC6 DEVELOPMENT REFERENCE
+
+All three shortcodes accept sources or fontes. Example [gathering_bell_agenda sources="0123456789abcdef0123456789abcdef"] and [gathering_bell_calendar fontes="0123456789abcdef0123456789abcdef,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]. Use the generator to select public calendars. Leaving the selection empty in the generator omits the parameter. An explicit empty value is invalid. The same selection applies to the HTML fallback.
+
+GET /wp-json/the-gathering-bell/v1/events, /upcoming and /info accept the same comma-separated source IDs. Use at most 50 entries of 32 hexadecimal characters each. ASCII spaces around IDs are ignored. Case and duplicates are normalized. The aliases are mutually exclusive. Malformed input returns 400. Any unknown, inactive or unauthorized ID returns 404 for the entire selection. The selector can only narrow the public view. Omitting it preserves the administrative selection. Filtered rows include extendedProps.source with id, name and color. Use include_source=1 to request metadata without a filter. The info route returns selected sources and never refreshes the cache.
+
+Enable federation export for each intended source in Settings. GET /wp-json/the-gathering-bell/federation/v1/events?start=2030-01-01&end=2030-02-01 reads the cache only. The interval includes the start and excludes the end, up to 93 days. A sources filter can narrow the export. The response includes version, timezone, coverage, sources and events. Coverage is complete or partial. An empty successful range returns 200. No eligible source returns 404 and no valid cache returns 503. Export consent does not prevent other public REST data from being consumed.
+
 MC5 DEVELOPMENT REFERENCE
 
 The instructions below describe the published single-calendar release. In the MC5 development tree, Settings offers explicit migration. Confirm only when a temporary interruption during cache rebuilding is acceptable. The initial calendar remains the default. Add only publication calendars shared with the same reader service account. Set an editorial name and identifying color, activate each calendar and authorize publication. A replacement requires new consent. Removing or disabling the default requires a new selection.

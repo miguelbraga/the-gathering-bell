@@ -3,6 +3,14 @@ Autor: Miguel Braga | GPL-2.0-or-later | Versão 1.0.0
 
 Publicação de uma agenda destinada à divulgação, a partir de um Google Calendar privado partilhado com uma Service Account (reader). Não ligar a agenda pastoral interna. Testar com dados fictícios antes da utilização em produção. WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. Sem Composer, SSH ou Cron externo. O FullCalendar 7.1.5 e os cinco temas permanecem incluídos localmente. A ativação em rede multisite não é suportada; a compatibilidade multisite ainda não foi validada.
 
+REFERÊNCIA DE DESENVOLVIMENTO MC6
+
+Os três shortcodes aceitam sources ou fontes. Exemplos [gathering_bell_agenda sources="0123456789abcdef0123456789abcdef"] e [gathering_bell_calendar fontes="0123456789abcdef0123456789abcdef,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]. Use o gerador para escolher calendários públicos. Sem seleção no gerador, o parâmetro é omitido. Um valor explicitamente vazio é inválido. A alternativa HTML mantém a seleção.
+
+Os pedidos GET a /wp-json/the-gathering-bell/v1/events, /upcoming e /info aceitam os mesmos IDs separados por vírgulas. Use até 50 entradas de 32 caracteres hexadecimais. Os espaços ASCII em redor dos IDs são ignorados. A normalização converte para minúsculas e remove duplicados. Os aliases são mutuamente exclusivos. Um valor malformado devolve 400. Um ID desconhecido, inativo ou não autorizado devolve 404 para toda a seleção. O filtro apenas restringe a vista pública. A omissão preserva a escolha administrativa. Os eventos filtrados incluem extendedProps.source com id, name e color. Use include_source=1 para obter metadados sem filtro. O endpoint info devolve as fontes selecionadas e nunca atualiza a cache.
+
+Ative a exportação para federação em Definições para cada fonte pretendida. GET /wp-json/the-gathering-bell/federation/v1/events?start=2030-01-01&end=2030-02-01 consulta apenas a cache. O intervalo inclui o início e exclui o fim, até 93 dias. O filtro sources pode restringir a exportação. A resposta inclui version, timezone, coverage, sources e events. A cobertura é complete ou partial. Um intervalo vazio válido devolve 200. Sem fontes elegíveis devolve 404 e sem cache válida devolve 503. A seleção editorial para federação não impede o consumo da restante informação já disponibilizada pela REST pública.
+
 REFERÊNCIA DE DESENVOLVIMENTO MC5
 
 As instruções da versão publicada abaixo descrevem um único calendário. Na versão de desenvolvimento MC5, a migração é opcional em Definições. Confirme apenas se puder aceitar uma interrupção temporária enquanto a cache é reconstruída. O calendário inicial continua predefinido. Adicione apenas calendários de divulgação partilhados com a mesma conta de serviço como leitora. Defina o nome editorial e a cor, ative cada calendário e autorize a publicação. Uma substituição exige nova autorização. Ao retirar ou desativar o calendário predefinido, escolha outro explicitamente.

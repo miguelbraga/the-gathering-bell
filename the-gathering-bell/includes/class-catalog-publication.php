@@ -54,7 +54,7 @@ final class CatalogPublication {
     }
 
     /** Rotate ties after the last attempted source and prioritize the earliest expiry. */
-    public static function due(array $data, array $settings, string $trigger): array {
+    public static function due(array $data, array $settings, string $trigger, ?array $selected = null): array {
         $keys = array_keys($data['sources']);
         $position = array_search($data['cursor'], $keys, true);
         if ($position !== false) {
@@ -63,6 +63,7 @@ final class CatalogPublication {
         $now = time();
         $due = [];
         foreach ($keys as $key) {
+            if ($selected !== null && !in_array($key,$selected,true)) continue;
             $entry = $data['sources'][$key];
             $cache = self::snapshot($data, $settings, $key);
             if ($trigger !== 'manual' && (($entry['next'] ?? 0) > $now
@@ -85,24 +86,27 @@ final class CatalogPublication {
         return is_string($json) && strlen($json) <= self::MAX_BYTES;
     }
 
-    public static function view(array $data, array $settings, array $denied): array {
-        $catalog = $settings['catalog'];
-        if (empty($catalog['aggregate'])) {
-            $key = $catalog['default'];
-            return is_string($key) && !isset($denied[$key]) ? self::snapshot($data, $settings, $key) : [];
-        }
+    public static function view(array $data, array $settings, array $denied, ?array $keys = null): array {
+        if (!Selection::authorized($settings, $keys)) return [];
+        $scope = Selection::scope($settings);
+        if ($keys !== null) $scope = array_intersect_key($scope, array_flip($keys));
+        $identify = $keys !== null || !empty($settings['catalog']['aggregate']);
         $events = [];
         $oldest = null;
         $partial = false;
-        foreach ($catalog['sources'] as $key=>$source) {
-            if (!$source['active'] || !$source['publish']) continue;
+        foreach ($scope as $key=>$identity) {
             $cache = isset($denied[$key]) ? [] : self::snapshot($data, $settings, $key);
             if (!$cache) {
                 $partial = true;
                 continue;
             }
+            if (!$identify) return $cache;
             $oldest = min($oldest ?? $cache['at'], $cache['at']);
-            foreach ($cache['events'] as $event) $events[] = $event;
+            foreach ($cache['events'] as $event) {
+                if (!is_array($event)) continue;
+                $event['source'] = $identity;
+                $events[] = $event;
+            }
         }
         if ($oldest === null) return [];
         return ['at'=>$oldest, 'events'=>RestApi::ordered($events), 'partial'=>$partial];

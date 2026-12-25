@@ -11,6 +11,16 @@
     function update() {
         const tag = ['gathering_bell_upcoming','gathering_bell_calendar'].includes(type.value) ? type.value : 'gathering_bell_agenda';
         const args = [];
+        const sources = root.querySelector('#gathering-bell-gen-sources');
+        if (sources && sources.selectedOptions.length) {
+            const ids = Array.from(sources.selectedOptions, option => option.value);
+            if (ids.length > 50 || ids.some(id => !/^[0-9a-f]{32}$/.test(id))) {
+                status.textContent = __("Select up to 50 calendars.", 'the-gathering-bell');
+                result.value = '';
+                return false;
+            }
+            args.push(`sources="${ids.join(',')}"`);
+        }
         const graphical = tag === 'gathering_bell_calendar';
         root.querySelector('#gathering-bell-list-options').hidden=graphical;
         root.querySelector('#gathering-bell-calendar-options').hidden=!graphical;

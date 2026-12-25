@@ -6,6 +6,16 @@ use InvalidArgumentException;
 if (!defined('ABSPATH')) exit;
 
 final class CatalogAdmin {
+    public static function generator(): string {
+        $scope = Selection::scope(Core::settings());
+        if (!$scope) return '';
+        $html = '<p><label for="gathering-bell-gen-sources">'.esc_html__('Calendars', 'the-gathering-bell').
+            '</label><br><select multiple id="gathering-bell-gen-sources">';
+        foreach ($scope as $source) {
+            $html .= '<option value="'.esc_attr($source['id']).'">'.esc_html($source['name']).'</option>';
+        }
+        return $html.'</select><br>'.esc_html__('Leave unselected to use the public view.', 'the-gathering-bell').'</p>';
+    }
     public static function change(array $settings, string $operation, array $input): array {
         $catalog = SourceCatalog::read($settings);
         $key = $input['source'] ?? '';
@@ -20,18 +30,18 @@ final class CatalogAdmin {
             foreach (['name','google_id','color'] as $field) {
                 if (!is_string($input[$field] ?? null)) throw new InvalidArgumentException();
             }
-            foreach (['active','publish'] as $field) {
+            foreach (['active','publish','federate'] as $field) {
                 if (isset($input[$field]) && $input[$field] !== '1') throw new InvalidArgumentException();
             }
             $id = $input['google_id'];
             $name = $input['name'];
             $active = isset($input['active']);
             $publish = isset($input['publish']);
+            $federate = isset($input['federate']);
             if ($key === '') {
-                $key = $catalog->add($id, $name, $active, $publish);
+                $key = $catalog->add($id, $name, $active, $publish, $federate);
             } else {
-                $key = $catalog->change($key, $id, $name, $active, $publish,
-                    $active && $publish && ($settings['catalog']['sources'][$key]['federate'] ?? false));
+                $key = $catalog->change($key, $id, $name, $active, $publish, $federate);
             }
             $catalog->setColor($key, $input['color']);
         } else {
@@ -73,10 +83,12 @@ final class CatalogAdmin {
             echo '<p><label>'.esc_html($label).' <input required type="'.($name==='color' ? 'color' : 'text').
                 '" name="'.esc_attr($name).'" value="'.esc_attr($source[$name] ?? ($name==='color' ? '#0B3D6E' : '')).'"></label></p>';
         }
-        foreach (['active'=>__('Active', 'the-gathering-bell'), 'publish'=>__('Authorize publication', 'the-gathering-bell')] as $name=>$label) {
+        foreach (['active'=>__('Active', 'the-gathering-bell'), 'publish'=>__('Authorize publication', 'the-gathering-bell'),
+            'federate'=>__('Include in federation export', 'the-gathering-bell')] as $name=>$label) {
             echo '<p><label><input type="checkbox" name="'.esc_attr($name).'" value="1" '.
                 checked($source[$name] ?? false, true, false).'> '.esc_html($label).'</label></p>';
         }
+        echo '<p>'.esc_html__('The export includes only selected public calendars. Other public events remain available through the REST API.', 'the-gathering-bell').'</p>';
         submit_button($key === '' ? $title : __('Save calendar', 'the-gathering-bell'));
         echo '</form>';
         if ($key !== '') {

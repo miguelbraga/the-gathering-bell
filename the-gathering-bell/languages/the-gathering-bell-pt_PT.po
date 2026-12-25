@@ -1275,3 +1275,27 @@ msgstr "As definições do calendário ou o estado da sincronização mudaram. R
 #: includes/class-catalog-admin.php
 msgid "Shared credentials"
 msgstr "Credenciais partilhadas"
+
+#: includes/class-catalog-admin.php
+msgid "Calendars"
+msgstr "Calendários"
+
+#: includes/class-catalog-admin.php
+msgid "Leave unselected to use the public view."
+msgstr "Deixe sem seleção para utilizar a vista pública."
+
+#: includes/class-catalog-admin.php
+msgid "Include in federation export"
+msgstr "Incluir na exportação para federação"
+
+#: includes/class-catalog-admin.php
+msgid "The export includes only selected public calendars. Other public events remain available through the REST API."
+msgstr "A exportação inclui apenas os calendários públicos selecionados. Os restantes eventos públicos continuam disponíveis através da API REST."
+
+#: includes/class-rest-api.php
+msgid "Calendar not found."
+msgstr "Calendário não encontrado."
+
+#: admin-shortcodes.js
+msgid "Select up to 50 calendars."
+msgstr "Selecione até 50 calendários."

@@ -94,7 +94,7 @@ final class Display {
         // Derive upper limit from last successful snapshot, not from a later page visit.
         $months=(int)Core::settings()['months'];
         $until=(new DateTimeImmutable('@'.$cache['at']))->setTimezone($tz)->modify('+'.$months.' months');
-        $events=RestApi::rows($cache,$now,$until->getTimestamp(),$now,$tz);
+        $events=RestApi::rows($cache,$now,$until->getTimestamp(),$now,$tz,5000,true);
         // FullCalendar 7 uses named zones; fixed WP offset uses a UTC wall-clock projection.
         $zone=$tz->getName(); $fixed=preg_match('/^[+-]\d{2}:\d{2}$/D',$zone)===1;
         if($fixed) foreach($events as &$e) { if(!$e['allDay']) { $e['start']=substr($e['start'],0,19).'Z'; $e['end']=substr($e['end'],0,19).'Z'; } } unset($e);
@@ -103,29 +103,35 @@ final class Display {
     }
     public static function shortcode($atts=[],$content=null,$tag='') {
         $atts=Core::attributes($atts);
+        try {
+            $keys=Selection::resolve($atts);
+        } catch (\InvalidArgumentException $e) {
+            return '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
+        }
         $dynamic=Integration::mode($atts)==='dinamico';
         $fresh=Freshness::options($atts); Freshness::asset();
         $footer=Freshness::markup($fresh,null,true);
         if($dynamic) {
             Integration::assets();
             $opts=self::options($atts); $opts['textColor']=self::text_color($opts['color']);
-            $p=['options'=>$opts,'source'=>Integration::source()];
-            $fallback=Integration::fallback(['limit'=>500,'days'=>0]+$fresh,'gathering-bell-calendar-fallback');
+            $p=['options'=>$opts,'source'=>Integration::source($keys)];
+            $fallback=Integration::fallback(['limit'=>500,'days'=>0]+$fresh+Selection::params($keys),'gathering-bell-calendar-fallback');
         } else {
             Core::prevent_page_cache();
-            $cache=Core::public_cache();
+            $cache=Core::public_cache($keys);
             $meta=Freshness::metadata($cache);
             if (!$meta) $cache=[];
             $footer=Freshness::markup($fresh,$meta,false,!empty($cache['partial']));
             if (!$cache) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>').$footer.'</div>';
             $p=self::payload($cache,Core::display_timezone(),time(),self::options($atts));
+            if ($keys !== null || !empty(Core::settings()['catalog']['aggregate'])) Integration::assets();
             $fallback='<div class="gathering-bell-calendar-fallback">';
             if (!$p['events']) $fallback.=('<p>' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>');
             else { $fallback.='<ul class="gathering-bell-agenda">'; foreach(array_slice($p['events'],0,500) as $e) { $x=$e['extendedProps']; $fallback.='<li><strong>'.esc_html($e['title']).'</strong><br><span>'.esc_html($x['dateLabel']).'</span>'.($x['location']!==''?'<br><span>'.esc_html($x['location']).'</span>':'').'</li>'; } $fallback.='</ul>'; if(count($p['events'])>500) $fallback.=('<p>' . esc_html__('Showing the first 500 events.', 'the-gathering-bell') . '</p>'); }
             $fallback.='</div>';
         }
         $assets=self::asset_paths($p['options']['design']);
-        if (!self::ready($p['options']['design'])) return $dynamic?Integration::list_shortcode(['limite'=>500]+$fresh,'gathering_bell_agenda'):'<div class="gathering-bell-server-list">'.$fallback.$footer.'</div>';
+        if (!self::ready($p['options']['design'])) return $dynamic?Integration::list_shortcode(['limite'=>500]+$fresh,'gathering_bell_agenda',$keys):'<div class="gathering-bell-server-list">'.$fallback.$footer.'</div>';
         wp_enqueue_style('gathering-bell-fc-skeleton',self::url('vendor/'.$assets['skeleton']),[],self::FC);
         wp_enqueue_style('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_css']),['gathering-bell-fc-skeleton'],self::FC);
         wp_enqueue_style('gathering-bell-fc-palette',self::url('vendor/'.$assets['palette']),['gathering-bell-fc-theme'],self::FC);
@@ -133,7 +139,8 @@ final class Display {
         wp_enqueue_script('gathering-bell-fc-standard',self::url('vendor/'.$assets['core']),[],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-locales',self::url('vendor/'.$assets['locale']),['gathering-bell-fc-standard'],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_js']),['gathering-bell-fc-standard'],self::FC,true);
-        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$dynamic?['gathering-bell-frontend']:[]),Core::VERSION . '-list1');
+        $live = $dynamic || $keys !== null || !empty(Core::settings()['catalog']['aggregate']);
+        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$live?['gathering-bell-frontend']:[]),Core::VERSION . '-list1');
         $p['locale']=Core::locale();
         $p['hour12']=!preg_match('/[HG]/',Core::time_format());
         $json=wp_json_encode($p,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
