@@ -36,7 +36,6 @@ $wpdb = new class {
     }
 };
 require __DIR__.'/../the-gathering-bell/the-gathering-bell.php';
-require __DIR__.'/../the-gathering-bell/includes/class-source-catalog.php';
 
 function check(bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException($label);

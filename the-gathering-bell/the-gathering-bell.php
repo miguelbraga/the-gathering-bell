@@ -154,7 +154,7 @@ final class Core {
         if ($saved instanceof \stdClass) return $defaults;
         // A staged catalog must never fall back to the calendar constant.
         if (!is_array($saved)) return array_replace($defaults, ['id'=>null]);
-        if (array_key_exists('catalog', $saved)) return array_replace($defaults, ['id'=>null, 'catalog'=>$saved['catalog']]);
+        if (array_key_exists('catalog', $saved)) return array_replace($defaults, $saved, ['id'=>null]);
         $settings = array_replace($defaults, $saved);
         $settings['id'] = self::validate_calendar_id($settings['id']);
         return $settings;
@@ -166,7 +166,9 @@ final class Core {
     }
     private static function read_publication_settings() {
         $raw = Publication::raw(self::SETTINGS);
-        self::$config = self::settings_from($raw === null ? new \stdClass() : maybe_unserialize($raw));
+        $saved = $raw === null ? new \stdClass() : maybe_unserialize($raw);
+        self::$config = self::settings_from($saved);
+        return $saved;
     }
     private static function initialize_settings() {
         $missing = new \stdClass();
@@ -230,8 +232,8 @@ final class Core {
         $id = self::config_id();
         return $id !== null && $id !== '';
     }
-    private static function fingerprint(): ?string {
-        $id = self::config_id();
+    public static function fingerprint(?string $id = null): ?string {
+        $id ??= self::config_id();
         if ($id === null) return null;
         $tz = self::timezone()->getName(); $months = (int) self::settings()['months'];
         // Preserve the fingerprint of compatible The Gathering Bell snapshots.
@@ -451,7 +453,7 @@ final class Core {
     private static function release($lease) {
         $data = $lease['data'];
         $data['until'] = 0;
-        Publication::replace($lease, $data);
+        return Publication::replace($lease, $data) !== false;
     }
     private static function eligible($source, $data) {
         if (!self::calendar_connected()) return false;
@@ -462,14 +464,47 @@ final class Core {
         $state = $data['state'] ?? [];
         return ($state['calendar'] ?? '') !== self::fingerprint() || ($state['ok'] ?? true) || time() - (int) ($state['at'] ?? 0) >= self::RETRY;
     }
+    /** Explicit integration entry point. No activation, admin or cron hook invokes migration. */
+    public static function migrateCatalog(): bool {
+        $lease = self::acquire();
+        if (!$lease) return false;
+        try {
+            if (($lease['data']['schema'] ?? null) !== CatalogPublication::SCHEMA) {
+                $pending = Publication::replace($lease, ['active'=>true, 'until'=>$lease['data']['until'],
+                    'schema'=>CatalogPublication::SCHEMA, 'sources'=>[], 'token'=>null]);
+                if (!$pending) return false;
+                $lease = $pending;
+            }
+            if ($lease['data']['until'] <= time() || !SourceCatalog::migrateOption()) return false;
+            self::read_publication_settings();
+            $ready = CatalogPublication::prepare($lease);
+            if (!$ready) return false;
+            $lease = $ready;
+            $released = self::release($lease);
+            $lease = null;
+            return $released;
+        } catch (\InvalidArgumentException $e) {
+            return false;
+        } finally {
+            self::read_publication_settings();
+            if ($lease && $lease['data']['until'] > time()) {
+                self::release($lease);
+            }
+        }
+    }
     public static function sync($source = 'cron') {
         $row = Publication::read();
         if (!$row || !$row['data']['active']) return;
         self::read_publication_settings();
+        if (array_key_exists('catalog', self::settings()) || isset($row['data']['schema'])) return;
         if (self::calendar_connected() && !self::eligible($source, $row['data'])) return;
         $lease = self::acquire();
         if (!$lease) return;
         $data = $lease['data'];
+        if (isset($data['schema'])) {
+            self::release($lease);
+            return;
+        }
         $started = microtime(true);
         $deadline = $started + ($source === 'front' ? self::FRONT_BUDGET : self::WORKER_BUDGET);
         $settled = false;
@@ -524,8 +559,14 @@ final class Core {
     }
     private static function cache() {
         $row = Publication::read();
-        self::read_publication_settings();
-        return !self::$publication_denied && $row && $row['data']['active'] ? self::snapshot($row['data']) : [];
+        $settings = self::read_publication_settings();
+        if (self::$publication_denied || !$row || !$row['data']['active']) return [];
+        if (isset($row['data']['schema'])) {
+            if (!is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return [];
+            $key = $settings['catalog']['default'] ?? null;
+            return is_string($key) ? CatalogPublication::snapshot($row['data'], $settings, $key) : [];
+        }
+        return self::snapshot($row['data']);
     }
     public static function public_cache() {
         $cache = self::cache();
@@ -649,7 +690,7 @@ final class Core {
         $status = 'saved';
         try {
             self::read_publication_settings();
-            if (array_key_exists('catalog', self::settings())) {
+            if (isset($lease['data']['schema']) || array_key_exists('catalog', self::settings())) {
                 $status = 'save_error';
             } elseif (self::config_id() === null && $new['id'] === '' && ($input['disconnect_invalid'] ?? null) !== '1') {
                 $status = 'invalid';
@@ -751,6 +792,8 @@ final class Core {
     }
 }
 require_once __DIR__ . '/includes/class-publication.php';
+require_once __DIR__ . '/includes/class-source-catalog.php';
+require_once __DIR__ . '/includes/class-catalog-publication.php';
 require_once __DIR__ . '/includes/class-freshness.php';
 require_once __DIR__ . '/includes/class-display.php';
 require_once __DIR__ . '/includes/class-integration.php';

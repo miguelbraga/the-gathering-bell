@@ -5,14 +5,15 @@ use InvalidArgumentException;
 
 if (!defined('ABSPATH')) exit;
 
-/** MC3 settings transformations. The singular runtime does not load this class. */
+/** Versioned settings for a single installation. */
 final class SourceCatalog {
     private const VERSION = 1;
 
     private function __construct(
         private array $sources,
         private ?string $default,
-        private bool $invalid
+        private bool $invalid,
+        private string $installation
     ) {}
 
     private static function requireValid(bool $condition): void {
@@ -27,6 +28,8 @@ final class SourceCatalog {
         $catalog = $settings['catalog'] ?? null;
         self::requireValid(!array_key_exists('id', $settings) && is_array($catalog)
             && ($catalog['version'] ?? null) === self::VERSION
+            && is_string($catalog['installation'] ?? null)
+            && preg_match('/^[a-f0-9]{32}$/D', $catalog['installation'])
             && is_array($catalog['sources'] ?? null) && is_bool($catalog['invalid'] ?? null)
             && array_key_exists('default', $catalog));
         $ids = [];
@@ -45,7 +48,7 @@ final class SourceCatalog {
         self::requireValid($default === null || (is_string($default)
             && isset($catalog['sources'][$default]) && self::available($catalog['sources'][$default])));
         self::requireValid(!$catalog['invalid'] || !$catalog['sources']);
-        return new self($catalog['sources'], $default, $catalog['invalid']);
+        return new self($catalog['sources'], $default, $catalog['invalid'], $catalog['installation']);
     }
 
     /** Run only under the publication lease after the catalog-aware runtime is installed. */
@@ -81,7 +84,7 @@ final class SourceCatalog {
         $settings = array_replace($defaults, is_array($saved) ? $saved : []);
         $id = $saved === null || is_array($saved)
             ? Core::validate_calendar_id($settings['id'] ?? null) : null;
-        $catalog = new self([], null, $id === null);
+        $catalog = new self([], null, $id === null, bin2hex(random_bytes(16)));
         if ($id !== null && $id !== '') {
             $name = $settings['name'] ?? '';
             $catalog->default = $catalog->add($id, is_string($name) && trim($name) !== ''
@@ -93,7 +96,7 @@ final class SourceCatalog {
     public function settings(array $settings): array {
         unset($settings['id']);
         $settings['catalog'] = [
-            'version' => self::VERSION, 'sources' => $this->sources,
+            'version' => self::VERSION, 'installation' => $this->installation, 'sources' => $this->sources,
             'default' => $this->default, 'invalid' => $this->invalid,
         ];
         return $settings;
