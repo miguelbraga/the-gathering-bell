@@ -6,6 +6,8 @@ use TheGatheringBell\SourceCatalog;
 ob_start();
 require __DIR__.'/mc4.php';
 function __($s, $domain='') { return $s; }
+function wp_date($format, $time, $tz) { return (new DateTimeImmutable('@'.$time))->setTimezone($tz)->format($format); }
+function wp_timezone() { return new DateTimeZone('Europe/Lisbon'); }
 function esc_html__($s,$domain='') { return esc_html($s); }
 function esc_html($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($s) { return esc_html($s); }
@@ -75,3 +77,23 @@ $wpdb->fail = null;
 Core::sync();
 check(Core::peek_public_cache()['events']===[], 'reconciled');
 echo "PASS MC5.1 $checks checks\n";
+
+$checks = 0;
+[$a,$b] = calendars(2);
+$responses = [page([$event]),page([$event])];
+check(postCatalog('sync')==='attempt' && count($calls)===2, 'sync all');
+$prior = authority();
+check(postCatalog('clear',['source'=>$a])==='cleared' && !Core::peek_public_cache(), 'clear one');
+check(authority()['sources'][$b]===$prior['sources'][$b], 'other cache intact');
+check(postCatalog('sync',['source'=>$a])==='attempt' && count($calls)===3 && Core::peek_public_cache(), 'single sync');
+check(postCatalog('clear',['source'=>'unknown'])==='invalid', 'unknown');
+check(postCatalog('clear',['source'=>$a],$prior['revision'])==='stale', 'stale clear');
+check(postCatalog('clear')==='cleared' && !authority()['sources'][$b]['snapshot'], 'clear all');
+$responses = [page([array_replace($event,['summary'=>str_repeat('x',2200000)])])];
+postCatalog('sync',['source'=>$a]);
+check(authority()['sources'][$a]['state']['failure']==='capacity' && !authority()['sources'][$a]['last_success'], 'capacity');
+ob_start();
+TheGatheringBell\CatalogAdmin::diagnostics(settings(), authority());
+$diagnostics = ob_get_clean();
+check(str_contains($diagnostics,'No valid cache.') && !str_contains($diagnostics,'example.org'), 'diagnostics');
+echo "PASS MC5.2 $checks checks\n";

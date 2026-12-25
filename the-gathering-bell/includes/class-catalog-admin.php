@@ -87,6 +87,71 @@ final class CatalogAdmin {
         echo '</details>';
     }
 
+    private static function actions(string $revision, string $key = ''): void {
+        foreach (['sync'=>__('Synchronize now', 'the-gathering-bell'),
+            'clear'=>__('Clear cache and diagnostics', 'the-gathering-bell')] as $op=>$label) {
+            self::form($op, $revision, $key);
+            submit_button($label, 'secondary');
+            echo '</form>';
+        }
+    }
+
+    private static function date(?int $time): string {
+        return $time ? wp_date(Core::date_format().' '.Core::time_format(), $time, Core::display_timezone())
+            : __('No data', 'the-gathering-bell');
+    }
+
+    public static function diagnostics(array $settings, array $data): void {
+        $valid = $count = 0;
+        $results = [
+            'capacity'=>__('Synchronization budget exceeded.', 'the-gathering-bell'),
+            'identity'=>__('Shared credentials rejected.', 'the-gathering-bell'),
+            'authorization'=>__('Calendar access denied.', 'the-gathering-bell'),
+            'quota'=>__('Google request limit reached.', 'the-gathering-bell'),
+            'temporary'=>__('Temporary synchronization failure.', 'the-gathering-bell'),
+        ];
+        $origins = ['front'=>__('On demand', 'the-gathering-bell'), 'manual'=>__('Manual', 'the-gathering-bell'), 'cron'=>'WP-Cron'];
+        foreach ($settings['catalog']['sources'] as $key=>$source) {
+            $entry = $data['sources'][$key] ?? [];
+            $state = $entry['state'] ?? [];
+            $cache = CatalogPublication::snapshot($data, $settings, $key);
+            $last = $entry['last_success'] ?? $entry['snapshot']['at'] ?? null;
+            $expiry = $last ? $last + $settings['max_age'] * 60 : null;
+            $valid += (int)(bool)$cache;
+            $events = count($cache['events'] ?? []);
+            $count += $events;
+            $status = $cache ? __('Valid', 'the-gathering-bell') : ($expiry && $expiry <= time()
+                ? __('Expired', 'the-gathering-bell') : __('No data', 'the-gathering-bell'));
+            $result = !empty($state['ok']) ? Core::diagnostic_message('Synchronization completed.')
+                : ($results[$state['failure'] ?? ''] ?? __('No data', 'the-gathering-bell'));
+            if (!$cache && ($state['failure'] ?? '') === 'capacity') {
+                $result = __('No valid cache. The calendar exceeds the available synchronization budget.', 'the-gathering-bell');
+            }
+            echo '<h2>'.esc_html($source['name']).'</h2><table class="widefat striped"><tbody>';
+            $rows = [
+                __('Active', 'the-gathering-bell')=>$source['active'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
+                __('Publication authorized', 'the-gathering-bell')=>$source['publish'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
+                __('Cached events', 'the-gathering-bell')=>$events,
+                __('Last attempt', 'the-gathering-bell')=>self::date($state['at'] ?? null),
+                __('Last successful synchronization', 'the-gathering-bell')=>self::date($last),
+                __('Cache status', 'the-gathering-bell')=>$status,
+                __('Expiry', 'the-gathering-bell')=>self::date($expiry),
+                __('Last attempt source', 'the-gathering-bell')=>$origins[$state['source'] ?? ''] ?? __('No data', 'the-gathering-bell'),
+                __('Result', 'the-gathering-bell')=>$result,
+            ];
+            foreach ($rows as $label=>$value) {
+                echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html((string)$value).'</td></tr>';
+            }
+            echo '</tbody></table>';
+            if ($entry) self::actions($data['revision'], $key);
+        }
+        echo '<h2>'.esc_html__('All authorized calendars', 'the-gathering-bell').'</h2><p>'.
+            esc_html__('Valid caches', 'the-gathering-bell').' '.esc_html($valid.'/'.count($data['sources'])).' · '.
+            esc_html__('Cached events', 'the-gathering-bell').' '.esc_html((string)$count).'</p>';
+        echo '<p>'.esc_html__('Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total.', 'the-gathering-bell').'</p>';
+        if ($data['sources']) self::actions($data['revision']);
+    }
+
     public static function settings(array $catalog, string $revision): void {
         echo '<h2>'.esc_html__('Multiple calendars', 'the-gathering-bell').'</h2><p>'.
             esc_html__('Share only publication calendars with the same service account as a reader. Replacing a Google Calendar ID requires new authorization and selection.', 'the-gathering-bell').'</p>';

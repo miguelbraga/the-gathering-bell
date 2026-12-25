@@ -544,11 +544,11 @@ final class Core {
             }
         }
     }
-    private static function syncCatalog(string $trigger): void {
+    private static function syncCatalog(string $trigger, ?string $target = null, ?string $expected = null): void {
         if ($trigger === 'front' && !self::settings()['on_demand']) return;
         // Leave time for the final conditional write, read-back and lease release.
         $deadline = microtime(true) + ($trigger === 'front' ? self::FRONT_BUDGET - 1 : self::WORKER_BUDGET - 2);
-        $lease = self::acquire();
+        $lease = self::acquire($expected);
         if (!$lease) return;
         try {
             $settings = self::read_publication_settings();
@@ -562,6 +562,10 @@ final class Core {
                 if (!CatalogPublication::matches($lease['data'], $settings)) return;
             }
             $due = CatalogPublication::due($lease['data'], $settings, $trigger);
+            if ($target !== null) {
+                if (!isset($lease['data']['sources'][$target])) return;
+                $due = [$target];
+            }
             $credentials = null;
             $remaining = self::MAX_PAGES;
             $renewed = false;
@@ -583,6 +587,7 @@ final class Core {
                         $settings['catalog']['sources'][$key]['google_id'], $credentials, $remaining, $renewed);
                     if (microtime(true) > $deadline) throw new SyncError('Synchronization time limit reached.');
                     $entry['snapshot'] = ['schema'=>2, 'at'=>time(), 'calendar'=>$entry['fingerprint'], 'events'=>$events];
+                    $entry['last_success'] = $entry['snapshot']['at'];
                     $message = 'Synchronization completed.';
                     $ok = true;
                 } catch (Throwable $e) {
@@ -608,12 +613,20 @@ final class Core {
                 }
                 $entry['state'] = ['at'=>time(), 'ok'=>$ok, 'source'=>$trigger,
                     'duration'=>microtime(true)-$started, 'message'=>$message];
+                if (!$ok) {
+                    $entry['state']['failure'] = $shared ? 'identity' : ($revoked ? 'authorization' : 'temporary');
+                    if ($e instanceof SyncError && $e->getCode() === 429) $entry['state']['failure'] = 'quota';
+                    if (in_array($message, ['Page limit reached; no partial event list was published.',
+                        'Synchronization time limit reached.'], true)) $entry['state']['failure'] = 'capacity';
+                }
                 $entry['next'] = time() + ($ok ? self::fresh() : self::RETRY);
                 $data['sources'][$key] = $entry;
                 $data['cursor'] = $key;
                 if ($ok && !CatalogPublication::fits($data)) {
                     $data['sources'][$key]['snapshot'] = CatalogPublication::snapshot($lease['data'], $settings, $key);
                     $data['sources'][$key]['state']['ok'] = false;
+                    $data['sources'][$key]['state']['failure'] = 'capacity';
+                    $data['sources'][$key]['last_success'] = $lease['data']['sources'][$key]['last_success'] ?? null;
                     $data['sources'][$key]['state']['message'] = 'Page limit reached; no partial event list was published.';
                     $data['sources'][$key]['next'] = time() + self::RETRY;
                 }
@@ -795,7 +808,7 @@ final class Core {
     }
     public static function catalogPost(): void {
         $operation = $_POST['operation'] ?? '';
-        if (!is_string($operation) || !in_array($operation, ['migrate','save','remove','select','policy'], true)) {
+        if (!is_string($operation) || !in_array($operation, ['migrate','save','remove','select','policy','sync','clear'], true)) {
             wp_die(esc_html__('Invalid request.', 'the-gathering-bell'), '', ['response'=>400]);
         }
         self::authorize_admin_post('gathering_bell_catalog_'.$operation);
@@ -807,13 +820,25 @@ final class Core {
                 if (($input['confirm'] ?? null) === '1') {
                     $status = self::migrateCatalog($revision) ? 'saved' : 'save_error';
                 }
+            } elseif (in_array($operation, ['sync','clear'], true)) {
+                $status = self::catalogAction($operation, $revision, $input['source'] ?? null);
             } else {
                 $status = self::changeCatalog($revision, $operation, $input);
             }
         }
-        self::redirect('gathering-bell-settings', $status);
+        self::redirect(in_array($operation, ['sync','clear'], true) ? 'gathering-bell-diagnostics' : 'gathering-bell-settings', $status);
     }
 
+    private static function catalogAction(string $operation, string $revision, mixed $target): string {
+        $row = Publication::read();
+        $settings = self::read_publication_settings();
+        if (!$row || !$row['data']['active'] || $row['data']['revision'] !== $revision
+            || !is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return 'stale';
+        if ($target !== null && (!is_string($target) || !isset($row['data']['sources'][$target]))) return 'invalid';
+        if ($operation === 'clear') return self::clearCache($revision, $target);
+        self::syncCatalog('manual', $target, $revision);
+        return 'attempt';
+    }
     private static function changeCatalog(string $revision, string $operation, array $input): string {
         $lease = self::acquire($revision);
         if (!$lease) return 'stale';
@@ -866,18 +891,23 @@ final class Core {
     }
     public static function clear() {
         self::authorize_admin_post('gathering_bell_clear');
-        $lease = self::acquire();
-        if (!$lease) self::redirect('gathering-bell-diagnostics', 'busy');
+        self::redirect('gathering-bell-diagnostics', self::clearCache());
+    }
+    private static function clearCache(?string $expected = null, ?string $target = null): string {
+        $lease = self::acquire($expected);
+        if (!$lease) return 'busy';
         $data = $lease['data'];
-        $data['snapshot'] = $data['state'] = [];
+        if (!isset($data['schema'])) $data['snapshot'] = $data['state'] = [];
         foreach ($data['sources'] ?? [] as $key=>$entry) {
+            if ($target !== null && $target !== $key) continue;
             $data['sources'][$key]['snapshot'] = $data['sources'][$key]['state'] = [];
+            unset($data['sources'][$key]['last_success']);
             $data['sources'][$key]['next'] = 0;
         }
         $data['until'] = 0;
         $cleared = Publication::replace($lease, $data);
         if (!$cleared) self::release($lease);
-        self::redirect('gathering-bell-diagnostics', $cleared ? 'cleared' : 'busy');
+        return $cleared ? 'cleared' : 'busy';
     }
     public static function validate_settings($input) {
         if (!is_array($input)) return null;
@@ -1016,7 +1046,27 @@ final class Core {
     }
     public static function diagnostics() {
         if (!current_user_can('manage_options')) return;
-        self::header(__('Diagnostics', 'the-gathering-bell')); $cache = self::cache(); $state = (Publication::read()['data']['state'] ?? []); $tz = self::timezone();
+        self::header(__('Diagnostics', 'the-gathering-bell'));
+        $settings = self::read_publication_settings();
+        if (isset($settings['catalog'])) {
+            $row = Publication::read();
+            if (!$row || !$row['data']['active'] || !CatalogPublication::matches($row['data'], $settings)) {
+                echo '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p></div>';
+                return;
+            }
+            try {
+                self::credentials();
+                $credentials = __('Available', 'the-gathering-bell');
+            } catch (Throwable $e) {
+                $credentials = __('Unavailable', 'the-gathering-bell');
+            }
+            self::table([__('Shared credentials', 'the-gathering-bell')=>$credentials,
+                __('Lock', 'the-gathering-bell')=>$row['data']['until'] > time() ? __('Running', 'the-gathering-bell') : __('Free', 'the-gathering-bell')]);
+            CatalogAdmin::diagnostics($settings, $row['data']);
+            echo '</div>';
+            return;
+        }
+        $cache = self::cache(); $state = (Publication::read()['data']['state'] ?? []); $tz = self::timezone();
         if (($state['calendar'] ?? '') !== self::fingerprint()) $state = [];
         $event = wp_get_scheduled_event(self::HOOK); $publication = Publication::read()['data'] ?? []; $lock = $publication['until'] ?? 0; $token = $publication['token'] ?? null;
         $sources = ['cron'=>'WP-Cron','front'=>__('On demand', 'the-gathering-bell'),'manual'=>__('Manual', 'the-gathering-bell')];
