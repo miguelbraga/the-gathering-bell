@@ -22,7 +22,8 @@ use \WP_Error;
 
 if (!defined('ABSPATH')) exit;
 
-final class SyncError extends RuntimeException {}
+class SyncError extends RuntimeException {}
+final class IdentityError extends SyncError {}
 
 final class Core {
     const HOOK = 'gathering_bell_poc_sync';
@@ -45,6 +46,7 @@ final class Core {
     private static $config = null;
     private static $front_attempted = false;
     private static $publication_denied = false;
+    private static array $denied_sources = [];
     const TZ = 'Europe/Lisbon';
     const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     const SCOPE = 'https://www.googleapis.com/auth/calendar.events.readonly';
@@ -370,6 +372,21 @@ final class Core {
         if (is_wp_error($response)) throw new SyncError($stage . ': HTTPS connection failed.');
         $status = (int) wp_remote_retrieve_response_code($response);
         if ($status !== 200) {
+            if ($status === 403) {
+                $body = json_decode(wp_remote_retrieve_body($response), true);
+                $errors = $body['error']['errors'] ?? [];
+                if (is_array($errors) && $errors) {
+                    $quota = true;
+                    foreach ($errors as $error) {
+                        if (!in_array($error['reason'] ?? null, ['rateLimitExceeded','userRateLimitExceeded',
+                            'quotaExceeded','dailyLimitExceeded'], true)) {
+                            $quota = false;
+                            break;
+                        }
+                    }
+                    if ($quota) $status = 429;
+                }
+            }
             $hints = [400 => 'Invalid request; check credentials and the server clock.', 401 => 'Authentication denied.', 403 => 'Check the API, permissions and quotas.', 404 => 'Check the calendar ID and sharing settings.', 429 => 'Request limit reached.'];
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Fixed stage, integer status and fixed message; escaped when displayed.
             throw new SyncError($stage . ': HTTP ' . $status . '. ' . ($hints[$status] ?? 'Try again later.'), ($stage === 'OAuth' && $status === 400) ? 403 : $status);
@@ -420,9 +437,21 @@ final class Core {
         if (!isset($e['id']) || !is_string($e['id']) || $e['id'] === '') return null;
         return ['public_id' => hash_hmac('sha256', ($calendar ?? self::config_id()) . "\n" . $e['id'], wp_salt('auth')), 'title' => $title, 'start' => $s->getTimestamp(), 'end' => $f->getTimestamp(), 'all_day' => $all, 'location' => sanitize_text_field(is_string($e['location'] ?? null) ? $e['location'] : '')];
     }
-    private static function fetch($deadline, &$cached_token, ?string $calendar = null, ?array $key = null) {
+    private static function accessToken(array $key, float $deadline, &$cached): string {
+        try {
+            return self::token($key, $deadline, $cached);
+        } catch (SyncError $e) {
+            if (in_array($e->getCode(), [401,403,404], true)) {
+                throw new IdentityError($e->getMessage(), $e->getCode());
+            }
+            throw $e;
+        }
+    }
+    private static function fetch($deadline, &$cached_token, ?string $calendar = null, ?array $key = null,
+        ?int &$remaining = null, ?bool &$renewed = null) {
         $calendar ??= self::config_id();
-        $token = self::token($key ?? self::credentials(), $deadline, $cached_token);
+        $key ??= self::credentials();
+        $token = self::accessToken($key, $deadline, $cached_token);
         $tz = self::timezone();
         $now = new DateTimeImmutable('now', $tz);
         $params = ['timeMin' => $now->format(DATE_RFC3339), 'timeMax' => $now->modify('+' . (int) self::settings()['months'] . ' months')->format(DATE_RFC3339), 'singleEvents' => 'true', 'orderBy' => 'startTime', 'showDeleted' => 'false', 'maxResults' => self::PAGE_SIZE, 'fields' => 'kind,accessRole,nextPageToken,items(id,summary,start,end,location,status,visibility,eventType)'];
@@ -431,7 +460,25 @@ final class Core {
         $events = [];
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
             $url = $base . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
-            $data = self::decode_response(wp_remote_get($url, ['timeout' => self::timeout($deadline), 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304, 'headers' => ['Authorization' => 'Bearer ' . $token]]), 'Calendar API');
+            if ($remaining !== null && $remaining <= 0) throw new SyncError('Page limit reached; no partial event list was published.');
+            if ($remaining !== null) --$remaining;
+            try {
+                $data = self::decode_response(wp_remote_get($url, ['timeout' => self::timeout($deadline), 'redirection' => 0, 'sslverify' => true, 'limit_response_size' => 4194304, 'headers' => ['Authorization' => 'Bearer ' . $token]]), 'Calendar API');
+            } catch (SyncError $e) {
+                if ($e->getCode() !== 401) throw $e;
+                $cached_token = null;
+                if ($renewed || $remaining === 0) throw $e;
+                $renewed = true;
+                try {
+                    $token = self::accessToken($key, $deadline, $cached_token);
+                } catch (IdentityError $failure) {
+                    throw $failure;
+                } catch (SyncError $failure) {
+                    throw $e;
+                }
+                --$i;
+                continue;
+            }
             if (($data['kind'] ?? '') !== 'calendar#events' || (isset($data['items']) && !is_array($data['items']))) throw new SyncError('Calendar API: invalid event list.');
             if (($data['accessRole'] ?? '') !== 'reader') throw new SyncError('Calendar API: the reader role is required exactly.', 403);
             $items = $data['items'] ?? [];
@@ -495,7 +542,8 @@ final class Core {
     }
     private static function syncCatalog(string $trigger): void {
         if ($trigger === 'front' && !self::settings()['on_demand']) return;
-        $deadline = microtime(true) + ($trigger === 'front' ? self::FRONT_BUDGET : self::WORKER_BUDGET);
+        // Leave time for the final conditional write, read-back and lease release.
+        $deadline = microtime(true) + ($trigger === 'front' ? self::FRONT_BUDGET - 1 : self::WORKER_BUDGET - 2);
         $lease = self::acquire();
         if (!$lease) return;
         try {
@@ -510,25 +558,40 @@ final class Core {
             }
             $due = CatalogPublication::due($lease['data'], $settings, $trigger);
             $credentials = null;
+            $remaining = self::MAX_PAGES;
+            $renewed = false;
             foreach ($due as $key) {
-                if (microtime(true) >= $deadline || $lease['data']['until'] <= time()) return;
+                if ($remaining <= 0 || microtime(true) >= $deadline || $lease['data']['until'] <= time()) return;
                 $data = $lease['data'];
                 $entry = $data['sources'][$key];
                 $started = microtime(true);
                 $ok = false;
+                $revoked = $shared = false;
                 try {
                     $credentials ??= self::credentials();
                     $events = self::fetch($deadline, $data['token'],
-                        $settings['catalog']['sources'][$key]['google_id'], $credentials);
+                        $settings['catalog']['sources'][$key]['google_id'], $credentials, $remaining, $renewed);
                     if (microtime(true) > $deadline) throw new SyncError('Synchronization time limit reached.');
                     $entry['snapshot'] = ['schema'=>2, 'at'=>time(), 'calendar'=>$entry['fingerprint'], 'events'=>$events];
                     $message = 'Synchronization completed.';
                     $ok = true;
                 } catch (Throwable $e) {
                     $message = $e instanceof SyncError ? $e->getMessage() : 'Unexpected synchronization error.';
-                    if (!$credentials || in_array($e->getCode(), [401,403,404], true)) {
-                        $entry['snapshot'] = [];
+                    $shared = !$credentials || $e instanceof IdentityError;
+                    $revoked = $shared || ($e instanceof SyncError && in_array($e->getCode(), [401,403,404], true));
+                    if ($shared) {
+                        self::$publication_denied = true;
+                        foreach ($data['sources'] as $other=>$record) {
+                            $data['sources'][$other]['snapshot'] = [];
+                            $data['sources'][$other]['next'] = time() + self::RETRY;
+                        }
                         $data['token'] = null;
+                    }
+                    if ($revoked) {
+                        self::$denied_sources[$key] = true;
+                        $entry['snapshot'] = [];
+                    } else {
+                        $entry['snapshot'] = CatalogPublication::snapshot($data, $settings, $key);
                     }
                 }
                 $entry['state'] = ['at'=>time(), 'ok'=>$ok, 'source'=>$trigger,
@@ -536,10 +599,20 @@ final class Core {
                 $entry['next'] = time() + ($ok ? self::fresh() : self::RETRY);
                 $data['sources'][$key] = $entry;
                 $data['cursor'] = $key;
+                if ($ok && !CatalogPublication::fits($data)) {
+                    $data['sources'][$key]['snapshot'] = CatalogPublication::snapshot($lease['data'], $settings, $key);
+                    $data['sources'][$key]['state']['ok'] = false;
+                    $data['sources'][$key]['state']['message'] = 'Page limit reached; no partial event list was published.';
+                    $data['sources'][$key]['next'] = time() + self::RETRY;
+                }
                 if ($lease['data']['until'] <= time() || !CatalogPublication::matches($data, $settings)) return;
                 $next = Publication::replace($lease, $data);
+                if (!$next && $revoked && $lease['data']['until'] > time()) {
+                    $next = Publication::replace($lease, $data);
+                }
                 if (!$next) return;
                 $lease = $next;
+                if ($shared || ($renewed && !$data['token'])) return;
             }
         } finally {
             self::release($lease);
@@ -621,7 +694,8 @@ final class Core {
         if (isset($row['data']['schema'])) {
             if (!is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return [];
             $key = $settings['catalog']['default'] ?? null;
-            return is_string($key) ? CatalogPublication::snapshot($row['data'], $settings, $key) : [];
+            return is_string($key) && !isset(self::$denied_sources[$key])
+                ? CatalogPublication::snapshot($row['data'], $settings, $key) : [];
         }
         return self::snapshot($row['data']);
     }

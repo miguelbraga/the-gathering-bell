@@ -6,6 +6,8 @@ if (!defined('ABSPATH')) exit;
 /** One catalog and one publication lease per site. The settings option owns the configuration. */
 final class CatalogPublication {
     public const SCHEMA = 3;
+    public const SOURCES_PER_RUN = 10;
+    public const MAX_BYTES = 2 * 1024 * 1024;
 
     public static function prepare(array $lease): array|false {
         $raw = Publication::raw(Core::SETTINGS);
@@ -66,7 +68,19 @@ final class CatalogPublication {
             $due[$key] = $cache['at'] ?? 0;
         }
         asort($due, SORT_NUMERIC);
-        return array_keys($due);
+        return array_slice(array_keys($due), 0, self::SOURCES_PER_RUN);
+    }
+
+    /** A single source retains the 1.0.1 limits, including large valid snapshots. */
+    public static function fits(array $data): bool {
+        if (count($data['sources']) <= 1) return true;
+        $count = 0;
+        foreach ($data['sources'] as $entry) {
+            $count += count($entry['snapshot']['events'] ?? []);
+            if ($count > Core::MAX_EVENTS) return false;
+        }
+        $json = wp_json_encode($data);
+        return is_string($json) && strlen($json) <= self::MAX_BYTES;
     }
 
     public static function snapshot(array $data, array $settings, string $key): array {
