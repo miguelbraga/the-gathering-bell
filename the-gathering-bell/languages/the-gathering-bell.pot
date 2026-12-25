@@ -1116,3 +1116,127 @@ msgstr ""
 #: the-gathering-bell.php:728
 msgid "Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor."
 msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Multiple calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Migration keeps the current calendar as the default and clears its cache. Events may be unavailable until the next successful synchronization."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "I understand that publication may be interrupted."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Migrate settings"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Add calendar"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Calendar color"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Active"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Authorize publication"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Save calendar"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Remove this calendar from the site."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Remove calendar"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization budget exceeded."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Shared credentials rejected."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Calendar access denied."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Google request limit reached."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Temporary synchronization failure."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Valid"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "No valid cache. The calendar exceeds the available synchronization budget."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Publication authorized"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Expiry"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "All authorized calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Valid caches"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Share only publication calendars with the same service account as a reader. Replacing a Google Calendar ID requires new authorization and selection."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Public view"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Select a calendar"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Save public view"
+msgstr ""
+
+#: includes/class-freshness.php assets/js/frontend.js
+msgid "Some calendars are unavailable. This view may be incomplete."
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "Never connect the private pastoral calendar."
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "The calendar settings or synchronization state changed. Review the current values and try again."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Shared credentials"
+msgstr ""

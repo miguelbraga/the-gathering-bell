@@ -119,7 +119,7 @@ final class Integration {
         elseif(!$events) echo ('<p>' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>');
         else { echo '<ul class="gathering-bell-agenda">'; foreach($events as $e) echo '<li><strong>'.esc_html($e['title']).'</strong><br>'.esc_html($e['extendedProps']['dateLabel']).($e['extendedProps']['location']!==''?'<br>'.esc_html($e['extendedProps']['location']):'').'</li>'; echo '</ul>'; }
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Freshness::markup escapes every dynamic attribute and string.
-        echo Freshness::markup($fresh,$meta);
+        echo Freshness::markup($fresh,$meta,false,!empty($cache['partial']));
         echo '<p><a href="'.esc_url(home_url('/')).('">' . esc_html__('Back to website', 'the-gathering-bell') . '</a></p></main></body></html>'); exit;
     }
     public static function menu() { add_submenu_page('gathering-bell-poc',__('Integration', 'the-gathering-bell'),__('Integration', 'the-gathering-bell'),'manage_options',self::PAGE,[self::class,'page']); }

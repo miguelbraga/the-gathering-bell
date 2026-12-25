@@ -122,7 +122,7 @@
                         const events=fixed?rows.map(e=>e.allDay?e:{...e,start:e.start.slice(0,19)+'Z',end:e.end.slice(0,19)+'Z'}):rows;
                         if(seq!==requestSerial||stopped)return [];
                         if(!window.GatheringBellFreshness||!window.GatheringBellFreshness.update(root,snapshot.meta,snapshot.delay))throw new Error('Invalid or expired snapshot');
-                        live.setState(root,events.length?'success':'empty');return events;
+                        live.setState(root,snapshot.partial?'partial':events.length?'success':'empty');return events;
                     }catch(_){if(seq===requestSerial&&!stopped)live.setState(root,'error');return [];}
                 };
             }

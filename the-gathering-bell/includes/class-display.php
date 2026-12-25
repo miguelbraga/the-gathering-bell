@@ -94,17 +94,7 @@ final class Display {
         // Derive upper limit from last successful snapshot, not from a later page visit.
         $months=(int)Core::settings()['months'];
         $until=(new DateTimeImmutable('@'.$cache['at']))->setTimezone($tz)->modify('+'.$months.' months');
-        $events=[];
-        foreach($cache['events'] as $e) {
-            if (!is_array($e)||!isset($e['title'],$e['start'],$e['end'],$e['all_day'],$e['location'])||!is_string($e['title'])||!is_string($e['location'])||!is_int($e['start'])||!is_int($e['end'])||$e['end']<=$now||$e['end']<=$e['start']||$e['start']>=$until->getTimestamp()) continue;
-            $s=(new DateTimeImmutable('@'.$e['start']))->setTimezone($tz);
-            $f=(new DateTimeImmutable('@'.$e['end']))->setTimezone($tz);
-            $all=(bool)$e['all_day'];
-            $date=wp_date(Core::date_format(),$s->getTimestamp(),$tz);
-            if($all) { $last=wp_date(Core::date_format(),$f->getTimestamp()-1,$tz); $date.=($last!==$date?__(' to ', 'the-gathering-bell').$last:'').__(' · All day', 'the-gathering-bell'); }
-            else { $date.=' · '.wp_date(Core::time_format(),$s->getTimestamp(),$tz).' – '.($s->format('Y-m-d')!==$f->format('Y-m-d')?wp_date(Core::date_format(),$f->getTimestamp(),$tz).' ':'').wp_date(Core::time_format(),$f->getTimestamp(),$tz); }
-            $events[]=['id'=>$e['public_id']??('ap-'.count($events)),'title'=>$e['title'],'start'=>$s->format($all?'Y-m-d':DATE_RFC3339),'end'=>$f->format($all?'Y-m-d':DATE_RFC3339),'allDay'=>$all,'extendedProps'=>['location'=>$e['location'],'dateLabel'=>$date]];
-        }
+        $events=RestApi::rows($cache,$now,$until->getTimestamp(),$now,$tz);
         // FullCalendar 7 uses named zones; fixed WP offset uses a UTC wall-clock projection.
         $zone=$tz->getName(); $fixed=preg_match('/^[+-]\d{2}:\d{2}$/D',$zone)===1;
         if($fixed) foreach($events as &$e) { if(!$e['allDay']) { $e['start']=substr($e['start'],0,19).'Z'; $e['end']=substr($e['end'],0,19).'Z'; } } unset($e);
@@ -126,7 +116,7 @@ final class Display {
             $cache=Core::public_cache();
             $meta=Freshness::metadata($cache);
             if (!$meta) $cache=[];
-            $footer=Freshness::markup($fresh,$meta);
+            $footer=Freshness::markup($fresh,$meta,false,!empty($cache['partial']));
             if (!$cache) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>').$footer.'</div>';
             $p=self::payload($cache,Core::display_timezone(),time(),self::options($atts));
             $fallback='<div class="gathering-bell-calendar-fallback">';

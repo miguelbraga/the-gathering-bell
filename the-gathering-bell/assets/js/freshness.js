@@ -16,6 +16,7 @@
     function expire(root) {
         if (root.dataset.gatheringBellExpired === '1') return;
         root.dataset.gatheringBellExpired = '1';
+        root.querySelector('.gathering-bell-coverage')?.remove();
         const focused = document.activeElement;
         const restoreFocus = focused && root.contains(focused) && !!focused.closest('.gathering-bell-live-results, .gathering-bell-agenda, .gathering-bell-event-dialog, .gathering-bell-calendar-mount');
         const results = root.querySelector('.gathering-bell-live-results');

@@ -1151,3 +1151,127 @@ msgstr "A configuração do sítio determina durante quanto tempo o plugin pode 
 #: the-gathering-bell.php:728
 msgid "Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor."
 msgstr "Os títulos e locais dos eventos podem conter dados pessoais. Utilize um calendário dedicado à publicação e reveja o texto sugerido no editor da política de privacidade do WordPress."
+
+#: includes/class-catalog-admin.php
+msgid "Multiple calendars"
+msgstr "Vários calendários"
+
+#: includes/class-catalog-admin.php
+msgid "Migration keeps the current calendar as the default and clears its cache. Events may be unavailable until the next successful synchronization."
+msgstr "A migração mantém o calendário atual como predefinido e limpa a cache. Os eventos podem ficar indisponíveis até à próxima sincronização bem-sucedida."
+
+#: includes/class-catalog-admin.php
+msgid "I understand that publication may be interrupted."
+msgstr "Compreendo que a publicação pode ser interrompida."
+
+#: includes/class-catalog-admin.php
+msgid "Migrate settings"
+msgstr "Migrar definições"
+
+#: includes/class-catalog-admin.php
+msgid "Add calendar"
+msgstr "Adicionar calendário"
+
+#: includes/class-catalog-admin.php
+msgid "Calendar color"
+msgstr "Cor do calendário"
+
+#: includes/class-catalog-admin.php
+msgid "Active"
+msgstr "Ativo"
+
+#: includes/class-catalog-admin.php
+msgid "Authorize publication"
+msgstr "Autorizar publicação"
+
+#: includes/class-catalog-admin.php
+msgid "Save calendar"
+msgstr "Guardar calendário"
+
+#: includes/class-catalog-admin.php
+msgid "Remove this calendar from the site."
+msgstr "Remover este calendário do site."
+
+#: includes/class-catalog-admin.php
+msgid "Remove calendar"
+msgstr "Remover calendário"
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization budget exceeded."
+msgstr "Limite de recursos da sincronização excedido."
+
+#: includes/class-catalog-admin.php
+msgid "Shared credentials rejected."
+msgstr "Credenciais partilhadas rejeitadas."
+
+#: includes/class-catalog-admin.php
+msgid "Calendar access denied."
+msgstr "Acesso ao calendário recusado."
+
+#: includes/class-catalog-admin.php
+msgid "Google request limit reached."
+msgstr "Limite de pedidos à Google atingido."
+
+#: includes/class-catalog-admin.php
+msgid "Temporary synchronization failure."
+msgstr "Falha temporária de sincronização."
+
+#: includes/class-catalog-admin.php
+msgid "Valid"
+msgstr "Válida"
+
+#: includes/class-catalog-admin.php
+msgid "No valid cache. The calendar exceeds the available synchronization budget."
+msgstr "Sem cache válida. O calendário excede os recursos disponíveis para a sincronização."
+
+#: includes/class-catalog-admin.php
+msgid "Publication authorized"
+msgstr "Publicação autorizada"
+
+#: includes/class-catalog-admin.php
+msgid "Expiry"
+msgstr "Expiração"
+
+#: includes/class-catalog-admin.php
+msgid "All authorized calendars"
+msgstr "Todos os calendários autorizados"
+
+#: includes/class-catalog-admin.php
+msgid "Valid caches"
+msgstr "Caches válidas"
+
+#: includes/class-catalog-admin.php
+msgid "Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total."
+msgstr "Limites experimentais para vários calendários: 10 fontes e 20 pedidos de calendário por execução, 5 000 eventos e 2 MiB de dados de publicação no total."
+
+#: includes/class-catalog-admin.php
+msgid "Share only publication calendars with the same service account as a reader. Replacing a Google Calendar ID requires new authorization and selection."
+msgstr "Partilhe apenas calendários de divulgação com a mesma conta de serviço como leitora. A substituição do ID de um calendário Google exige nova autorização e seleção."
+
+#: includes/class-catalog-admin.php
+msgid "Public view"
+msgstr "Vista pública"
+
+#: includes/class-catalog-admin.php
+msgid "Select a calendar"
+msgstr "Selecionar um calendário"
+
+#: includes/class-catalog-admin.php
+msgid "Save public view"
+msgstr "Guardar vista pública"
+
+#: includes/class-freshness.php assets/js/frontend.js
+msgid "Some calendars are unavailable. This view may be incomplete."
+msgstr "Alguns calendários estão indisponíveis. Esta vista pode estar incompleta."
+
+#: the-gathering-bell.php
+msgid "Never connect the private pastoral calendar."
+msgstr "Nunca ligue o calendário pastoral privado."
+
+#: the-gathering-bell.php
+msgid "The calendar settings or synchronization state changed. Review the current values and try again."
+msgstr "As definições do calendário ou o estado da sincronização mudaram. Reveja os valores atuais e tente novamente."
+
+#: includes/class-catalog-admin.php
+msgid "Shared credentials"
+msgstr "Credenciais partilhadas"

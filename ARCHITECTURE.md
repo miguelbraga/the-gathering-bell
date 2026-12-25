@@ -2,9 +2,15 @@
 
 Scope: current review branch. See the executable source for exact behavior and docs/en/reference.txt and docs/pt_PT/reference.txt for full usage and update contracts.
 
+## MC5 administration and publication
+
+The settings page offers explicit migration with a cache interruption warning. A catalog action uses POST, manage_options, an operation-specific nonce and the expected publication revision. A settings change fences affected snapshots before the conditional settings write, then confirms the new binding. A failed binding blocks publication until a global refresh reconciles the stored catalog. The singular form cannot replace a catalog. Source colors identify calendars in administration. A replacement needs new consent.
+
+The default view selects one source. Explicit aggregation combines active, authorized sources with valid snapshots, orders by start, end and public ID, and removes duplicate identities before display limits. A valid empty snapshot participates in freshness. The oldest included success sets the view expiry. A partial response carries X-TGB-Coverage with value partial. The warning remains visible independently of the optional freshness indicator. Without a valid snapshot the view is unavailable. The REST v1 body and X-TGB-Sync are unchanged.
+
 ## MC4 development boundary
 
-Core::migrateCatalog is an explicit integration entry point. Activation, admin requests and cron do not invoke it. Under the existing lease it first replaces the singular authority with an empty schema 3 revision, then migrates settings and binds publication to the installation ID and exact option digest. Reconciliation retains compatible snapshots only for the same installation, source and fingerprint. A missing or mismatched binding blocks public reads. The singular form refuses catalog and pending authority writes. The existing hook synchronizes a persisted catalog. Only its selected default reaches the existing public paths.
+Core::migrateCatalog is an explicit integration entry point. Activation, admin requests and cron do not invoke it. Under the existing lease it first replaces the singular authority with an empty schema 3 revision, then migrates settings and binds publication to the installation ID and exact option digest. Reconciliation retains compatible snapshots only for the same installation, source and fingerprint. A missing or mismatched binding blocks public reads. The singular form refuses catalog and pending authority writes. The existing hook synchronizes a persisted catalog. MC5 adds explicit aggregate selection to the existing public paths.
 
 The single authority holds a shared token, a rotation cursor and independent snapshots, diagnostics and eligibility timestamps. Each complete source result advances the confirmed revision. Earliest expiry takes priority, with rotation for ties. A valid empty list is a success. An incomplete list cannot renew freshness. A definitive account failure invalidates all dependent snapshots. A calendar denial invalidates that source. A structured quota response preserves still-valid data. A 401 permits one renewal per execution. Failed revocation writes receive one retry under the original revision.
 

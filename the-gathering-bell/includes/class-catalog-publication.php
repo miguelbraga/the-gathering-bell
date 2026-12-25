@@ -85,6 +85,29 @@ final class CatalogPublication {
         return is_string($json) && strlen($json) <= self::MAX_BYTES;
     }
 
+    public static function view(array $data, array $settings, array $denied): array {
+        $catalog = $settings['catalog'];
+        if (empty($catalog['aggregate'])) {
+            $key = $catalog['default'];
+            return is_string($key) && !isset($denied[$key]) ? self::snapshot($data, $settings, $key) : [];
+        }
+        $events = [];
+        $oldest = null;
+        $partial = false;
+        foreach ($catalog['sources'] as $key=>$source) {
+            if (!$source['active'] || !$source['publish']) continue;
+            $cache = isset($denied[$key]) ? [] : self::snapshot($data, $settings, $key);
+            if (!$cache) {
+                $partial = true;
+                continue;
+            }
+            $oldest = min($oldest ?? $cache['at'], $cache['at']);
+            foreach ($cache['events'] as $event) $events[] = $event;
+        }
+        if ($oldest === null) return [];
+        return ['at'=>$oldest, 'events'=>RestApi::ordered($events), 'partial'=>$partial];
+    }
+
     public static function snapshot(array $data, array $settings, string $key): array {
         $source = $settings['catalog']['sources'][$key] ?? [];
         if (($source['active'] ?? null) !== true || ($source['publish'] ?? null) !== true) return [];

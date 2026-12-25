@@ -8,6 +8,14 @@ Stable tag: 1.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
+MC5 DEVELOPMENT REFERENCE
+
+The instructions below describe the published single-calendar release. In the MC5 development tree, Settings offers explicit migration. Confirm only when a temporary interruption during cache rebuilding is acceptable. The initial calendar remains the default. Add only publication calendars shared with the same reader service account. Set an editorial name and identifying color, activate each calendar and authorize publication. A replacement requires new consent. Removing or disabling the default requires a new selection.
+
+Choose a single calendar or all authorized calendars under Public view. Diagnostics allows synchronization and cache clearing by source or for the whole catalog. The experimental budgets are 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total for multiple sources. A source exceeding the budget may remain unavailable. A failed update never extends its previous expiry.
+
+The oldest included snapshot determines expiry. A partial view displays a warning and REST returns X-TGB-Coverage with value partial. An empty successful list remains valid. With no valid source, the public view is unavailable. The three shortcodes and REST v1 use the administrative selection.
+
 Publish Catholic pastoral calendars and community events from a privately shared Google Calendar.
 
 == Description ==

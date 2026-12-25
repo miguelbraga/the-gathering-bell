@@ -12,6 +12,7 @@ if (!defined('ABSPATH')) exit;
 
 final class RestApi {
     const NS='the-gathering-bell/v1';
+    const COVERAGE = 'X-TGB-Coverage';
     public static function boot() {
         add_action('rest_api_init',[self::class,'routes']);
         add_filter('rest_post_dispatch',[self::class,'headers'],99,3);
@@ -31,7 +32,7 @@ final class RestApi {
         header_remove('Access-Control-Allow-Origin'); header_remove('Access-Control-Allow-Credentials'); header_remove('Access-Control-Allow-Methods');
         header_remove('Access-Control-Expose-Headers');
         $origin=$req->get_header('origin');
-        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER); }
+        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER.', '.self::COVERAGE); }
         header('Vary: Origin',false);
         return $served;
     }
@@ -54,28 +55,37 @@ final class RestApi {
         if(!$s||!$e||$e<=$s||$s->diff($e)->days>93) return null;
         return [$s->getTimestamp(),$e->getTimestamp()];
     }
+    private static function validEvent($e): bool {
+        return is_array($e) && isset($e['public_id'],$e['title'],$e['start'],$e['end'],$e['all_day'],$e['location'])
+            && is_string($e['public_id']) && preg_match('/^[a-f0-9]{64}$/D',$e['public_id'])
+            && is_string($e['title']) && is_string($e['location']) && is_int($e['start']) && is_int($e['end'])
+            && is_bool($e['all_day']) && $e['end']>$e['start'];
+    }
     public static function row($e,$tz) {
-        if(!is_array($e)||!isset($e['public_id'],$e['title'],$e['start'],$e['end'],$e['all_day'],$e['location'])||!is_string($e['public_id'])||!preg_match('/^[a-f0-9]{64}$/D',$e['public_id'])||!is_string($e['title'])||!is_string($e['location'])||!is_int($e['start'])||!is_int($e['end'])||!is_bool($e['all_day'])||$e['end']<=$e['start']) return null;
+        if(!self::validEvent($e)) return null;
         $s=(new DateTimeImmutable('@'.$e['start']))->setTimezone($tz); $f=(new DateTimeImmutable('@'.$e['end']))->setTimezone($tz);$all=$e['all_day'];
         $date=wp_date(Core::date_format(),$s->getTimestamp(),$tz);
         if($all){$last=wp_date(Core::date_format(),$f->getTimestamp()-1,$tz);$date.=($last!==$date?__(' to ', 'the-gathering-bell').$last:'').__(' · All day', 'the-gathering-bell');}
         else $date.=' · '.wp_date(Core::time_format(),$s->getTimestamp(),$tz).' – '.($s->format('Y-m-d')!==$f->format('Y-m-d')?wp_date(Core::date_format(),$f->getTimestamp(),$tz).' ':'').wp_date(Core::time_format(),$f->getTimestamp(),$tz);
         return ['id'=>$e['public_id'],'title'=>$e['title'],'start'=>$s->format($all?'Y-m-d':DATE_RFC3339),'end'=>$f->format($all?'Y-m-d':DATE_RFC3339),'allDay'=>$all,'extendedProps'=>['location'=>$e['location'],'dateLabel'=>$date]];
     }
-    public static function rows($cache,$start,$end,$now,$tz,$limit=5000) {
-        // Sort inexpensive raw records first; format dates only for rows actually returned.
-        $items=[]; $seen=[];
-        foreach($cache['events'] as $e) {
-            if(!is_array($e)||!isset($e['start'],$e['end'],$e['public_id'])||!is_int($e['start'])||!is_int($e['end'])||!is_string($e['public_id'])||$e['end']<=max($now,$start)||$e['start']>=$end) continue;
+    public static function ordered(array $events, int $start=PHP_INT_MIN, int $end=PHP_INT_MAX): array {
+        $items=[];
+        foreach($events as $e) {
+            if(!self::validEvent($e)||$e['end']<=$start||$e['start']>=$end) continue;
             $items[]=$e;
         }
         usort($items,static fn($a,$b)=>[$a['start'],$a['end'],$a['public_id']]<=>[$b['start'],$b['end'],$b['public_id']]);
+        $unique=[];
+        foreach ($items as $item) $unique[$item['public_id']] ??= $item;
+        return array_values($unique);
+    }
+    public static function rows($cache,$start,$end,$now,$tz,$limit=5000) {
+        $items=self::ordered($cache['events'],max($now,$start),$end);
         $rows=[];
         foreach ($items as $e) {
-            if (isset($seen[$e['public_id']])) continue;
             $row=self::row($e,$tz);
             if (!$row) continue;
-            $seen[$row['id']]=true;
             $rows[]=$row;
             if (count($rows)>=$limit) break;
         }
@@ -90,6 +100,7 @@ final class RestApi {
         $meta=Freshness::metadata($cache);
         if($meta===null) return self::error(503);
         $response->header(Freshness::HEADER,wp_json_encode($meta,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT));
+        if (!empty($cache['partial'])) $response->header(self::COVERAGE,'partial');
         return $response;
     }
     public static function events($req) {
@@ -108,6 +119,9 @@ final class RestApi {
     }
     public static function info($req) {
         $s=Core::settings();$tz=Core::display_timezone();$now=new DateTimeImmutable('now',$tz);$end=$now->modify('+'.(int)$s['months'].' months');
-        return rest_ensure_response(['name'=>$s['name'],'api_version'=>'1','sync'=>Freshness::metadata(Core::peek_public_cache()),'timezone'=>$tz->getName(),'website'=>home_url('/'),'horizon_months'=>(int)$s['months'],'today'=>$now->format('Y-m-d'),'now'=>$now->format(DATE_RFC3339),'end'=>$end->setTime(0,0)->modify('+1 day')->format('Y-m-d')]);
+        $cache=Core::peek_public_cache();
+        $response=rest_ensure_response(['name'=>$s['name'],'api_version'=>'1','sync'=>Freshness::metadata($cache),'timezone'=>$tz->getName(),'website'=>home_url('/'),'horizon_months'=>(int)$s['months'],'today'=>$now->format('Y-m-d'),'now'=>$now->format(DATE_RFC3339),'end'=>$end->setTime(0,0)->modify('+1 day')->format('Y-m-d')]);
+        if (!empty($cache['partial'])) $response->header(self::COVERAGE,'partial');
+        return $response;
     }
 }

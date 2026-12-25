@@ -718,15 +718,14 @@ final class Core {
         if (self::$publication_denied || !$row || !$row['data']['active']) return [];
         if (isset($row['data']['schema'])) {
             if (!is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return [];
-            $key = $settings['catalog']['default'] ?? null;
-            return is_string($key) && !isset(self::$denied_sources[$key])
-                ? CatalogPublication::snapshot($row['data'], $settings, $key) : [];
+            return CatalogPublication::view($row['data'], $settings, self::$denied_sources);
         }
         return self::snapshot($row['data']);
     }
     public static function public_cache() {
         $cache = self::cache();
-        if ((self::calendar_connected() || isset(self::settings()['catalog']['default'])) && self::settings()['on_demand'] && !self::$front_attempted && (!$cache || time() - $cache['at'] >= self::fresh())) {
+        $selected = self::calendar_connected() || isset(self::settings()['catalog']['default']) || !empty(self::settings()['catalog']['aggregate']);
+        if ($selected && self::settings()['on_demand'] && !self::$front_attempted && (!$cache || !empty($cache['partial']) || time() - $cache['at'] >= self::fresh())) {
             self::$front_attempted = true;
             self::sync('front');
             // Another request may have refreshed the cache while this request was running.
@@ -754,30 +753,16 @@ final class Core {
         $cache = self::public_cache();
         $meta=Freshness::metadata($cache);
         if (!$meta) $cache=[];
-        $footer=Freshness::markup(Freshness::options($atts),$meta);
+        $footer=Freshness::markup(Freshness::options($atts),$meta,false,!empty($cache['partial']));
         if (!$cache) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>').$footer.'</div>';
         $args = Integration::list_args($atts,$tag);
-        $limit = $args['limit'];
-        $now = time();
-        $days = $args['days'];
-        // dias=1 means the remainder of today, including ongoing events.
-        $cutoff = $days > 0 ? (new DateTimeImmutable('today', self::timezone()))->modify('+' . min(366, $days) . ' days')->getTimestamp() : PHP_INT_MAX;
-        $events = array_values(array_filter($cache['events'], static fn($e) => $e['end'] > $now && $e['start'] < $cutoff));
-        if (!$events) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>').$footer.'</div>';
-        $tz = self::timezone();
+        $events = RestApi::upcoming_rows($cache, $args, time(), self::timezone());
+        if (!$events) return '<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>'.$footer.'</div>';
         $html = '<ul class="gathering-bell-agenda">';
-        foreach (array_slice($events, 0, $limit) as $e) {
-            $date = wp_date(self::date_format(), $e['start'], $tz);
-            if ($e['all_day']) {
-                // Calendar API all-day end dates are exclusive.
-                $last = wp_date(self::date_format(), $e['end'] - 1, $tz);
-                $date .= ($last !== $date ? __(' to ', 'the-gathering-bell') . $last : '') . __(' · All day', 'the-gathering-bell');
-            } else {
-                $date .= ' · ' . wp_date(self::time_format(), $e['start'], $tz);
-                $end_day = wp_date(self::date_format(), $e['end'], $tz);
-                $date .= ' – ' . ($end_day !== wp_date(self::date_format(), $e['start'], $tz) ? $end_day . ' ' : '') . wp_date(self::time_format(), $e['end'], $tz);
-            }
-            $html .= '<li><strong>' . esc_html($e['title']) . '</strong><br><span>' . esc_html($date) . '</span>' . ($e['location'] !== '' ? '<br><span>' . esc_html($e['location']) . '</span>' : '') . '</li>';
+        foreach ($events as $e) {
+            $props = $e['extendedProps'];
+            $html .= '<li><strong>'.esc_html($e['title']).'</strong><br><span>'.esc_html($props['dateLabel']).'</span>'.
+                ($props['location'] !== '' ? '<br><span>'.esc_html($props['location']).'</span>' : '').'</li>';
         }
         return '<div class="gathering-bell-server-list">'.$html . '</ul>'.$footer.'</div>';
     }
@@ -833,7 +818,9 @@ final class Core {
         $row = Publication::read();
         $settings = self::read_publication_settings();
         if (!$row || !$row['data']['active'] || $row['data']['revision'] !== $revision
-            || !is_array($settings) || !CatalogPublication::matches($row['data'], $settings)) return 'stale';
+            || !is_array($settings) || !isset($settings['catalog'])) return 'stale';
+        // A global refresh can reconcile a catalog saved before authority confirmation failed.
+        if (($operation !== 'sync' || $target !== null) && !CatalogPublication::matches($row['data'], $settings)) return 'stale';
         if ($target !== null && (!is_string($target) || !isset($row['data']['sources'][$target]))) return 'invalid';
         if ($operation === 'clear') return self::clearCache($revision, $target);
         self::syncCatalog('manual', $target, $revision);
@@ -1001,11 +988,11 @@ final class Core {
     public static function settings_page() {
         if (!current_user_can('manage_options')) return;
         $revision = Publication::read()['data']['revision'] ?? '';
-        self::read_publication_settings();
+        $stored = self::read_publication_settings();
         self::header(__('Settings', 'the-gathering-bell')); $s = self::settings();
         if (isset($s['catalog'])) {
             try {
-                SourceCatalog::read($s);
+                SourceCatalog::read($stored);
             } catch (\InvalidArgumentException $e) {
                 echo '<p>'.esc_html__('Invalid settings.', 'the-gathering-bell').'</p></div>';
                 return;
@@ -1051,7 +1038,13 @@ final class Core {
         if (isset($settings['catalog'])) {
             $row = Publication::read();
             if (!$row || !$row['data']['active'] || !CatalogPublication::matches($row['data'], $settings)) {
-                echo '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p></div>';
+                echo '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
+                if ($row && $row['data']['active']) {
+                    CatalogAdmin::form('sync', $row['data']['revision']);
+                    submit_button(__('Synchronize now', 'the-gathering-bell'));
+                    echo '</form>';
+                }
+                echo '</div>';
                 return;
             }
             try {

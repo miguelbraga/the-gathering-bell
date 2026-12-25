@@ -3,6 +3,14 @@ Autor: Miguel Braga | GPL-2.0-or-later | Versão 1.0.0
 
 Publicação de uma agenda destinada à divulgação, a partir de um Google Calendar privado partilhado com uma Service Account (reader). Não ligar a agenda pastoral interna. Testar com dados fictícios antes da utilização em produção. WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. Sem Composer, SSH ou Cron externo. O FullCalendar 7.1.5 e os cinco temas permanecem incluídos localmente. A ativação em rede multisite não é suportada; a compatibilidade multisite ainda não foi validada.
 
+REFERÊNCIA DE DESENVOLVIMENTO MC5
+
+As instruções da versão publicada abaixo descrevem um único calendário. Na versão de desenvolvimento MC5, a migração é opcional em Definições. Confirme apenas se puder aceitar uma interrupção temporária enquanto a cache é reconstruída. O calendário inicial continua predefinido. Adicione apenas calendários de divulgação partilhados com a mesma conta de serviço como leitora. Defina o nome editorial e a cor, ative cada calendário e autorize a publicação. Uma substituição exige nova autorização. Ao retirar ou desativar o calendário predefinido, escolha outro explicitamente.
+
+Em Vista pública, escolha um calendário ou todos os calendários autorizados. Em Diagnósticos, pode sincronizar ou limpar a cache por fonte ou para todo o catálogo. Os limites experimentais para vários calendários são 10 fontes e 20 pedidos de calendário por execução, 5 000 eventos e 2 MiB de dados de publicação no total. Uma fonte que exceda os recursos disponíveis pode ficar indisponível. Uma atualização falhada mantém a data de expiração anterior.
+
+A cache válida mais antiga determina a expiração da vista. Uma vista parcial apresenta um aviso e a REST devolve X-TGB-Coverage com o valor partial. Uma lista vazia obtida com sucesso continua válida. Sem fontes válidas, a vista pública fica indisponível. Os três shortcodes e a REST v1 usam a seleção administrativa.
+
 INSTALAÇÃO NOVA
 1. Criar calendário destinado à divulgação, separado da agenda interna. Ativar Google Calendar API no Google Cloud, criar Service Account dedicada, gerar JSON e partilhar apenas o calendário de divulgação com a permissão reader.
 2. Guardar o JSON fora da raiz pública e da instalação WordPress, com permissões restritas. Nunca o enviar para a biblioteca multimédia. No wp-config.php, antes do carregamento do WordPress:

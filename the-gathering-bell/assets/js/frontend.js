@@ -12,7 +12,7 @@
         const started=performance.now(), wall=Date.now();
         const timer=setTimeout(()=>controller.abort(),15000);
         const promise=fetch(key,{method:'GET',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}})
-            .then(r=>{if(!r.ok) throw new Error('HTTP '+r.status); let meta=null;try{meta=JSON.parse(r.headers.get('X-TGB-Sync'));}catch(_){}const ageHeader=r.headers.get('Age');const proxyAge=ageHeader!==null&&/^\d+$/.test(ageHeader)?Number(ageHeader):0;return r.json().then(data=>({data,meta,delay:Math.max(0,performance.now()-started,Date.now()-wall)/1000+proxyAge}));})
+            .then(r=>{if(!r.ok) throw new Error('HTTP '+r.status); let meta=null;try{meta=JSON.parse(r.headers.get('X-TGB-Sync'));}catch(_){}const ageHeader=r.headers.get('Age');const proxyAge=ageHeader!==null&&/^\d+$/.test(ageHeader)?Number(ageHeader):0;return r.json().then(data=>({data,meta,partial:r.headers.get('X-TGB-Coverage')==='partial',delay:Math.max(0,performance.now()-started,Date.now()-wall)/1000+proxyAge}));})
             .finally(()=>{clearTimeout(timer);pending.delete(key);});
         pending.set(key,promise);return promise;
     }
@@ -20,7 +20,7 @@
     function setState(root,state) {
         if(window.GatheringBellFreshness&&state==='error'){window.GatheringBellFreshness.expire(root);window.GatheringBellFreshness.update(root,null);}
         const status=root.querySelector('.gathering-bell-live-status'),retry=root.querySelector('.gathering-bell-live-retry'),fallback=root.querySelector('.gathering-bell-live-fallback');
-        if(status){status.textContent={loading:__("Loading calendar…", 'the-gathering-bell'),success:'',empty:__("No events in this period.", 'the-gathering-bell'),error:__("Calendar temporarily unavailable. Try again.", 'the-gathering-bell')}[state]||'';status.hidden=state==='success';}
+        if(status){status.textContent={loading:__("Loading calendar…", 'the-gathering-bell'),success:'',partial:__("Some calendars are unavailable. This view may be incomplete.", 'the-gathering-bell'),empty:__("No events in this period.", 'the-gathering-bell'),error:__("Calendar temporarily unavailable. Try again.", 'the-gathering-bell')}[state]||'';status.hidden=state==='success';}
         if(retry) {
             if(state!=='error' && document.activeElement===retry) { root.tabIndex=-1; root.focus({preventScroll:true}); }
             retry.hidden=state!=='error';
@@ -50,7 +50,7 @@
         const target=root.querySelector('.gathering-bell-live-results');
         try{const p=JSON.parse(root.querySelector('.gathering-bell-live-data').textContent);const run=auto(root,p.source.refresh,async()=>{
             setState(root,'loading');target.replaceChildren();
-            try{const snapshot=await getSnapshot(p.source.upcoming,p.args);const rows=validRows(snapshot.data);if(!window.GatheringBellFreshness||!window.GatheringBellFreshness.update(root,snapshot.meta,snapshot.delay))throw new Error('Invalid or expired snapshot');render(target,rows);setState(root,rows.length?'success':'empty');}
+            try{const snapshot=await getSnapshot(p.source.upcoming,p.args);const rows=validRows(snapshot.data);if(!window.GatheringBellFreshness||!window.GatheringBellFreshness.update(root,snapshot.meta,snapshot.delay))throw new Error('Invalid or expired snapshot');render(target,rows);setState(root,snapshot.partial?'partial':rows.length?'success':'empty');}
             catch(_){target.replaceChildren();setState(root,'error');}
         });run();}catch(_){setState(root,'error');}
     }
