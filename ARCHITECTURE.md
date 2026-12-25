@@ -2,6 +2,16 @@
 
 Scope: current review branch. See the executable source for exact behavior and docs/en/reference.txt and docs/pt_PT/reference.txt for full usage and update contracts.
 
+## MC3 development boundary
+
+SourceCatalog is isolated. The plugin entry point does not load it or invoke migration. The existing settings form replaces the entire option and the publication authority holds a single snapshot. Enabling migration before both paths understand the catalog would risk losing sources or publishing an obsolete selection. Core rejects catalog-shaped settings in the singular reader, including when a calendar constant exists.
+
+The version 1 catalog replaces the singular id in gathering_bell_settings. It stores a nullable default, an invalid-configuration flag and sources keyed by 128-bit random identifiers. Each source has a private Google ID, editorial name and separate active, publish and federate flags. New and replacement sources require explicit consent. Renaming retains identity. Removing, disabling or withdrawing publication clears the affected default. Federation is an editorial export choice. Public data remains accessible through existing public channels.
+
+Migration uses Core defaults and saved values, including an explicit empty ID. An invalid ID yields an empty catalog marked invalid. An existing catalog is validated before reuse. A mixed or unknown schema is rejected. The option migration uses an exact conditional update or insert, invalidates option caches and checks the stored result. A failed write leaves the old model available for retry. A restart after a successful write retains the stored identities. MC4 must coordinate migration with the publication lease, stop old workers, invalidate incompatible snapshots and refresh request-local settings.
+
+For rollback, stop publication, drain workers and back up the catalog privately. Prepare the singular option with SourceCatalog::rollback using an explicitly selected eligible source or null for an empty ID. Confirm the write, clear incompatible publication data and caches, then activate 1.0.1 and rebuild the snapshot. Never install 1.0.1 over a live catalog because it can fall back to the calendar constant. Preserve the existing event HMAC and WordPress salts. The rollback helper prepares settings only.
+
 ## Boundaries
 A dedicated publication calendar is shared privately with a Google service account as reader. WordPress authenticates server-side, fetches bounded calendar data and normalizes it into a local snapshot. Public display reads a valid snapshot; no key or token is sent to browsers. Internal pastoral events must not be entered into that publication calendar.
 

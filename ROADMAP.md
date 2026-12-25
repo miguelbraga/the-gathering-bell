@@ -2,6 +2,10 @@
 
 Snapshot 2026-12-23. Version 1.0.1 is published. No future version numbers, deadlines or implementation scope have been approved.
 
+## Multiple calendars
+
+MC3 prepares the isolated catalog and migration. MC4 must validate one publication authority, one account, sequential rotation, per-source expiry and individual and shared revocation. Test 10 sources, 5,000 aggregate events, 2 MiB of authority data and 20 calendar requests per execution as experimental targets. MC5 covers administration and aggregation. MC6 covers selection and editorial export. Partial coverage will use an additional HTTP header while preserving REST v1 bodies and X-TGB-Sync. MC7 covers acceptance and rollback. Further implementation requires separate authorization.
+
 ## Post-release maintenance
 The official 1.0.1 release is complete. Triage defects under separate maintainer authorization. A4.3.4.2 resumed on an isolated base; see [trial evidence](evidence/ci-a4342.md). Functional proposals remain unapproved and unscheduled.
 

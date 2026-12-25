@@ -142,7 +142,7 @@ final class Core {
         foreach (['OAuth','Calendar API'] as $stage) if (str_starts_with($message,$stage.': ')) return $stage.($messages[substr($message,strlen($stage))]??substr($message,strlen($stage)));
         return $message;
     }
-    private static function defaults() {
+    public static function defaults() {
         $id = self::validate_calendar_id(defined('GATHERING_BELL_GOOGLE_CALENDAR_ID') ? GATHERING_BELL_GOOGLE_CALENDAR_ID : '');
         return ['name'=>'The Gathering Bell', 'id'=>$id, 'interval'=>5, 'max_age'=>30, 'months'=>12, 'on_demand'=>1, 'limit'=>5, 'timezone'=>$id !== null && $id !== '' ? self::TZ : 'site'];
     }
@@ -152,7 +152,9 @@ final class Core {
     private static function settings_from($saved) {
         $defaults = self::defaults();
         if ($saved instanceof \stdClass) return $defaults;
+        // A staged catalog must never fall back to the calendar constant.
         if (!is_array($saved)) return array_replace($defaults, ['id'=>null]);
+        if (array_key_exists('catalog', $saved)) return array_replace($defaults, ['id'=>null, 'catalog'=>$saved['catalog']]);
         $settings = array_replace($defaults, $saved);
         $settings['id'] = self::validate_calendar_id($settings['id']);
         return $settings;
@@ -647,7 +649,9 @@ final class Core {
         $status = 'saved';
         try {
             self::read_publication_settings();
-            if (self::config_id() === null && $new['id'] === '' && ($input['disconnect_invalid'] ?? null) !== '1') {
+            if (array_key_exists('catalog', self::settings())) {
+                $status = 'save_error';
+            } elseif (self::config_id() === null && $new['id'] === '' && ($input['disconnect_invalid'] ?? null) !== '1') {
                 $status = 'invalid';
             } else {
                 $old = self::settings();

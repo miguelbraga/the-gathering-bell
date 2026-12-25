@@ -2,6 +2,10 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## MC3 development
+
+The maintainer authorized catalog and migration work on base 0d66d35c89b7f096cea7ea56933aa1a7e4317531. The isolated catalog and rollback helper are development components. Activation depends on MC4. This tree is ineligible for public distribution. The publication and validation records below describe the historical releases.
+
 ## Official approval and local preparation — 2026-12-23
 
 The maintainer confirmed WordPress.org approval at 12:18 UTC for slug the-gathering-bell. Public SVN revision 3888752 contained empty trunk, tags and assets directories. The local working copy was prepared before the P7 publication recorded below.

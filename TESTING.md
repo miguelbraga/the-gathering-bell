@@ -63,6 +63,10 @@ Both CLIs accept repeated `--suite` selectors. Omit them for all eight suites. T
 
 The verifier's `--probe-browser` launches and closes Chromium after successful diagnostics. The runner launches it inside each selected browser suite. The shared tests/browser_support.py replaces the historical in-memory launch adapter. It requires managed Chromium Headless Shell 160.0.8195.19 (reference build 1259), requests sandboxing and inspects actual arguments via CDP. Unset CHROMIUM_PATH. Alternate browsers are unsupported. For a missing shell check PLAYWRIGHT_BROWSERS_PATH or pass the absolute cache directory with `--browser-cache`. If process isolation prevents launch, obtain permission before running outside it. Never disable Chromium sandboxing. Argument inspection cannot prove OS confinement. The resolver rule blocks hostname resolution without guaranteeing network isolation. Additional offline controls (A3-D12) remain conditional on demonstrated scenario equivalence and preserved security.
 
+### MC3 development checks
+
+Run php tests/mc3.php separately with PHP 8.2 or newer. It exercises migration, interruption, identity, selection, rollback and the singular reader with isolated stubs. Run tests/regression.php for the singular path and tests/uninstall.php with retain and purge for settings ownership. These checks do not establish WordPress integration or SQL concurrency. The frozen CI contract below will reject a changed plugin tree. Keep that contract intact and approve a separate development profile before submitting runtime changes.
+
 ### Current 1.0.1 CI baseline
 
 The resumed experimental PR workflow checks tree
