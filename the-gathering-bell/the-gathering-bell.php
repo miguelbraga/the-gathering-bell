@@ -517,7 +517,8 @@ final class Core {
         $lease = self::acquire();
         if (!$lease) return false;
         try {
-            if (($lease['data']['schema'] ?? null) !== CatalogPublication::SCHEMA) {
+            if (isset($lease['data']['schema']) && $lease['data']['schema'] !== CatalogPublication::SCHEMA) return false;
+            if (!isset($lease['data']['schema'])) {
                 $pending = Publication::replace($lease, ['active'=>true, 'until'=>$lease['data']['until'],
                     'schema'=>CatalogPublication::SCHEMA, 'sources'=>[], 'token'=>null]);
                 if (!$pending) return false;
@@ -548,7 +549,8 @@ final class Core {
         if (!$lease) return;
         try {
             $settings = self::read_publication_settings();
-            if (!is_array($settings) || !isset($settings['catalog'])) return;
+            if (!is_array($settings) || !isset($settings['catalog'])
+                || (isset($lease['data']['schema']) && $lease['data']['schema'] !== CatalogPublication::SCHEMA)) return;
             if (!CatalogPublication::matches($lease['data'], $settings)) {
                 $ready = CatalogPublication::prepare($lease);
                 if (!$ready) return;
@@ -563,6 +565,11 @@ final class Core {
             foreach ($due as $key) {
                 if ($remaining <= 0 || microtime(true) >= $deadline || $lease['data']['until'] <= time()) return;
                 $data = $lease['data'];
+                foreach ($data['sources'] as $other=>$record) {
+                    if ($record['snapshot'] && !CatalogPublication::snapshot($data, $settings, $other)) {
+                        $data['sources'][$other]['snapshot'] = [];
+                    }
+                }
                 $entry = $data['sources'][$key];
                 $started = microtime(true);
                 $ok = false;
@@ -583,6 +590,8 @@ final class Core {
                         self::$publication_denied = true;
                         foreach ($data['sources'] as $other=>$record) {
                             $data['sources'][$other]['snapshot'] = [];
+                            $data['sources'][$other]['state'] = ['at'=>time(), 'ok'=>false, 'source'=>$trigger,
+                                'duration'=>microtime(true)-$started, 'message'=>$message];
                             $data['sources'][$other]['next'] = time() + self::RETRY;
                         }
                         $data['token'] = null;

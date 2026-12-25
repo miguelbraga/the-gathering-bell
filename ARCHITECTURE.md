@@ -2,13 +2,21 @@
 
 Scope: current review branch. See the executable source for exact behavior and docs/en/reference.txt and docs/pt_PT/reference.txt for full usage and update contracts.
 
-## MC3 development boundary
+## MC4 development boundary
 
-SourceCatalog is isolated. The plugin entry point does not load it or invoke migration. The existing settings form replaces the entire option and the publication authority holds a single snapshot. Enabling migration before both paths understand the catalog would risk losing sources or publishing an obsolete selection. Core rejects catalog-shaped settings in the singular reader, including when a calendar constant exists.
+Core::migrateCatalog is an explicit integration entry point. Activation, admin requests and cron do not invoke it. Under the existing lease it first replaces the singular authority with an empty schema 3 revision, then migrates settings and binds publication to the installation ID and exact option digest. Reconciliation retains compatible snapshots only for the same installation, source and fingerprint. A missing or mismatched binding blocks public reads. The singular form refuses catalog and pending authority writes. The existing hook synchronizes a persisted catalog. Only its selected default reaches the existing public paths.
+
+The single authority holds a shared token, a rotation cursor and independent snapshots, diagnostics and eligibility timestamps. Each complete source result advances the confirmed revision. Earliest expiry takes priority, with rotation for ties. A valid empty list is a success. An incomplete list cannot renew freshness. A definitive account failure invalidates all dependent snapshots. A calendar denial invalidates that source. A structured quota response preserves still-valid data. A 401 permits one renewal per execution. Failed revocation writes receive one retry under the original revision.
+
+Experimental catalog budgets are 10 attempts and 20 calendar requests per run, 5,000 aggregate events and 2 MiB of JSON for multiple eligible sources. A single source retains the existing event and page limits without the new byte ceiling. The 8 and 45 second budgets reserve one and two seconds respectively for persistence. These are application deadlines. SQL stalls can exceed them. External settings writes that restore an earlier configuration outside the lease protocol remain outside the guarantee.
+
+### Catalog and rollback
+
+The singular reader never falls back to a calendar constant when catalog settings exist.
 
 The version 1 catalog replaces the singular id in gathering_bell_settings. It stores a nullable default, an invalid-configuration flag and sources keyed by 128-bit random identifiers. Each source has a private Google ID, editorial name and separate active, publish and federate flags. New and replacement sources require explicit consent. Renaming retains identity. Removing, disabling or withdrawing publication clears the affected default. Federation is an editorial export choice. Public data remains accessible through existing public channels.
 
-Migration uses Core defaults and saved values, including an explicit empty ID. An invalid ID yields an empty catalog marked invalid. An existing catalog is validated before reuse. A mixed or unknown schema is rejected. The option migration uses an exact conditional update or insert, invalidates option caches and checks the stored result. A failed write leaves the old model available for retry. A restart after a successful write retains the stored identities. MC4 must coordinate migration with the publication lease, stop old workers, invalidate incompatible snapshots and refresh request-local settings.
+Migration uses Core defaults and saved values, including an explicit empty ID. An invalid ID yields an empty catalog marked invalid. An existing catalog is validated before reuse. A mixed or unknown schema is rejected. The option migration uses an exact conditional update or insert, invalidates option caches and checks the stored result. A failed write leaves the old model available for retry. A restart after a successful write retains the stored identities. Drain earlier workers before upgrading or rolling back. Migration refreshes request-local settings.
 
 For rollback, stop publication, drain workers and back up the catalog privately. Prepare the singular option with SourceCatalog::rollback using an explicitly selected eligible source or null for an empty ID. Confirm the write, clear incompatible publication data and caches, then activate 1.0.1 and rebuild the snapshot. Never install 1.0.1 over a live catalog because it can fall back to the calendar constant. Preserve the existing event HMAC and WordPress salts. The rollback helper prepares settings only.
 

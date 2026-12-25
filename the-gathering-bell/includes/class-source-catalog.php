@@ -77,6 +77,10 @@ final class SourceCatalog {
     /** null means absent option. */
     public static function migrate(mixed $saved): array {
         if (is_array($saved) && array_key_exists('catalog', $saved)) {
+            // MC3 catalogs predate installation binding. Preserve their source identities.
+            if (is_array($saved['catalog']) && !array_key_exists('installation', $saved['catalog'])) {
+                $saved['catalog']['installation'] = bin2hex(random_bytes(16));
+            }
             self::read($saved);
             return $saved;
         }

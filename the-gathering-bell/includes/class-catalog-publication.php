@@ -46,6 +46,8 @@ final class CatalogPublication {
     public static function matches(array $data, array $settings): bool {
         $raw = Publication::raw(Core::SETTINGS);
         return is_string($raw) && ($data['schema'] ?? null) === self::SCHEMA
+            && is_array($data['sources'] ?? null) && array_key_exists('cursor', $data)
+            && isset($settings['catalog']['installation'])
             && ($data['configuration'] ?? null) === hash('sha256', $raw)
             && ($data['installation'] ?? null) === ($settings['catalog']['installation'] ?? null)
             && maybe_unserialize($raw) === $settings;
@@ -63,7 +65,7 @@ final class CatalogPublication {
         foreach ($keys as $key) {
             $entry = $data['sources'][$key];
             $cache = self::snapshot($data, $settings, $key);
-            if ($trigger !== 'manual' && ($entry['next'] > $now
+            if ($trigger !== 'manual' && (($entry['next'] ?? 0) > $now
                 || ($cache && $now - $cache['at'] < $settings['interval'] * 60))) continue;
             $due[$key] = $cache['at'] ?? 0;
         }
