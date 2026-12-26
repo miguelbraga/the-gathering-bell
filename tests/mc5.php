@@ -42,7 +42,11 @@ function wp_safe_redirect($url) { throw new RuntimeException($url); }
 function add_query_arg($args, $url) { return $url.'?'.http_build_query($args); }
 
 function postCatalog(string $op, array $fields=[], ?string $revision=null): string {
-    $_POST = $fields + ['operation'=>$op, 'revision'=>$revision ?? authority()['revision'],
+    if ($revision === null) {
+        $revision = in_array($op, ['save','remove','select','policy'], true)
+            ? TheGatheringBell\CatalogPublication::editorialRevision(authority()) : authority()['revision'];
+    }
+    $_POST = $fields + ['operation'=>$op, 'revision'=>$revision,
         '_wpnonce'=>'gathering_bell_catalog_'.$op];
     try {
         Core::catalogPost();
@@ -76,7 +80,7 @@ check(settings()['catalog']['sources'][$second]['color']==='#AABBCC', 'color nor
 check(postCatalog('save', $fields)==='invalid', 'duplicate');
 check(settings()['catalog']['default']===$first && !settings()['catalog']['aggregate'], 'singular default');
 ob_start();
-TheGatheringBell\CatalogAdmin::settings(settings()['catalog'], authority()['revision']);
+TheGatheringBell\CatalogAdmin::settings(settings()['catalog'], TheGatheringBell\CatalogPublication::editorialRevision(authority()));
 $view = ob_get_clean();
 check(str_contains($view,'&quot;test&quot;') && !str_contains($view,'<b>') && !str_contains($view,'fixture.json'), 'escaped admin');
 check(postCatalog('select', ['source'=>'aggregate'])==='saved' && settings()['catalog']['aggregate'], 'aggregate opt in');
@@ -153,7 +157,7 @@ $checks = 0;
 postCatalog('select', ['source'=>'aggregate']);
 $responses = [page([$event]),page([$event])];
 Core::sync();
-$revision = authority()['revision'];
+$revision = TheGatheringBell\CatalogPublication::editorialRevision(authority());
 $row = Publication::read();
 $busy = $row['data'];
 $busy['until'] = time()+120;

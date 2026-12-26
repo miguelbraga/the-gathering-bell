@@ -30,6 +30,11 @@ function wp_remote_post($url, $args) {
 }
 function wp_remote_get($url, $args) {
     $GLOBALS['calls'][] = $url;
+    if (isset($GLOBALS['during_fetch'])) {
+        $action = $GLOBALS['during_fetch'];
+        unset($GLOBALS['during_fetch']);
+        $action();
+    }
     return array_shift($GLOBALS['responses']) ?? response(['kind'=>'calendar#events', 'accessRole'=>'reader', 'items'=>[]]);
 }
 function response(array $body, int $code=200): array { return ['code'=>$code, 'body'=>json_encode($body)]; }

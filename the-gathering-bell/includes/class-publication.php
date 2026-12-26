@@ -20,6 +20,8 @@ final class Publication {
         $data = json_decode($raw, true);
         if (!is_array($data) || !is_bool($data['active'] ?? null) || !is_int($data['until'] ?? null)
             || !is_string($data['revision'] ?? null) || !preg_match('/\A[a-f0-9]{32}\z/', $data['revision'])) return false;
+        if (array_key_exists('editorial_revision', $data) && (!is_string($data['editorial_revision'])
+            || !preg_match('/\A[a-f0-9]{32}\z/', $data['editorial_revision']))) return false;
         return ['raw' => $raw, 'data' => $data];
     }
 

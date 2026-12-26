@@ -9,6 +9,11 @@ final class CatalogPublication {
     public const SOURCES_PER_RUN = 10;
     public const MAX_BYTES = 2 * 1024 * 1024;
 
+    /** Existing schema 3 rows adopt their current revision on the first lease acquisition. */
+    public static function editorialRevision(array $data): string {
+        return $data['editorial_revision'] ?? $data['revision'] ?? '';
+    }
+
     public static function prepare(array $lease): array|false {
         $raw = Publication::raw(Core::SETTINGS);
         if (!is_string($raw)) return false;
@@ -23,9 +28,12 @@ final class CatalogPublication {
         $previous = $lease['data'];
         $same = ($previous['schema'] ?? null) === self::SCHEMA
             && ($previous['installation'] ?? null) === $catalog['installation'];
+        $configuration = hash('sha256', $raw);
         $data = [
             'active'=>true, 'until'=>$previous['until'], 'schema'=>self::SCHEMA,
-            'installation'=>$catalog['installation'], 'configuration'=>hash('sha256', $raw),
+            'installation'=>$catalog['installation'], 'configuration'=>$configuration,
+            'editorial_revision'=>$same && ($previous['configuration'] ?? null) === $configuration
+                ? self::editorialRevision($previous) : bin2hex(random_bytes(16)),
             'cursor'=>$same ? ($previous['cursor'] ?? null) : null,
             'token'=>$same ? ($previous['token'] ?? null) : null,
             'sources'=>[],

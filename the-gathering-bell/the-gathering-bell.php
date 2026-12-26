@@ -492,11 +492,15 @@ final class Core {
         }
         throw new SyncError('Page limit reached; no partial event list was published.');
     }
-    private static function acquire(?string $expected = null) {
+    private static function acquire(?string $expected = null, bool $editorial = false) {
         $row = Publication::read();
         if (!$row || !$row['data']['active'] || $row['data']['until'] > time()) return false;
-        if ($expected !== null && !hash_equals($row['data']['revision'], $expected)) return false;
         $data = $row['data'];
+        $revision = $editorial ? CatalogPublication::editorialRevision($data) : $data['revision'];
+        if ($expected !== null && !hash_equals($revision, $expected)) return false;
+        if (($data['schema'] ?? null) === CatalogPublication::SCHEMA) {
+            $data['editorial_revision'] ??= $data['revision'];
+        }
         $data['until'] = time() + self::LOCK_TTL;
         return Publication::replace($row, $data);
     }
@@ -838,7 +842,7 @@ final class Core {
         return 'attempt';
     }
     private static function changeCatalog(string $revision, string $operation, array $input): string {
-        $lease = self::acquire($revision);
+        $lease = self::acquire($revision, true);
         if (!$lease) return 'stale';
         try {
             $raw = Publication::raw(self::SETTINGS);
@@ -998,10 +1002,12 @@ final class Core {
     }
     public static function settings_page() {
         if (!current_user_can('manage_options')) return;
-        $revision = Publication::read()['data']['revision'] ?? '';
+        $authority = Publication::read()['data'] ?? [];
+        $revision = $authority['revision'] ?? '';
         $stored = self::read_publication_settings();
         self::header(__('Settings', 'the-gathering-bell')); $s = self::settings();
         if (isset($s['catalog'])) {
+            $revision = CatalogPublication::editorialRevision($authority);
             try {
                 SourceCatalog::read($stored);
             } catch (\InvalidArgumentException $e) {
