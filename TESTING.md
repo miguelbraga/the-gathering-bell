@@ -63,6 +63,10 @@ Both CLIs accept repeated `--suite` selectors. Omit them for all eight suites. T
 
 The verifier's `--probe-browser` launches and closes Chromium after successful diagnostics. The runner launches it inside each selected browser suite. The shared tests/browser_support.py replaces the historical in-memory launch adapter. It requires managed Chromium Headless Shell 160.0.8195.19 (reference build 1259), requests sandboxing and inspects actual arguments via CDP. Unset CHROMIUM_PATH. Alternate browsers are unsupported. For a missing shell check PLAYWRIGHT_BROWSERS_PATH or pass the absolute cache directory with `--browser-cache`. If process isolation prevents launch, obtain permission before running outside it. Never disable Chromium sandboxing. Argument inspection cannot prove OS confinement. The resolver rule blocks hostname resolution without guaranteeing network isolation. Additional offline controls (A3-D12) remain conditional on demonstrated scenario equivalence and preserved security.
 
+### MC7 administrative retest
+
+Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4 through MC7 and checks form revisions across completed refreshes, competing edits, active leases, revocations and late publication writes. Run tests/mc3.php and tests/regression.php separately. The local development profile pins the corrected tree and includes the UAT checks. See evidence/mc7-uat-administration.md for the directed integration and manual retest scope.
+
 ### MC7 local development profile
 
 Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The permanent PR workflow still uses the historical profile.

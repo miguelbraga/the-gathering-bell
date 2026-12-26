@@ -2,6 +2,17 @@
 
 Este procedimento destina-se a uma instalação descartável do WordPress Local. Registe a data, versões, tema, limites do PHP e da base de dados, resultado de cada passo e motivo de qualquer falha. Utilize apenas calendários e eventos fictícios. Nunca inclua a chave JSON, tokens, IDs Google ou dados pessoais nas capturas ou no relatório.
 
+## Repetição dirigida de UAT-001 e UAT-002
+
+Utilize o ZIP corrigido identificado em [evidence/mc7-uat-administration.md](../../evidence/mc7-uat-administration.md). Numa cópia de ensaio com o catálogo já configurado, conserve o WP-Cron e a atualização a pedido. Não é necessário repetir a migração.
+
+1. Abra as Definições e mantenha o formulário aberto. Noutro separador, conclua uma sincronização em Diagnósticos. Adicione um calendário fictício com um único clique em «Adicionar calendário». Confirme que surge uma única vez e que as outras fontes conservam as suas definições.
+2. Repita com uma alteração de cor e depois com uma alteração de nome. Clique uma única vez em «Guardar calendário» em cada ensaio. Reabra a página e confira os valores, a seleção predefinida, as autorizações e a cache mais recente.
+3. Abra duas cópias do mesmo formulário. Guarde uma alteração na primeira e tente guardar uma alteração diferente na segunda. A segunda deve ser rejeitada e a primeira deve prevalecer. Uma sincronização ainda em curso também pode impedir a gravação. Distinga estes casos de uma sincronização já concluída.
+4. Confirme que a remoção ou substituição continua a invalidar os dados incompatíveis. Repita a revogação individual e verifique que uma alteração editorial posterior não volta a publicar os eventos retirados.
+
+UAT-003 e UAT-004 continuam registadas para tratamento separado. Estes passos não constituem aceitação dessas anomalias.
+
 ## 1. Preparação e cópias de segurança
 
 1. Crie um site Local de instalação única, com HTTPS, OpenSSL, WP-Cron e fuso Europe/Lisbon. Use primeiro o ambiente habitual e repita os pontos críticos no WordPress 6.4 com PHP 8.2. Registe a versão da base de dados, o limite PHP efetivo e o valor de max_allowed_packet. Para o perfil de 10 fontes, use como referência de ensaio 128 MiB e 8 MiB, respetivamente.

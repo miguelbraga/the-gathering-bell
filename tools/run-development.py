@@ -58,7 +58,8 @@ for suite in context.counts:
 
 php = env.executable(args.php)
 prefix = [str(php), *env.php_options(args, php)]
-for name, expected in (("mc3", {"MC3": data["mc3"]}), ("mc7", data["mc7"])):
+for name, expected in (("mc3", {"MC3": data["mc3"]}),
+                       ("uat-administration", {**data["mc7"], "UAT": data["uat"]})):
     out = execute([*prefix, "tests/" + name + ".php"], 90)
     if out.splitlines() != [f"PASS {label} {count} checks" for label, count in expected.items()]:
         sys.exit("Unexpected milestone results: " + name)
