@@ -125,6 +125,7 @@ final class Integration {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public read-only display parameters validated against an explicit allowlist.
         $fresh=Freshness::options(wp_unslash(array_intersect_key($_GET,Freshness::defaults())));
         try {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only selector validated against the current publication scope.
             $keys=Selection::resolve(wp_unslash(array_intersect_key($_GET,['sources'=>null,'fontes'=>null])));
         } catch (\InvalidArgumentException $e) {
             status_header($e->getCode());
@@ -144,7 +145,17 @@ final class Integration {
         echo '</head><body><main><h1>'.esc_html(Core::settings()['name']).'</h1>';
         if(!$cache) echo ('<p>' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>');
         elseif(!$events) echo ('<p>' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>');
-        else { echo '<ul class="gathering-bell-agenda">'; foreach($events as $e) echo '<li><strong>'.esc_html($e['title']).'</strong><br>'.esc_html($e['extendedProps']['dateLabel']).self::sourceLabel($e['extendedProps']).($e['extendedProps']['location']!==''?'<br>'.esc_html($e['extendedProps']['location']):'').'</li>'; echo '</ul>'; }
+        else {
+            echo '<ul class="gathering-bell-agenda">';
+            foreach ($events as $e) {
+                $props = $e['extendedProps'];
+                echo '<li><strong>'.esc_html($e['title']).'</strong><br>'.esc_html($props['dateLabel']);
+                echo wp_kses_post(self::sourceLabel($props));
+                if ($props['location'] !== '') echo '<br>'.esc_html($props['location']);
+                echo '</li>';
+            }
+            echo '</ul>';
+        }
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Freshness::markup escapes every dynamic attribute and string.
         echo Freshness::markup($fresh,$meta,false,!empty($cache['partial']));
         echo '<p><a href="'.esc_url(home_url('/')).('">' . esc_html__('Back to website', 'the-gathering-bell') . '</a></p></main></body></html>'); exit;

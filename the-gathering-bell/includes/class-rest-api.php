@@ -15,6 +15,7 @@ final class RestApi {
     const NS='the-gathering-bell/v1';
     const FEDERATION='the-gathering-bell/federation/v1';
     const COVERAGE = 'X-TGB-Coverage';
+    const TRUNCATED = 'X-TGB-Truncated';
     public static function boot() {
         add_action('rest_api_init',[self::class,'routes']);
         add_action('rest_api_init',[self::class,'exportRoute']);
@@ -38,7 +39,7 @@ final class RestApi {
         header_remove('Access-Control-Allow-Origin'); header_remove('Access-Control-Allow-Credentials'); header_remove('Access-Control-Allow-Methods');
         header_remove('Access-Control-Expose-Headers');
         $origin=$req->get_header('origin');
-        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER.', '.self::COVERAGE); }
+        if(Integration::allowed_origin($origin)) { header('Access-Control-Allow-Origin: '.$origin); header('Access-Control-Allow-Methods: GET, HEAD, OPTIONS'); header('Access-Control-Expose-Headers: '.Freshness::HEADER.', '.self::COVERAGE.', '.self::TRUNCATED); }
         header('Vary: Origin',false);
         return $served;
     }
@@ -118,17 +119,27 @@ final class RestApi {
         }
         return $rows;
     }
-    public static function upcoming_rows($cache,$args,$now,$tz,$identity=false) {
+    public static function upcoming_rows($cache,$args,$now,$tz,$identity=false,?bool &$truncated=null) {
         $cutoff=$args['days']>0?(new DateTimeImmutable('@'.$now))->setTimezone($tz)->setTime(0,0)->modify('+'.$args['days'].' days')->getTimestamp():PHP_INT_MAX;
-        return self::rows($cache,$now,$cutoff,$now,$tz,$args['limit'],$identity);
+        $rows=self::rows($cache,$now,$cutoff,$now,$tz,$args['limit']+1,$identity);
+        $truncated=count($rows)>$args['limit'];
+        if ($truncated) array_pop($rows);
+        return $rows;
     }
-    private static function snapshot_response($rows,$cache) {
+    private static function snapshot_response($rows,$cache,$truncated=false) {
         $response=rest_ensure_response($rows);
         $meta=Freshness::metadata($cache);
         if($meta===null) return self::error(503);
         $response->header(Freshness::HEADER,wp_json_encode($meta,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT));
         if (!empty($cache['partial'])) $response->header(self::COVERAGE,'partial');
+        if ($truncated) $response->header(self::TRUNCATED,'1');
         return $response;
+    }
+    private static function rangeRows(array $cache, array $range, DateTimeZone $tz, bool $identity, bool &$truncated): array {
+        $rows=self::rows($cache,$range[0],$range[1],time(),$tz,Core::MAX_EVENTS+1,$identity);
+        $truncated=count($rows)>Core::MAX_EVENTS;
+        if ($truncated) array_pop($rows);
+        return $rows;
     }
     public static function events($req) {
         $selection=self::selection($req);
@@ -141,7 +152,9 @@ final class RestApi {
         if(!$cache) return self::error(503);
         // Re-evaluate the timezone after a possible settings change during sync.
         $tz=Core::display_timezone();$range=self::range($req->get_param('start'),$req->get_param('end'),$tz);if(!$range)return self::error(400);
-        return self::snapshot_response(self::rows($cache,$range[0],$range[1],time(),$tz,5000,$identity),$cache);
+        $truncated=false;
+        $rows=self::rangeRows($cache,$range,$tz,$identity,$truncated);
+        return self::snapshot_response($rows,$cache,$truncated);
     }
     public static function upcoming($req) {
         $selection=self::selection($req);
@@ -152,7 +165,8 @@ final class RestApi {
         $cache=Core::public_cache($keys);
         if (!Selection::authorized(Core::settings(),$keys)) return self::error(404);
         if(!$cache) return self::error(503);
-        return self::snapshot_response(self::upcoming_rows($cache,$args,time(),Core::display_timezone(),$identity),$cache);
+        $rows=self::upcoming_rows($cache,$args,time(),Core::display_timezone(),$identity,$truncated);
+        return self::snapshot_response($rows,$cache,$truncated);
     }
     public static function export($req) {
         $selection=self::selection($req);
@@ -173,10 +187,11 @@ final class RestApi {
         if (array_diff_key($scope,$current)) return self::error(404);
         if (!$cache) return self::error(503);
         $scope=array_intersect_key($current,$scope);
-        $events=self::rows($cache,$range[0],$range[1],time(),$tz,5000,true);
+        $truncated=false;
+        $events=self::rangeRows($cache,$range,$tz,true,$truncated);
         return self::snapshot_response(['version'=>1,'timezone'=>$tz->getName(),
-            'coverage'=>empty($cache['partial']) ? 'complete' : 'partial',
-            'sources'=>array_values($scope),'events'=>$events],$cache);
+            'coverage'=>empty($cache['partial']) && !$truncated ? 'complete' : 'partial',
+            'truncated'=>$truncated,'sources'=>array_values($scope),'events'=>$events],$cache,$truncated);
     }
     public static function info($req) {
         $selection=self::selection($req);

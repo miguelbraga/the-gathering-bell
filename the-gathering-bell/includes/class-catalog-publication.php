@@ -75,7 +75,7 @@ final class CatalogPublication {
     }
 
     /** A single source retains the 1.0.1 limits, including large valid snapshots. */
-    public static function fits(array $data): bool {
+    public static function fits(array $data, int $previousBytes = 0): bool {
         if (count($data['sources']) <= 1) return true;
         $count = 0;
         foreach ($data['sources'] as $entry) {
@@ -83,7 +83,11 @@ final class CatalogPublication {
             if ($count > Core::MAX_EVENTS) return false;
         }
         $json = wp_json_encode($data);
-        return is_string($json) && strlen($json) <= self::MAX_BYTES;
+        if (!is_string($json) || strlen($json) > self::MAX_BYTES) return false;
+        // wpdb holds the old value, new value, escaped arguments and formatted query together.
+        // Leave room for those copies before attempting an aggregate write on constrained hosts.
+        $limit = ini_parse_quantity((string)ini_get('memory_limit'));
+        return $limit <= 0 || memory_get_usage(true) + 6 * ($previousBytes + strlen($json)) <= $limit;
     }
 
     public static function view(array $data, array $settings, array $denied, ?array $keys = null): array {

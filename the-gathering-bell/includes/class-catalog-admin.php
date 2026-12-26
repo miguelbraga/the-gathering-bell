@@ -75,8 +75,9 @@ final class CatalogAdmin {
 
     private static function source(string $revision, string $key, array $source): void {
         $title = $key === '' ? __('Add calendar', 'the-gathering-bell') : $source['name'];
-        $marker = $key === '' ? '' : self::marker($source);
-        echo '<details'.($key === '' ? ' open' : '').'><summary>'.$marker.'<strong>'.esc_html($title).'</strong></summary>';
+        echo '<details'.($key === '' ? ' open' : '').'><summary>';
+        if ($key !== '') self::marker($source);
+        echo '<strong>'.esc_html($title).'</strong></summary>';
         self::form('save', $revision, $key);
         foreach (['name'=>__('Calendar name', 'the-gathering-bell'), 'google_id'=>__('Google Calendar ID', 'the-gathering-bell'),
             'color'=>__('Calendar color', 'the-gathering-bell')] as $name=>$label) {
@@ -100,9 +101,9 @@ final class CatalogAdmin {
         echo '</details>';
     }
 
-    private static function marker(array $source): string {
+    private static function marker(array $source): void {
         $color = $source['color'] ?? '#0B3D6E';
-        return '<span aria-hidden="true" style="display:inline-block;width:1em;height:1em;margin-inline-end:.5em;border:1px solid currentColor;background-color:'.esc_attr($color).'"></span>';
+        echo '<span aria-hidden="true" style="display:inline-block;width:1em;height:1em;margin-inline-end:.5em;border:1px solid currentColor;background-color:'.esc_attr($color).'"></span>';
     }
 
     private static function actions(string $revision, string $key = ''): void {
@@ -145,7 +146,9 @@ final class CatalogAdmin {
             if (!$cache && ($state['failure'] ?? '') === 'capacity') {
                 $result = __('No valid cache. The calendar exceeds the available synchronization budget.', 'the-gathering-bell');
             }
-            echo '<h2>'.self::marker($source).esc_html($source['name']).'</h2><table class="widefat striped"><tbody>';
+            echo '<h2>';
+            self::marker($source);
+            echo esc_html($source['name']).'</h2><table class="widefat striped"><tbody>';
             $rows = [
                 __('Active', 'the-gathering-bell')=>$source['active'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
                 __('Publication authorized', 'the-gathering-bell')=>$source['publish'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),

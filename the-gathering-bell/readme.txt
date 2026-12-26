@@ -4,7 +4,7 @@ Tags: calendar, catholic, church, google calendar, events
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Publish Catholic pastoral calendars and community events from a privately shared
 
 == Description ==
 
-The Gathering Bell is an independent open-source plugin by Miguel Braga for Catholic parishes and ecclesial communities. Staff manage events in Google Calendar; the plugin publishes a dedicated calendar on WordPress. It is not an official product of the Catholic Church, Google or WordPress.
+The Gathering Bell is an independent open-source plugin by Miguel Braga for Catholic parishes and ecclesial communities. Staff manage events in Google Calendar; the plugin publishes one or more dedicated calendars on WordPress. It is not an official product of the Catholic Church, Google or WordPress.
 
 * Monthly, weekly, daily and list views, plus chronological agenda and upcoming events shortcodes.
 * Five locally bundled FullCalendar themes and 18 theme/palette combinations; responsive layout for narrow containers.
@@ -21,6 +21,10 @@ The Gathering Bell is an independent open-source plugin by Miguel Braga for Cath
 * English and Portuguese (Portugal), selected by WordPress.
 
 Use a separate publication calendar, privately shared with a dedicated reader service account. Never connect an internal pastoral calendar containing private information. Only enter events intended for publication. Test with fictitious data on a staging site first.
+
+Multiple calendars are optional. Settings offers an explicit migration that clears the cache. Events may be unavailable until synchronization completes. The initial calendar remains the default. Add calendars shared with the same reader account, authorize publication for each, then select a single calendar or all authorized calendars.
+
+The shortcode generator supports source selection. A filter can only narrow the public view. Diagnostics shows per-calendar synchronization, cache validity and resource failures. Partial coverage is identified in the public view and by X-TGB-Coverage. X-TGB-Truncated indicates a result limit. Optional federation export includes only explicitly selected public sources. Other public events remain available through REST v1.
 
 == Installation ==
 
@@ -55,7 +59,7 @@ The API requests event titles, dates, locations, identifiers, status, visibility
 
 = How should I configure caching? =
 
-Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. A valid public list request can trigger a bounded refresh when on-demand synchronization is enabled. The /info route reads status without triggering a refresh. Temporary Google failures can retain the last valid snapshot until its original expiry. An observed revocation suppresses the snapshot for that request. If invalidation cannot be saved, other requests may still see the previous snapshot until its original expiry or a later confirmed invalidation. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
+Dynamic mode loads events via same-origin REST. Exclude /wp-json/the-gathering-bell/v1/*, /wp-json/the-gathering-bell/federation/v1/*, equivalent rest_route requests and admin-post.php (public fallback) from caches/CDNs. Verify no-store. Exclude pages containing server-rendered event data from page caches. Purge page and asset caches after changing settings or upgrading. The plugin uses its own local event cache; native WP-Cron, manual and on-demand synchronization are supported. A valid public list request can trigger a bounded refresh when on-demand synchronization is enabled. The /info route reads status without triggering a refresh. Temporary Google failures can retain the last valid snapshot until its original expiry. An observed revocation suppresses the snapshot for that request. If invalidation cannot be saved, other requests may still see the previous snapshot until its original expiry or a later confirmed invalidation. JavaScript removes expired displayed data, but static HTML without JavaScript cannot do so. Apply appropriate host-level rate limits to public REST/fallback requests if needed, without caching those responses.
 
 = What happens when I update The Gathering Bell? =
 
@@ -85,6 +89,12 @@ FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](http
 8. Synchronization diagnostics.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Add optional multiple calendar management, per-source synchronization and scoped public selection.
+* Add opt-in federation export and distinguish partial coverage from result truncation.
+* Preserve the single-calendar default and existing shortcode and REST v1 contracts.
 
 = 1.0.1 =
 

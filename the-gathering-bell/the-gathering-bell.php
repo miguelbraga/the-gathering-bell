@@ -2,7 +2,7 @@
 /**
  * Plugin Name: The Gathering Bell
  * Description: Publish Catholic pastoral calendars and community events from a privately shared Google Calendar.
- * Version: 1.0.1
+ * Version: 1.1.0
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: Miguel Braga
@@ -39,7 +39,7 @@ final class Core {
     const WORKER_BUDGET = 45;
     const LOCK_TTL = 120;
     const TOKEN = 'gathering_bell_poc_token';
-    const VERSION = '1.0.1';
+    const VERSION = '1.1.0';
     const SETTINGS = 'gathering_bell_settings';
     const SCHEDULE = 'gathering_bell_interval';
     private static $shortcode_hook = '';
@@ -443,7 +443,7 @@ final class Core {
             return self::token($key, $deadline, $cached);
         } catch (SyncError $e) {
             if (in_array($e->getCode(), [401,403,404], true)) {
-                throw new IdentityError($e->getMessage(), $e->getCode());
+                throw new IdentityError('Authentication denied.', 403);
             }
             throw $e;
         }
@@ -623,7 +623,7 @@ final class Core {
                 $entry['next'] = time() + ($ok ? self::fresh() : self::RETRY);
                 $data['sources'][$key] = $entry;
                 $data['cursor'] = $key;
-                if ($ok && !CatalogPublication::fits($data)) {
+                if ($ok && !CatalogPublication::fits($data, strlen($lease['raw']))) {
                     $data['sources'][$key]['snapshot'] = CatalogPublication::snapshot($lease['data'], $settings, $key);
                     $data['sources'][$key]['state']['ok'] = false;
                     $data['sources'][$key]['state']['failure'] = 'capacity';
@@ -801,11 +801,13 @@ final class Core {
         wp_safe_redirect(add_query_arg(['page'=>$page, 'gathering_bell_status'=>$status], admin_url('admin.php'))); exit;
     }
     public static function catalogPost(): void {
-        $operation = $_POST['operation'] ?? '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare against the exact allowlist before selecting the nonce action.
+        $operation = wp_unslash($_POST['operation'] ?? '');
         if (!is_string($operation) || !in_array($operation, ['migrate','save','remove','select','policy','sync','clear'], true)) {
             wp_die(esc_html__('Invalid request.', 'the-gathering-bell'), '', ['response'=>400]);
         }
         self::authorize_admin_post('gathering_bell_catalog_'.$operation);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- authorize_admin_post verifies the operation-specific nonce above.
         $input = wp_unslash($_POST);
         $revision = $input['revision'] ?? null;
         $status = 'invalid';
