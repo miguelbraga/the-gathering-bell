@@ -2,6 +2,10 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## MC7 technical acceptance
+
+The local 1.1.0 candidate awaits maintainer acceptance. The [technical record](evidence/mc7-acceptance.md) identifies the archive, tree, checks, capacity limits and outstanding validation. The [Portuguese manual procedure](docs/pt_PT/aceitacao-mc7.md) covers the Local and shared-host scenarios. The candidate is unpublished. The release and CI records below retain their original scope.
+
 ## MC6 development
 
 MC6 adds scoped public selectors and an opt-in federation export. The development build retains the MC5 publication authority and experimental budgets. The published release and permanent CI remain unchanged. See TESTING.md for directed checks and ARCHITECTURE.md for the contracts.
