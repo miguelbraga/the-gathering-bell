@@ -4,7 +4,9 @@ Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an indep
 
 ## MC7 administrative retest
 
-The corrected, unpublished 1.1.0 candidate is ready for UAT-001 and UAT-002 retesting. See the [retest record](evidence/mc7-uat-administration.md) for the new archive identity and directed evidence. UAT-003 and UAT-004 remain open outside this correction. The original candidate record below is historical.
+MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 remain open.
+
+MC7 remains open pending wider acceptance, including capacity validation on real shared hosting. MC8 and distribution of 1.1.0 remain pending. The [technical retest record](evidence/mc7-uat-administration.md) and original candidate record below are historical.
 
 ## MC7 technical acceptance
 
