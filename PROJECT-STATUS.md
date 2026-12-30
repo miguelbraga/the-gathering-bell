@@ -6,7 +6,11 @@ Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an indep
 
 MC7 is complete. In [C.8.5](evidence/mc7-host-c.md) the maintainer formally accepted capacity and resilience for the tested profile with a qualified PASS. [PTISP stage B](evidence/mc7-host-b.md) retains its qualifications. The operator confirmed the 1,500 and 5,000 event profiles and removal of the temporary observer. Private archives remain outside Git.
 
-Publication of 1.1.0 is blocked until dense weekly and daily views are corrected and pass a visual readability retest. Rollback validation on PTISP is a separate distribution requirement. MC8 is next and has not started. Its scope includes the missing explicit source identification in the HTML fallback observed in C.6.5.
+Publication of 1.1.0 is blocked until dense weekly and daily views are corrected and pass a visual readability retest. Rollback validation on PTISP is a separate distribution requirement.
+
+## MC8 usability and accessibility
+
+The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry problems across five themes and identified an omission in the inline HTML fallback relevant to C.6.5. The [proposed plan](docs/pt_PT/plano-mc8.md) prioritizes readable TimeGrid views and accessible alternatives. Implementation has not started.
 
 ## MC7 administrative retest
 
