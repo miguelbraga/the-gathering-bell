@@ -2,11 +2,17 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## MC7 shared-host capacity
+
+MC7 is complete. In [C.8.5](evidence/mc7-host-c.md) the maintainer formally accepted capacity and resilience for the tested profile with a qualified PASS. [PTISP stage B](evidence/mc7-host-b.md) retains its qualifications. The operator confirmed the 1,500 and 5,000 event profiles and removal of the temporary observer. Private archives remain outside Git.
+
+Publication of 1.1.0 is blocked until dense weekly and daily views are corrected and pass a visual readability retest. Rollback validation on PTISP is a separate distribution requirement. MC8 is next and has not started. Its scope includes the missing explicit source identification in the HTML fallback observed in C.6.5.
+
 ## MC7 administrative retest
 
 MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 remain open.
 
-MC7 remains open pending wider acceptance, including capacity validation on real shared hosting. MC8 and distribution of 1.1.0 remain pending. The [technical retest record](evidence/mc7-uat-administration.md) and original candidate record below are historical.
+The [technical retest record](evidence/mc7-uat-administration.md) and original candidate record below are historical.
 
 ## MC7 technical acceptance
 
