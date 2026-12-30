@@ -36,8 +36,8 @@
             clearPeriod();
             if (calendar) { if (dynamic) calendar.removeAllEvents(); else { calendar.destroy(); calendar=null; } }
         });
-        const refreshInfo=async()=>{
-            const info=await live.get(p.source.info);
+        const refreshInfo=async(onRequest)=>{
+            const info=await live.get(p.source.info,{},onRequest);
             if(!info||typeof info.timezone!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(info.today)||!/^\d{4}-\d{2}-\d{2}$/.test(info.end)||typeof info.now!=='string')throw new Error('Invalid info');
             return info;
         };
@@ -47,8 +47,7 @@
             let fixed=false;
             if(dynamic){
                 if(!live)throw new Error('Frontend unavailable');
-                live.setState(root,'loading');
-                const info=await refreshInfo();
+                const info=await refreshInfo(()=>live.setState(root,'loading'));
                 fixed=/^[+-]\d{2}:\d{2}$/.test(info.timezone);
                 Object.assign(p,{timezone:fixed?'UTC':info.timezone,zoneLabel:info.timezone,today:info.today,end:info.end,now:fixed?info.now.slice(0,19)+'Z':info.now,events:[]});
                 root.querySelector('.gathering-bell-calendar-zone').textContent=__("Time zone: ", 'the-gathering-bell')+info.timezone+__(" · Upcoming events", 'the-gathering-bell');
@@ -203,9 +202,9 @@
                 config.lazyFetching=false;
                 config.events=async (range)=>{
                     clearPeriod();
-                    const seq=++requestSerial;live.setState(root,'loading');if(dialog){if(dialog.open)dialog.close();dialog.querySelectorAll('.gathering-bell-event-title, .gathering-bell-event-date, .gathering-bell-event-location').forEach(el=>{el.textContent='';});}
+                    const seq=++requestSerial;if(dialog){if(dialog.open)dialog.close();dialog.querySelectorAll('.gathering-bell-event-title, .gathering-bell-event-date, .gathering-bell-event-location').forEach(el=>{el.textContent='';});}
                     try{
-                        const snapshot=await live.getSnapshot(p.source.events,{start:range.startStr.slice(0,10),end:range.endStr.slice(0,10)});
+                        const snapshot=await live.getSnapshot(p.source.events,{start:range.startStr.slice(0,10),end:range.endStr.slice(0,10)},()=>live.setState(root,'loading'));
                         const rows=live.validRows(snapshot.data);
                         const events=fixed?rows.map(e=>e.allDay?e:{...e,start:e.start.slice(0,19)+'Z',end:e.end.slice(0,19)+'Z'}):rows;
                         if(seq!==requestSerial||stopped)return [];

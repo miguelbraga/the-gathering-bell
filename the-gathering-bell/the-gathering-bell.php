@@ -763,21 +763,20 @@ final class Core {
         if (Integration::mode($atts) === 'dinamico') return Integration::list_shortcode($atts,$tag,$keys);
         self::prevent_page_cache();
         Freshness::asset();
+        Integration::listStyle();
         $cache = self::public_cache($keys);
         $meta=Freshness::metadata($cache);
         if (!$meta) $cache=[];
         $footer=Freshness::markup(Freshness::options($atts),$meta,false,!empty($cache['partial']));
-        if (!$cache) return ('<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell') . '</p>').$footer.'</div>';
-        $args = Integration::list_args($atts,$tag);
-        $events = RestApi::upcoming_rows($cache, $args, time(), self::timezone(), true);
-        if (!$events) return '<div class="gathering-bell-server-list"><p class="gathering-bell-agenda">' . esc_html__('No upcoming events.', 'the-gathering-bell') . '</p>'.$footer.'</div>';
-        $html = '<ul class="gathering-bell-agenda">';
-        foreach ($events as $e) {
-            $props = $e['extendedProps'];
-            $html .= '<li><strong>'.esc_html($e['title']).'</strong><br><span>'.esc_html($props['dateLabel']).'</span>'.Integration::sourceLabel($props).
-                ($props['location'] !== '' ? '<br><span>'.esc_html($props['location']).'</span>' : '').'</li>';
+        $html = '<section class="gathering-bell-server-list" aria-label="'.esc_attr(Integration::listLabel($tag)).'">';
+        if (!$cache) {
+            $html .= '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
+        } else {
+            $args = Integration::list_args($atts,$tag);
+            $events = RestApi::upcoming_rows($cache, $args, time(), self::timezone(), true);
+            $html .= Integration::eventList($events);
         }
-        return '<div class="gathering-bell-server-list">'.$html . '</ul>'.$footer.'</div>';
+        return $html.$footer.'</section>';
     }
     public static function menu() {
         add_menu_page('The Gathering Bell', 'The Gathering Bell', 'manage_options', 'gathering-bell-poc', [self::class, 'admin'], 'dashicons-calendar-alt');
