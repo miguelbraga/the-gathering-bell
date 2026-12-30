@@ -6,6 +6,22 @@
 .gathering-bell-calendar .gathering-bell-period{margin-block:.5rem;overflow-wrap:anywhere}
 .gathering-bell-calendar .gathering-bell-period summary{cursor:pointer;min-height:24px}
 .gathering-bell-calendar .gathering-bell-period li{margin-block:.6rem}
+.gathering-bell-calendar .gathering-bell-period button {
+    font: inherit;
+    font-weight: bold;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: .2em 0;
+    min-width: 24px;
+    min-height: 24px;
+    max-width: 100%;
+    text-align: start;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    cursor: pointer;
+}
 .gathering-bell-calendar .gathering-bell-week{overflow-x:auto}
 .gathering-bell-calendar .gathering-bell-week > div{min-width:42rem}
 .gathering-bell-calendar .gathering-bell-period summary:focus-visible,
@@ -15,7 +31,24 @@
 .gathering-bell-calendar .gathering-bell-card-title{flex:1}
 .gathering-bell-calendar .gathering-bell-card-time{flex:none}
 .gathering-bell-calendar .gathering-bell-card .gathering-bell-source{max-width:40%}
-.gathering-bell-calendar .gathering-bell-more{min-width:24px}
+/* FullCalendar's skeleton forces a zero minimum on time-grid overflow controls. */
+.gathering-bell-calendar .gathering-bell-more{min-width:24px!important}
+/* Keep the month controls large enough without stretching timed intervals. */
+.gathering-bell-calendar [role="cell"] .gathering-bell-more,
+.gathering-bell-calendar [role="cell"] .gathering-bell-event{min-height:24px}
+/* Improve date contrast using the shipped palettes, without changing event colors. */
+.gathering-bell-calendar-mount {
+    --fc-classic-faint-foreground: var(--fc-classic-foreground);
+    --fc-breezy-faint-foreground: var(--fc-breezy-foreground);
+    --fc-monarch-faint-foreground: var(--fc-monarch-foreground);
+    --fc-monarch-muted-foreground: var(--fc-monarch-foreground);
+    --gathering-bell-breezy-date: color-mix(in srgb, var(--fc-breezy-primary) 85%, black);
+    --gathering-bell-pulse-date: color-mix(in srgb, var(--fc-pulse-tertiary) 65%, black);
+}
+.gathering-bell-calendar-mount [aria-current="date"] {
+    --fc-breezy-primary: var(--gathering-bell-breezy-date);
+    --fc-pulse-tertiary: var(--gathering-bell-pulse-date);
+}
 .gathering-bell-calendar .gathering-bell-more > div{padding-block:0;line-height:1.1;min-height:0}
 .gathering-bell-calendar .gathering-bell-more > div > span{display:block}
 /* TimeGrid positions the overflow button at the column end, above the events. */
@@ -48,6 +81,28 @@
 .gathering-bell-popover .gathering-bell-card{display:block;overflow-wrap:anywhere}
 .gathering-bell-popover .gathering-bell-card > span{display:block;white-space:normal;max-width:none;overflow-wrap:anywhere}
 .gathering-bell-calendar .gathering-bell-event:focus-visible,.gathering-bell-calendar button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.gathering-bell-calendar .gathering-bell-event:focus-visible,
+.gathering-bell-calendar .gathering-bell-toolbar [role="tab"]:focus-visible,
+.gathering-bell-calendar .gathering-bell-more:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px white, 0 0 0 4px white;
+    z-index: 1;
+}
+.gathering-bell-calendar .gathering-bell-toolbar [role="tab"]{min-height:24px;min-width:24px}
+@media (forced-colors: active) {
+    .gathering-bell-calendar :is(.gathering-bell-event,.gathering-bell-more,[role="tab"]):focus-visible {
+        outline-color: Highlight;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gathering-bell-calendar .gathering-bell-calendar-mount,
+    .gathering-bell-calendar .gathering-bell-calendar-mount * {
+        transition: none;
+        animation: none;
+        scroll-behavior: auto;
+    }
+}
 .gathering-bell-calendar .gathering-bell-toolbar{flex-wrap:wrap;gap:.5rem}
 .gathering-bell-calendar .gathering-bell-toolbar > div{flex-wrap:wrap;min-width:0}
 .gathering-bell-calendar .gathering-bell-toolbar button{white-space:nowrap}

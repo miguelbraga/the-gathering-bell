@@ -18,6 +18,8 @@ The maintainer provisionally accepted [MC8.4](evidence/mc8-diagnostics.md), UAT-
 
 The maintainer provisionally accepted [MC8.5](evidence/mc8-settings.md) after reviewing four administrative captures. Final validation remains in MC8.7. Publication of 1.1.0 remains blocked.
 
+The maintainer provisionally accepted [MC8.6](evidence/mc8-accessibility.md) on the strength of the isolated checks. Real WordPress, browser zoom, screen readers, physical touch, non-text contrast and focus visibility in the host layout remain pending. No WCAG conformance claim is made.
+
 ## MC7 administrative retest
 
 MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 remain open.

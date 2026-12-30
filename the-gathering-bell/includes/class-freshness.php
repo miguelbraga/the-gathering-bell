@@ -81,7 +81,7 @@ final class Freshness {
     public static function asset($script=true) {
         $main=dirname(__DIR__).'/the-gathering-bell.php';
         wp_enqueue_style('gathering-bell-freshness',plugins_url('assets/css/freshness.css',$main),[],Core::VERSION);
-        if($script) Core::script('gathering-bell-freshness',plugins_url('assets/js/freshness.js',$main));
+        if($script) Core::script('gathering-bell-freshness',plugins_url('assets/js/freshness.js',$main),[],Core::VERSION . '-focus1');
     }
     public static function admin_fields($s) {
         foreach(self::fields() as $key=>$field) {

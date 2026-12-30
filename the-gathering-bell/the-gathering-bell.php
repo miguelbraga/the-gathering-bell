@@ -790,7 +790,7 @@ final class Core {
     private static array $catalog_hooks = [];
     public static function admin_assets($hook) {
         if (in_array($hook, self::$catalog_hooks, true) || $hook === self::$shortcode_hook) {
-            wp_enqueue_style('gathering-bell-catalog', plugins_url('assets/css/catalog-admin.css', __FILE__), [], self::VERSION . '-admin2');
+            wp_enqueue_style('gathering-bell-catalog', plugins_url('assets/css/catalog-admin.css', __FILE__), [], self::VERSION . '-admin3');
         }
         if ($hook === self::$shortcode_hook) self::script('gathering-bell-shortcodes', plugins_url('admin-shortcodes.js', __FILE__), [], self::VERSION . '-admin2');
     }
@@ -1054,7 +1054,13 @@ final class Core {
         echo ('<tr><th scope="row"><label for="gathering-bell-limit">' . esc_html__('Default upcoming events limit', 'the-gathering-bell') . '</label></th><td><input type="number" id="gathering-bell-limit" name="gathering_bell[limit]" min="1" max="500" required value="') . esc_attr((string)$s['limit']) . ('"> <p class="description">' . esc_html__('Applies to [gathering_bell_upcoming] without a limit parameter.', 'the-gathering-bell') . '</p></td></tr>');
         echo '</tbody></table><p>' . esc_html__('Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor.', 'the-gathering-bell') . '</p>';
         echo ('<p><strong>' . esc_html__('Credentials:', 'the-gathering-bell') . '</strong> ' . esc_html__('the path remains defined by the constant', 'the-gathering-bell') . ' <code>GATHERING_BELL_GOOGLE_CREDENTIALS</code> ' . esc_html__('in wp-config.php. Keep the JSON file outside the public web root.', 'the-gathering-bell') . '</p>');
-        submit_button(isset($s['catalog']) ? __('Save global settings', 'the-gathering-bell') : __('Save settings', 'the-gathering-bell')); echo '</form>';
+        if (isset($s['catalog'])) {
+            echo '<p class="submit"><button type="submit" class="button button-primary" name="submit">'.
+                esc_html__('Save global settings', 'the-gathering-bell').'</button></p>';
+        } else {
+            submit_button(__('Save settings', 'the-gathering-bell'));
+        }
+        echo '</form>';
         if (!isset($s['catalog'])) CatalogAdmin::migration($revision);
         echo '</div>';
     }

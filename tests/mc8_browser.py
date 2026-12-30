@@ -71,7 +71,7 @@ def verify_list(page, rows):
     assert items.count() == len(rows)
     names = Counter(item['extendedProps']['source']['name'] for item in rows)
     assert Counter(items.locator('.gathering-bell-source').all_text_contents()) == names
-    assert Counter(items.locator('strong').all_text_contents()) == Counter(item['title'] for item in rows)
+    assert Counter(items.locator('strong,button').all_text_contents()) == Counter(item['title'] for item in rows)
     assert items.evaluate_all('items => items.every(e => e.scrollWidth <= e.clientWidth+1)')
     summary.press('Space')
     assert not page.locator(period).evaluate('e=>e.open')

@@ -86,6 +86,8 @@
                 if (lastFocus?.isConnected) lastFocus.focus();
                 else if (root.dataset.gatheringBellExpired !== '1') root.focus();
             });
+            const eventName = event => [event.title, event.extendedProps.dateLabel, event.extendedProps.source?.name]
+                .filter(Boolean).join(' · ');
             const updatePeriod = () => {
                 if (!calendar || root.dataset.gatheringBellExpired === '1') return;
                 const view = calendar.view;
@@ -101,8 +103,14 @@
                 const fragment = document.createDocumentFragment();
                 for (const event of events) {
                     const item = document.createElement('li');
-                    const title = document.createElement('strong');
+                    // The same dialog must be reachable without targeting a short time slot.
+                    const title = document.createElement(canDetails ? 'button' : 'strong');
                     title.textContent = event.title;
+                    if (canDetails) {
+                        title.type = 'button';
+                        title.setAttribute('aria-label', eventName(event));
+                        title.addEventListener('click', () => showDetails(event, title));
+                    }
                     item.append(title, document.createElement('br'), event.extendedProps.dateLabel || '');
                     const label = live?.sourceLabel(event.extendedProps);
                     if (label) item.append(document.createElement('br'), label);
@@ -121,7 +129,7 @@
                 locale:(p.locale||'en-US').toLowerCase()==='pt-pt'?'pt':(p.locale||'en-US').split('-')[0], firstDay:1, timeZone:p.timezone, now:p.now, initialDate:p.today,
                 initialView:initial, height:o.height, headerToolbar:{left:o.navigation?'prev,next today':'',center:'title',right:o.switcher?'dayGridMonth,timeGridWeek,timeGridDay,listMonth':''},
                 todayText:__("Today", 'the-gathering-bell'), monthText:__("Month", 'the-gathering-bell'), weekTextLong:__("Week", 'the-gathering-bell'), weekTextShort:__("Wk", 'the-gathering-bell'), dayText:__("Day", 'the-gathering-bell'), listText:__("List", 'the-gathering-bell'),
-                buttons:{prev:{hint:__("Previous", 'the-gathering-bell')},next:{hint:__("Next", 'the-gathering-bell')},today:{hint:__("Go to today", 'the-gathering-bell')}},
+                buttons:{prev:{hint:__("Previous", 'the-gathering-bell')},next:{hint:__("Next", 'the-gathering-bell')},today:{hint:__("Today", 'the-gathering-bell')}},
                 closeHint:__("Close", 'the-gathering-bell'),allDayText:__("All day", 'the-gathering-bell'),noEventsText:__("No events in this period.", 'the-gathering-bell'),
                 validRange:{start:p.today,end:p.end}, events:p.events, editable:false, selectable:false, droppable:false, navLinks:false,
                 eventInteractive:!!canDetails, eventColor:o.color, eventContrastColor:o.textColor, displayEventTime:o.times,
@@ -192,8 +200,7 @@
                 },
                 eventDidMount(info) {
                     if (canDetails) {
-                        const props = info.event.extendedProps;
-                        info.el.setAttribute('aria-label', [info.event.title, props.dateLabel, props.source?.name].filter(Boolean).join(' · '));
+                        info.el.setAttribute('aria-label', eventName(info.event));
                     }
                     if (!info.view.type.startsWith('list')) info.el.style.borderRadius=`${o.radius}px`;
                 }

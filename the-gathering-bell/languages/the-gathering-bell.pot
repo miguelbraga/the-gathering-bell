@@ -1296,7 +1296,11 @@ msgid "Calendars"
 msgstr ""
 
 #: includes/class-catalog-admin.php
-msgid "Leave unselected to use the public view."
+msgid "Leave unselected to follow the current public view. Selecting calendars fixes the list, even if you select all of them. Each must still be authorized."
+msgstr ""
+
+#: includes/class-display.php
+msgid "Invalid settings. Check the views, theme, color, corner radius (0–12) and text size (12–18)."
 msgstr ""
 
 #: includes/class-catalog-admin.php

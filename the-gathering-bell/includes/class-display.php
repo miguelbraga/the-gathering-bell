@@ -135,12 +135,12 @@ final class Display {
         wp_enqueue_style('gathering-bell-fc-skeleton',self::url('vendor/'.$assets['skeleton']),[],self::FC);
         wp_enqueue_style('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_css']),['gathering-bell-fc-skeleton'],self::FC);
         wp_enqueue_style('gathering-bell-fc-palette',self::url('vendor/'.$assets['palette']),['gathering-bell-fc-theme'],self::FC);
-        wp_enqueue_style('gathering-bell-calendar-style',self::url('css/calendar.css'),['gathering-bell-fc-palette'],Core::VERSION . '-grid1');
+        wp_enqueue_style('gathering-bell-calendar-style',self::url('css/calendar.css'),['gathering-bell-fc-palette'],Core::VERSION . '-grid2');
         wp_enqueue_script('gathering-bell-fc-standard',self::url('vendor/'.$assets['core']),[],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-locales',self::url('vendor/'.$assets['locale']),['gathering-bell-fc-standard'],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_js']),['gathering-bell-fc-standard'],self::FC,true);
         $live = $dynamic || $keys !== null || !empty(Core::settings()['catalog']['aggregate']);
-        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$live?['gathering-bell-frontend']:[]),Core::VERSION . '-grid2');
+        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$live?['gathering-bell-frontend']:[]),Core::VERSION . '-grid3');
         $p['locale']=Core::locale();
         $p['hour12']=!preg_match('/[HG]/',Core::time_format());
         $json=wp_json_encode($p,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);
@@ -154,10 +154,14 @@ final class Display {
         if (!current_user_can('manage_options')) return;
         $s=self::settings(); $ready=self::ready();
         echo ('<div class="wrap"><h1>' . esc_html__('The Gathering Bell — Appearance', 'the-gathering-bell') . '</h1><p>' . esc_html__('Version', 'the-gathering-bell') . ' ').esc_html(Core::VERSION).(esc_html__(' · One calendar for publication', 'the-gathering-bell') . '</p>');
-        $msg=['saved'=>__('Settings saved. Clear the page cache to apply changes.', 'the-gathering-bell'),'invalid'=>__('Invalid settings.', 'the-gathering-bell'),'save_error'=>__('Could not save settings.', 'the-gathering-bell')];
+        $msg=['saved'=>__('Settings saved. Clear the page cache to apply changes.', 'the-gathering-bell'),'invalid'=>__('Invalid settings. Check the views, theme, color, corner radius (0–12) and text size (12–18).', 'the-gathering-bell'),'save_error'=>__('Could not save settings.', 'the-gathering-bell')];
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only allowlisted notice.
         $status=is_string($_GET['gathering_bell_display_status']??null)?sanitize_key(wp_unslash($_GET['gathering_bell_display_status'])):'';
-        if(isset($msg[$status])) echo '<div class="notice notice-info"><p>'.esc_html($msg[$status]).'</p></div>';
+        if(isset($msg[$status])) {
+            $type = $status === 'saved' ? 'success' : 'error';
+            $role = $status === 'saved' ? 'status' : 'alert';
+            echo '<div class="notice notice-'.esc_attr($type).'" role="'.esc_attr($role).'"><p>'.esc_html($msg[$status]).'</p></div>';
+        }
         echo ('<h2>' . esc_html__('Local libraries', 'the-gathering-bell') . '</h2><p>FullCalendar Standard ').esc_html(self::FC).(' ' . esc_html__('included in the ZIP with five themes, palettes and translations. Status:', 'the-gathering-bell') . ' <strong>').($ready?esc_html__('Files present', 'the-gathering-bell'):esc_html__('Files missing — reinstall the ZIP', 'the-gathering-bell')).('</strong>.</p><p>' . esc_html__('No library downloads are required. If files are missing, an HTML list is shown. The custom event color overrides the palette event color.', 'the-gathering-bell') . '</p><h2>' . esc_html__('Appearance preferences', 'the-gathering-bell') . '</h2><form method="post" action="').esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="gathering_bell_display_save">'; wp_nonce_field('gathering_bell_display_save');
         echo '<table class="form-table"><tbody>';
         foreach(['view'=>[__('Initial view', 'the-gathering-bell'),['mes'=>__('Monthly', 'the-gathering-bell'),'semana'=>__('Weekly', 'the-gathering-bell'),'dia'=>__('Daily', 'the-gathering-bell'),'lista'=>__('List', 'the-gathering-bell')]],'mobile'=>[__('Mobile view', 'the-gathering-bell'),['lista'=>__('List', 'the-gathering-bell'),'mes'=>__('Monthly', 'the-gathering-bell'),'igual'=>__('Same as desktop', 'the-gathering-bell')]]] as $k=>$field) { echo '<tr><th><label for="gathering-bell-d-'.esc_attr($k).'">'.esc_html($field[0]).'</label></th><td><select id="gathering-bell-d-'.esc_attr($k).'" name="gathering_bell_display['.esc_attr($k).']">'; foreach($field[1] as $v=>$label) echo '<option value="'.esc_attr($v).'" '.selected($s[$k],$v,false).'>'.esc_html($label).'</option>'; echo '</select></td></tr>'; }
@@ -166,7 +170,10 @@ final class Display {
         echo ('</select><p class="description">' . esc_html__('The palette defines calendar elements; the main color below customizes events.', 'the-gathering-bell') . '</p></td></tr>');
         echo ('<tr><th><label for="gathering-bell-d-color">' . esc_html__('Main color', 'the-gathering-bell') . '</label></th><td><input id="gathering-bell-d-color" type="color" name="gathering_bell_display[color]" value="').esc_attr($s['color']).'"></td></tr>';
         foreach(['radius'=>[__('Corner radius (px)', 'the-gathering-bell'),0,12],'font'=>[__('Text size (px)', 'the-gathering-bell'),12,18]] as $k=>$field) echo '<tr><th><label for="gathering-bell-d-'.esc_attr($k).'">'.esc_html($field[0]).'</label></th><td><input id="gathering-bell-d-'.esc_attr($k).'" type="number" required min="'.(int)$field[1].'" max="'.(int)$field[2].'" name="gathering_bell_display['.esc_attr($k).']" value="'.(int)$s[$k].'"></td></tr>';
-        foreach(['times'=>__('Show times on calendar events', 'the-gathering-bell'),'places'=>__('Show location in list view', 'the-gathering-bell')] as $k=>$label) echo '<tr><th>'.esc_html($label).'</th><td><label><input type="checkbox" name="gathering_bell_display['.esc_attr($k).']" value="1" '.checked($s[$k],1,false).('> ' . esc_html__('Enabled', 'the-gathering-bell') . '</label></td></tr>');
+        foreach(['times'=>__('Show times on calendar events', 'the-gathering-bell'),'places'=>__('Show location in list view', 'the-gathering-bell')] as $k=>$label) {
+            $id = 'gathering-bell-d-'.esc_attr($k);
+            echo '<tr><th scope="row"><label for="'.$id.'">'.esc_html($label).'</label></th><td><input id="'.$id.'" type="checkbox" name="gathering_bell_display['.esc_attr($k).']" value="1" '.checked($s[$k],1,false).'></td></tr>';
+        }
         echo ('<tr><th colspan="2"><h2>' . esc_html__('Update information', 'the-gathering-bell') . '</h2></th></tr>'); Freshness::admin_fields($s);
         echo '</tbody></table>'; submit_button(__('Save appearance', 'the-gathering-bell')); echo ('</form><p>' . esc_html__('Shortcode:', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code>' . esc_html__('. The time zone and horizon are configured in Settings. In server mode, exclude pages from full-page caching. In dynamic mode, exclude endpoints and clear page caches after appearance changes.', 'the-gathering-bell') . '</p></div>');
     }

@@ -12,7 +12,7 @@ final class CatalogAdmin {
         $html = '<fieldset id="gathering-bell-gen-sources" aria-describedby="gathering-bell-sources-help"><legend>'.
             esc_html__('Calendars in the public view', 'the-gathering-bell').'</legend>';
         $html .= '<p id="gathering-bell-sources-help" class="description">'.
-            esc_html__('Leave unselected to use the public view.', 'the-gathering-bell').'</p>';
+            esc_html__('Leave unselected to follow the current public view. Selecting calendars fixes the list, even if you select all of them. Each must still be authorized.', 'the-gathering-bell').'</p>';
         foreach ($scope as $source) {
             $html .= '<label><input type="checkbox" value="'.esc_attr($source['id']).'"> '.esc_html($source['name']).'</label>';
         }
@@ -290,7 +290,7 @@ final class CatalogAdmin {
             esc_html__('Share only publication calendars with the same service account as a reader. Replacing a Google Calendar ID requires new authorization and selection.', 'the-gathering-bell').'</p>';
         self::form('select', $revision);
         $selection = ($catalog['aggregate'] ?? false) ? 'aggregate' : $catalog['default'];
-        echo '<label>'.esc_html__('Public view', 'the-gathering-bell').' <select name="source" required>';
+        echo '<label>'.esc_html__('Public view', 'the-gathering-bell').' <select id="gathering-bell-public-view" name="source" required>';
         echo '<option value="">'.esc_html__('Select a calendar', 'the-gathering-bell').'</option>';
         $options = [];
         foreach ($catalog['sources'] as $key=>$source) {

@@ -61,7 +61,7 @@ def main():
             page.keyboard.press('Enter')
             assert page.locator('#gathering-bell-global-settings').evaluate('e=>e===document.activeElement')
             page.locator('#gathering-bell-max_age').select_option('15')
-            assert page.locator('form').last.locator('input[type=submit]').get_attribute('value') == 'Save global settings'
+            assert page.locator('form').last.get_by_role('button', name='Save global settings').count() == 1
             add = page.locator(panel).last
             add.locator('summary').press('Enter')
             add.locator('input[name=name]').fill('New calendar')

@@ -1325,8 +1325,12 @@ msgid "Calendars"
 msgstr "Calendários"
 
 #: includes/class-catalog-admin.php
-msgid "Leave unselected to use the public view."
-msgstr "Deixe sem seleção para utilizar a vista pública."
+msgid "Leave unselected to follow the current public view. Selecting calendars fixes the list, even if you select all of them. Each must still be authorized."
+msgstr "Deixe a seleção vazia para acompanhar a vista pública atual. Ao selecionar calendários, a lista fica fixa, mesmo que selecione todos. Cada calendário tem de continuar autorizado."
+
+#: includes/class-display.php
+msgid "Invalid settings. Check the views, theme, color, corner radius (0–12) and text size (12–18)."
+msgstr "Definições inválidas. Verifique as vistas, o tema, a cor, o raio dos cantos (0–12) e o tamanho do texto (12–18)."
 
 #: includes/class-catalog-admin.php
 msgid "Include in federation export"

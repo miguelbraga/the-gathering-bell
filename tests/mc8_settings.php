@@ -1,6 +1,7 @@
 <?php
 // Exercise the real administrative renderers and POST handlers with isolated WordPress fixtures.
 use TheGatheringBell\Core;
+use TheGatheringBell\Display;
 use TheGatheringBell\Integration;
 use TheGatheringBell\Selection;
 
@@ -95,6 +96,14 @@ if (($argv[1] ?? '')==='html') {
     $pages['translatedSettings'] = screen('settings_page');
     $pages['translatedGenerator'] = screen('shortcodes_page');
     $pages['translatedIntegration'] = integrationScreen();
+    $pages['translatedOverview'] = screen('admin');
+    ob_start();
+    Display::page();
+    $pages['translatedAppearance'] = ob_get_clean();
+    $_GET['gathering_bell_display_status'] = 'invalid';
+    ob_start();
+    Display::page();
+    $pages['invalidAppearance'] = ob_get_clean();
     echo json_encode($pages, JSON_THROW_ON_ERROR);
 } else {
     echo "PASS MC8.5 $checks checks\n";

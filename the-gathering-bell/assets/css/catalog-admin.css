@@ -65,6 +65,7 @@
     scroll-margin-top: 4rem;
 }
 #gathering-bell-global-settings:focus-visible { outline: 2px solid #2271b1; }
+#gathering-bell-public-view { max-width: 100%; }
 #gathering-bell-generator, .gathering-bell-endpoints {
     max-width: 48rem;
     overflow-wrap: anywhere;
@@ -90,6 +91,7 @@
 .gathering-bell-diagnostics .widefat { table-layout: fixed; }
 .gathering-bell-diagnostics .widefat th { font-weight: 600; }
 .gathering-bell-diagnostics .button,
+#gathering-bell-global-settings + form .button,
 .gathering-bell-source-panel .button {
     white-space: normal;
     max-width: 100%;
