@@ -90,7 +90,7 @@ foreach (['Valid cache, last attempt failed', 'Calendar access denied.', 'Expire
     check(str_contains($pages['degraded'], $label), $label);
 }
 check(!str_contains($pages['degraded'], 'Experimental limits'), 'UAT-004');
-check(!str_contains($pages['degraded'], '<details class="gathering-bell-source-panel" open'), 'initially collapsed');
+check(!str_contains($pages['degraded'], ' open><summary>'), 'initially collapsed');
 $_POST = ['operation'=>'sync', 'source'=>$ids[2], 'revision'=>authority()['revision'], '_wpnonce'=>'gathering_bell_catalog_sync'];
 try {
     Core::catalogPost();
@@ -99,7 +99,7 @@ try {
 }
 check(($_GET['gathering_bell_source'] ?? '') === $ids[2] && ($_GET['gathering_bell_status'] ?? '') === 'attempt', 'source redirect');
 $pages['focused'] = screen();
-check(substr_count($pages['focused'], '<details class="gathering-bell-source-panel" open')===1, 'context');
+check(substr_count($pages['focused'], ' open><summary>')===1, 'context');
 check(str_contains($pages['focused'], 'role="status"'), 'notice');
 $_GET = [];
 $allowed = false;
@@ -120,7 +120,7 @@ $store[Core::SETTINGS] = serialize($bad);
 $pages['invalid'] = screen();
 check(str_contains($pages['invalid'], 'Invalid settings.'), 'invalid configuration');
 check(!str_contains($pages['invalid'], '<form'), 'invalid configuration has no actions');
-if (isset($argv[2]) && $argv[2]==='pt_PT') {
+if (realpath($argv[0]) === __FILE__ && isset($argv[2]) && $argv[2]==='pt_PT') {
     $fixture_translations = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
     unset($oauth);
     $scheduled = (object)['timestamp'=>time()+300, 'interval'=>300];

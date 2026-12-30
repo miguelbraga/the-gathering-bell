@@ -37,7 +37,7 @@ function wp_nonce_field($nonce, $name='_wpnonce', $referer=true, $display=true) 
 function submit_button($label, $type='primary', $name='submit', $wrap=true, $attrs=[]) {
     $id = $attrs['id'] ?? $name;
     $aria = isset($attrs['aria-label']) ? ' aria-label="'.esc_attr($attrs['aria-label']).'"' : '';
-    $html = '<input type="submit" class="button button-'.esc_attr($type).'" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($label).'"'.$aria.'>';
+    $html = '<input type="submit" class="button button-'.esc_attr($type).'" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($label).'"'.$aria.(isset($attrs['disabled']) ? ' disabled' : '').'>';
     echo $wrap ? '<p class="submit">'.$html.'</p>' : $html;
 }
 function checked($a, $b, $echo) { return $a == $b ? 'checked' : ''; }

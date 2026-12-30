@@ -13,12 +13,12 @@ plugin = root / 'the-gathering-bell'
 panel = '.gathering-bell-source-panel'
 
 
-def fixture():
+def fixture(name='mc8_admin.php'):
     php = json.loads(os.environ.get('TGB_MC8_PHP', '["php"]'))
     with (plugin/'languages/the-gathering-bell-pt_PT.mo').open('rb') as mo:
         catalog = gettext.GNUTranslations(mo)
     messages = {k:v for k,v in catalog._catalog.items() if isinstance(k,str) and k}
-    result = subprocess.run([*php, str(root/'tests/mc8_admin.php'), 'html', 'pt_PT'],
+    result = subprocess.run([*php, str(root/'tests'/name), 'html', 'pt_PT'],
                             input=json.dumps(messages).encode(), capture_output=True, check=True)
     return json.loads(result.stdout)
 
@@ -33,6 +33,7 @@ def styles():
 
 
 def show(page, html, css, width=1100, zoom=1):
+    page.goto('about:blank')
     page.set_viewport_size({'width':width, 'height':820})
     page.set_content(f'<!doctype html><meta charset="utf-8"><style>{css}body{{margin:12px;zoom:{zoom}}}</style>'
                      f'<body class="wp-admin wp-core-ui"><main>{html}</main></body>')
@@ -98,6 +99,12 @@ def main():
         capture('normal')
         show(page, pages['degraded'], css)
         assert page.locator('.gathering-bell-overview dd').all_text_contents()[:6] == ['10','9','8','5/8','5','4']
+        assert page.locator('#gathering-bell-sync-global').is_disabled()
+        assert page.locator('.gathering-bell-problem-label').count() == 5
+        assert page.locator('.gathering-bell-problems dd').inner_text() == '5'
+        assert page.locator('.notice-warning[role=status]').is_visible()
+        assert page.get_by_text('Latest success across calendars', exact=True).is_visible()
+        assert 'Reload this page' in page.locator('.notice-info[role=status]').inner_text()
         capture('degraded')
         summaries = page.locator(panel+' summary')
         assert 'Valid cache, last attempt failed' in summaries.nth(1).inner_text()
@@ -108,12 +115,12 @@ def main():
         assert 'Publication not authorized' in summaries.nth(8).inner_text()
         started = perf_counter()
         page.keyboard.press('Tab')
-        for _ in range(3):
+        for _ in range(2):
             page.keyboard.press('Tab')
         assert summaries.nth(2).evaluate('e=>document.activeElement===e')
         page.keyboard.press('Enter')
         assert page.locator('details[open]').count()==1
-        print('PASS locate access denial, 5 keys, seconds', round(perf_counter()-started,3))
+        print('PASS locate access denial with global sync disabled, 4 keys, seconds', round(perf_counter()-started,3))
         capture('expanded')
         show(page, pages['focused'], css)
         assert page.locator('details[open]').count()==1 and page.locator('[role=status]').count()>=1

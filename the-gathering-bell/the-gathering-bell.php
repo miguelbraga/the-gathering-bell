@@ -784,15 +784,15 @@ final class Core {
         self::$catalog_hooks[] = add_submenu_page('gathering-bell-poc', __('Settings', 'the-gathering-bell'), __('Settings', 'the-gathering-bell'), 'manage_options', 'gathering-bell-settings', [self::class, 'settings_page']);
         self::$shortcode_hook = add_submenu_page('gathering-bell-poc', __('Shortcodes', 'the-gathering-bell'), __('Shortcodes', 'the-gathering-bell'), 'manage_options', 'gathering-bell-shortcodes', [self::class, 'shortcodes_page']);
         Display::menu();
-        Integration::menu();
+        self::$catalog_hooks[] = Integration::menu();
         self::$catalog_hooks[] = add_submenu_page('gathering-bell-poc', __('Diagnostics', 'the-gathering-bell'), __('Diagnostics', 'the-gathering-bell'), 'manage_options', 'gathering-bell-diagnostics', [self::class, 'diagnostics']);
     }
     private static array $catalog_hooks = [];
     public static function admin_assets($hook) {
-        if (in_array($hook, self::$catalog_hooks, true)) {
-            wp_enqueue_style('gathering-bell-catalog', plugins_url('assets/css/catalog-admin.css', __FILE__), [], self::VERSION);
+        if (in_array($hook, self::$catalog_hooks, true) || $hook === self::$shortcode_hook) {
+            wp_enqueue_style('gathering-bell-catalog', plugins_url('assets/css/catalog-admin.css', __FILE__), [], self::VERSION . '-admin2');
         }
-        if ($hook === self::$shortcode_hook) self::script('gathering-bell-shortcodes', plugins_url('admin-shortcodes.js', __FILE__));
+        if ($hook === self::$shortcode_hook) self::script('gathering-bell-shortcodes', plugins_url('admin-shortcodes.js', __FILE__), [], self::VERSION . '-admin2');
     }
     public static function authorize_admin_post($nonce) {
         // Compare the server method to the exact allowed token without normalization.
@@ -806,7 +806,7 @@ final class Core {
     }
     private static function redirect($page, $status, $source = null) {
         $args = ['page'=>$page];
-        if (is_string($source) && preg_match('/^[a-f0-9]{32}$/D', $source)) {
+        if ($source === 'add' || (is_string($source) && preg_match('/^[a-f0-9]{32}$/D', $source))) {
             $args['gathering_bell_source'] = $source;
         }
         $args['gathering_bell_status'] = $status;
@@ -835,6 +835,7 @@ final class Core {
             }
         }
         $source = in_array($operation, ['sync','clear','save'], true) ? ($input['source'] ?? null) : null;
+        if ($operation === 'save' && $source === null && $status === 'invalid') $source = 'add';
         self::redirect(in_array($operation, ['sync','clear'], true) ? 'gathering-bell-diagnostics' : 'gathering-bell-settings', $status, $source);
     }
 
@@ -1008,9 +1009,10 @@ final class Core {
         echo '<p><a href="' . esc_url(admin_url('admin.php?page=gathering-bell-settings')) . ('">' . esc_html__('Configure calendar', 'the-gathering-bell') . '</a> | <a href="') . esc_url(admin_url('admin.php?page=gathering-bell-shortcodes')) . ('">' . esc_html__('Generate shortcodes', 'the-gathering-bell') . '</a> | <a href="') . esc_url(admin_url('admin.php?page=gathering-bell-diagnostics')) . ('">' . esc_html__('Diagnostics', 'the-gathering-bell') . '</a></p></div>');
     }
     private static function select_field($key, $label, $options, $value, $help = '') {
-        echo '<tr><th scope="row"><label for="gathering-bell-' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td><select id="gathering-bell-' . esc_attr($key) . '" name="gathering_bell[' . esc_attr($key) . ']">';
+        $description = $help !== '' ? ' aria-describedby="gathering-bell-help-'.esc_attr($key).'"' : '';
+        echo '<tr><th scope="row"><label for="gathering-bell-' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td><select id="gathering-bell-' . esc_attr($key) . '" name="gathering_bell[' . esc_attr($key) . ']"'.$description.'>';
         foreach ($options as $v=>$text) echo '<option value="' . esc_attr((string)$v) . '" ' . selected((string)$value,(string)$v,false) . '>' . esc_html($text) . '</option>';
-        echo '</select>' . ($help !== '' ? '<p class="description">' . esc_html($help) . '</p>' : '') . '</td></tr>';
+        echo '</select>' . ($help !== '' ? '<p class="description" id="gathering-bell-help-'.esc_attr($key).'">' . esc_html($help) . '</p>' : '') . '</td></tr>';
     }
     public static function settings_page() {
         if (!current_user_can('manage_options')) return;
@@ -1026,7 +1028,9 @@ final class Core {
                 echo '<p>'.esc_html__('Invalid settings.', 'the-gathering-bell').'</p></div>';
                 return;
             }
+            echo '<p><a href="#gathering-bell-global-settings">'.esc_html__('Go to global settings', 'the-gathering-bell').'</a></p>';
             CatalogAdmin::settings($s['catalog'], $revision);
+            echo '<h2 id="gathering-bell-global-settings" tabindex="-1">'.esc_html__('Global settings', 'the-gathering-bell').'</h2>';
             CatalogAdmin::form('policy', $revision);
         } else {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="gathering_bell_save">'; wp_nonce_field('gathering_bell_save');
@@ -1050,7 +1054,7 @@ final class Core {
         echo ('<tr><th scope="row"><label for="gathering-bell-limit">' . esc_html__('Default upcoming events limit', 'the-gathering-bell') . '</label></th><td><input type="number" id="gathering-bell-limit" name="gathering_bell[limit]" min="1" max="500" required value="') . esc_attr((string)$s['limit']) . ('"> <p class="description">' . esc_html__('Applies to [gathering_bell_upcoming] without a limit parameter.', 'the-gathering-bell') . '</p></td></tr>');
         echo '</tbody></table><p>' . esc_html__('Calendar titles and locations may contain personal data. Use a dedicated publication calendar and review the suggested text in the WordPress privacy policy editor.', 'the-gathering-bell') . '</p>';
         echo ('<p><strong>' . esc_html__('Credentials:', 'the-gathering-bell') . '</strong> ' . esc_html__('the path remains defined by the constant', 'the-gathering-bell') . ' <code>GATHERING_BELL_GOOGLE_CREDENTIALS</code> ' . esc_html__('in wp-config.php. Keep the JSON file outside the public web root.', 'the-gathering-bell') . '</p>');
-        submit_button(__('Save settings', 'the-gathering-bell')); echo '</form>';
+        submit_button(isset($s['catalog']) ? __('Save global settings', 'the-gathering-bell') : __('Save settings', 'the-gathering-bell')); echo '</form>';
         if (!isset($s['catalog'])) CatalogAdmin::migration($revision);
         echo '</div>';
     }
@@ -1058,7 +1062,8 @@ final class Core {
         if (!current_user_can('manage_options')) return;
         self::header(__('Shortcodes', 'the-gathering-bell'));
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generator helpers produce static HTML with every dynamic value escaped internally.
-        echo ('<p>' . esc_html__('Copy the generated code into a Divi text module or Shortcode block.', 'the-gathering-bell') . '</p><div id="gathering-bell-generator" style="max-width:700px"><p><label for="gathering-bell-type">' . esc_html__('Display type', 'the-gathering-bell') . '</label><br><select id="gathering-bell-type"><option value="gathering_bell_agenda">' . esc_html__('Pastoral agenda', 'the-gathering-bell') . '</option><option value="gathering_bell_upcoming">' . esc_html__('Upcoming events', 'the-gathering-bell') . '</option><option value="gathering_bell_calendar">' . esc_html__('Calendar view', 'the-gathering-bell') . '</option></select></p><div id="gathering-bell-list-options"><p><label for="gathering-bell-days">' . esc_html__('Period', 'the-gathering-bell') . '</label><br><select id="gathering-bell-days"><option value="">' . esc_html__('Entire configured horizon', 'the-gathering-bell') . '</option><option value="1">' . esc_html__('Today', 'the-gathering-bell') . '</option><option value="7">' . esc_html__('Today and the next 6 days', 'the-gathering-bell') . '</option><option value="30">' . esc_html__('Today and the next 29 days', 'the-gathering-bell') . '</option><option value="90">' . esc_html__('Today and the next 89 days', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-gen-limit">' . esc_html__('Event limit (optional)', 'the-gathering-bell') . '</label><br><input type="number" id="gathering-bell-gen-limit" min="1" max="500" placeholder="' . esc_attr__('Default', 'the-gathering-bell') . '"></p></div>') . CatalogAdmin::generator() . Display::generator_fields() . Freshness::generator_fields() . ('<p><label for="gathering-bell-gen-mode">' . esc_html__('Loading method', 'the-gathering-bell') . '</label><br><select id="gathering-bell-gen-mode"><option value="">' . esc_html__('Default', 'the-gathering-bell') . '</option><option value="dinamico">' . esc_html__('Dynamic', 'the-gathering-bell') . '</option><option value="servidor">' . esc_html__('Server', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-result">' . esc_html__('Shortcode', 'the-gathering-bell') . '</label><br><input type="text" readonly id="gathering-bell-result" class="large-text code" value="[gathering_bell_agenda]"></p><p><button type="button" class="button button-primary" id="gathering-bell-copy">' . esc_html__('Copy shortcode', 'the-gathering-bell') . '</button> <span id="gathering-bell-copy-status" role="status" aria-live="polite"></span></p></div><p><code>[gathering_bell_agenda days="7" limit="20"]</code> ' . esc_html__('shows up to 20 ongoing or future events, from today through the next six days.', 'the-gathering-bell') . ' <code>[gathering_bell_upcoming]</code> ' . esc_html__('uses the configured limit. Without days, it uses the synchronized horizon. The limit is applied after the date filter. The shortcode', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code> ' . esc_html__('uses the Appearance settings.', 'the-gathering-bell') . '</p></div>');
+        echo ('<p>' . esc_html__('Copy the generated code into a Divi text module or Shortcode block.', 'the-gathering-bell') . '</p><div id="gathering-bell-generator"><p><label for="gathering-bell-type">' . esc_html__('Display type', 'the-gathering-bell') . '</label><br><select id="gathering-bell-type"><option value="gathering_bell_agenda">' . esc_html__('Pastoral agenda', 'the-gathering-bell') . '</option><option value="gathering_bell_upcoming">' . esc_html__('Upcoming events', 'the-gathering-bell') . '</option><option value="gathering_bell_calendar">' . esc_html__('Calendar view', 'the-gathering-bell') . '</option></select></p><fieldset id="gathering-bell-list-options"><legend>' . esc_html__('List options', 'the-gathering-bell') . '</legend><p><label for="gathering-bell-days">' . esc_html__('Period', 'the-gathering-bell') . '</label><br><select id="gathering-bell-days"><option value="">' . esc_html__('Entire configured horizon', 'the-gathering-bell') . '</option><option value="1">' . esc_html__('Today', 'the-gathering-bell') . '</option><option value="7">' . esc_html__('Today and the next 6 days', 'the-gathering-bell') . '</option><option value="30">' . esc_html__('Today and the next 29 days', 'the-gathering-bell') . '</option><option value="90">' . esc_html__('Today and the next 89 days', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-gen-limit">' . esc_html__('Event limit (optional)', 'the-gathering-bell') . '</label><br><input type="number" id="gathering-bell-gen-limit" min="1" max="500" placeholder="' . esc_attr__('Default', 'the-gathering-bell') . '"></p></fieldset>')
+            . CatalogAdmin::generator() . Display::generator_fields() . Freshness::generator_fields() . ('<p><label for="gathering-bell-gen-mode">' . esc_html__('Loading method', 'the-gathering-bell') . '</label><br><select id="gathering-bell-gen-mode"><option value="">' . esc_html__('Default', 'the-gathering-bell') . '</option><option value="dinamico">' . esc_html__('Dynamic', 'the-gathering-bell') . '</option><option value="servidor">' . esc_html__('Server', 'the-gathering-bell') . '</option></select></p><p><label for="gathering-bell-result">' . esc_html__('Shortcode', 'the-gathering-bell') . '</label><br><textarea readonly id="gathering-bell-result" class="large-text code" rows="3">[gathering_bell_agenda]</textarea></p><p><button type="button" class="button button-primary" id="gathering-bell-copy">' . esc_html__('Copy shortcode', 'the-gathering-bell') . '</button> <span id="gathering-bell-copy-status" role="status" aria-atomic="true" aria-live="polite"></span></p></div><p><code>[gathering_bell_agenda days="7" limit="20"]</code> ' . esc_html__('shows up to 20 ongoing or future events, from today through the next six days.', 'the-gathering-bell') . ' <code>[gathering_bell_upcoming]</code> ' . esc_html__('uses the configured limit. Without days, it uses the synchronized horizon. The limit is applied after the date filter. The shortcode', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code> ' . esc_html__('uses the Appearance settings.', 'the-gathering-bell') . '</p></div>');
     }
     public static function diagnostics() {
         if (!current_user_can('manage_options')) return;

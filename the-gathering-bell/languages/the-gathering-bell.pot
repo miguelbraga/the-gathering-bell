@@ -397,13 +397,6 @@ msgstr ""
 msgid "Event limit (optional)"
 msgstr ""
 
-#: includes/class-integration.php:121
-msgid ""
-"Exclude these endpoints and admin-post.php from caches and CDNs; check Cache-Control: no-store. "
-"Clear page caches after plugin updates and appearance or integration changes. WP-Cron changes are"
-" not needed."
-msgstr ""
-
 #: the-gathering-bell.php:554
 msgid "Expired"
 msgstr ""
@@ -468,10 +461,6 @@ msgstr ""
 msgid ""
 "In dynamic mode, exclude REST endpoints and the fallback list from caches and CDNs. In server "
 "mode, exclude pages containing shortcodes. External cron is not required."
-msgstr ""
-
-#: includes/class-integration.php:116
-msgid "In server mode, exclude pages from full-page caching."
 msgstr ""
 
 #: assets/js/freshness.js:49 assets/js/freshness.js:68
@@ -689,13 +678,6 @@ msgstr ""
 msgid ""
 "Open the addresses below to test real responses. The info endpoint shows the last valid cache "
 "without starting a synchronization."
-msgstr ""
-
-#: includes/class-integration.php:118
-msgid ""
-"Optional, one origin per line (e.g. https://example.org). No paths, credentials or trailing "
-"slashes. Does not restrict server-to-server requests to the public API. The website itself is "
-"allowed."
 msgstr ""
 
 #: the-gathering-bell.php:466 the-gathering-bell.php:552
@@ -1331,4 +1313,64 @@ msgstr ""
 
 #: admin-shortcodes.js
 msgid "Select up to 50 calendars."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Calendars in the public view"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Reload this page to check the lock."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Latest success across calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "The latest success is the most recent recorded success of any calendar. Check each calendar for its own validity."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Needs attention"
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "Go to global settings"
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "Global settings"
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "Save global settings"
+msgstr ""
+
+#: the-gathering-bell.php
+msgid "List options"
+msgstr ""
+
+#: includes/class-display.php
+msgid "Calendar options"
+msgstr ""
+
+#: includes/class-integration.php
+msgid "Dynamic loading uses the REST API and offers an HTML list without JavaScript. Server rendering includes events in the page. Exclude these pages from full-page caching."
+msgstr ""
+
+#: includes/class-integration.php
+msgid "Only dynamic views refresh while the page is open."
+msgstr ""
+
+#: includes/class-integration.php
+msgid "CORS lets browsers read public responses from the listed origins. It does not authenticate users or restrict access to the public API. The website itself is allowed. Add up to 20 origins, one per line, without paths, credentials or trailing slashes (e.g. https://example.org)."
+msgstr ""
+
+#: includes/class-integration.php
+msgid "The sources parameter can only narrow the public view. Federation exports only public calendars explicitly authorized for export. Other public events remain available through REST."
+msgstr ""
+
+#: includes/class-integration.php
+msgid "Exclude REST routes, their rest_route equivalents, the federation feed and the HTML list at admin-post.php from caches and CDNs. Check Cache-Control: no-store. Clear page caches after plugin updates and appearance or integration changes."
 msgstr ""

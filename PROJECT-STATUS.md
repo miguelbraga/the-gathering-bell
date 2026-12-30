@@ -14,7 +14,9 @@ The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry prob
 
 The maintainer provisionally accepted [MC8.3](evidence/mc8-lists.md) and the UAT-006 correction after reviewing the list, no-JavaScript and partial-coverage captures. Final validation remains in MC8.7. The [plan](docs/pt_PT/plano-mc8.md) retains the remaining work. Publication remains blocked.
 
-The maintainer provisionally accepted [MC8.4](evidence/mc8-diagnostics.md), UAT-003 and UAT-004 after reviewing four administrative captures. Problem visibility and live WordPress validation remain qualifications. MC8.5 has not started.
+The maintainer provisionally accepted [MC8.4](evidence/mc8-diagnostics.md), UAT-003 and UAT-004 after reviewing four administrative captures. Problem visibility and live WordPress validation remain qualifications.
+
+The maintainer provisionally accepted [MC8.5](evidence/mc8-settings.md) after reviewing four administrative captures. Final validation remains in MC8.7. Publication of 1.1.0 remains blocked.
 
 ## MC7 administrative retest
 

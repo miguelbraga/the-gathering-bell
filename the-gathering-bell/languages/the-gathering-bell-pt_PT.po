@@ -406,16 +406,6 @@ msgstr "Detalhes do evento"
 msgid "Event limit (optional)"
 msgstr "Limite de eventos (opcional)"
 
-#: includes/class-integration.php:121
-msgid ""
-"Exclude these endpoints and admin-post.php from caches and CDNs; check Cache-Control: no-store. "
-"Clear page caches after plugin updates and appearance or integration changes. WP-Cron changes are"
-" not needed."
-msgstr ""
-"Exclua estes endpoints e admin-post.php da cache/CDN; confirme Cache-Control: no-store. Limpe a "
-"cache de páginas após atualizações do plugin e das definições de apresentação/integração. Não é "
-"necessário alterar o WP-Cron."
-
 #: the-gathering-bell.php:554
 msgid "Expired"
 msgstr "Expirada"
@@ -483,10 +473,6 @@ msgid ""
 msgstr ""
 "No modo dinâmico, excluir endpoints REST e a lista alternativa da cache/CDN. No modo servidor, "
 "excluir páginas com shortcodes. Não é necessário Cron externo."
-
-#: includes/class-integration.php:116
-msgid "In server mode, exclude pages from full-page caching."
-msgstr "No modo servidor, exclua as páginas da cache integral."
 
 #: assets/js/freshness.js:49 assets/js/freshness.js:68
 msgid "Information has expired. Refresh the page."
@@ -710,16 +696,6 @@ msgid ""
 msgstr ""
 "Abra os endereços abaixo para testar as respostas reais. O endpoint info mostra a última cache "
 "válida, sem iniciar uma sincronização."
-
-#: includes/class-integration.php:118
-msgid ""
-"Optional, one origin per line (e.g. https://example.org). No paths, credentials or trailing "
-"slashes. Does not restrict server-to-server requests to the public API. The website itself is "
-"allowed."
-msgstr ""
-"Opcional, uma origem por linha (ex.: https://exemplo.pt). Sem caminhos, credenciais ou barras "
-"finais. Não restringe consultas de outros servidores à API pública. O próprio website é "
-"permitido."
 
 #: the-gathering-bell.php:466 the-gathering-bell.php:552
 msgid "Overview"
@@ -1367,3 +1343,63 @@ msgstr "Calendário não encontrado."
 #: admin-shortcodes.js
 msgid "Select up to 50 calendars."
 msgstr "Selecione até 50 calendários."
+
+#: includes/class-catalog-admin.php
+msgid "Calendars in the public view"
+msgstr "Calendários na vista pública"
+
+#: includes/class-catalog-admin.php
+msgid "Reload this page to check the lock."
+msgstr "Recarregue esta página para verificar o bloqueio."
+
+#: includes/class-catalog-admin.php
+msgid "Latest success across calendars"
+msgstr "Último sucesso entre os calendários"
+
+#: includes/class-catalog-admin.php
+msgid "The latest success is the most recent recorded success of any calendar. Check each calendar for its own validity."
+msgstr "O último sucesso corresponde à sincronização bem-sucedida mais recente de qualquer calendário. Consulte a validade de cada calendário no respetivo relatório."
+
+#: includes/class-catalog-admin.php
+msgid "Needs attention"
+msgstr "Requer atenção"
+
+#: the-gathering-bell.php
+msgid "Go to global settings"
+msgstr "Ir para as definições globais"
+
+#: the-gathering-bell.php
+msgid "Global settings"
+msgstr "Definições globais"
+
+#: the-gathering-bell.php
+msgid "Save global settings"
+msgstr "Guardar definições globais"
+
+#: the-gathering-bell.php
+msgid "List options"
+msgstr "Opções da lista"
+
+#: includes/class-display.php
+msgid "Calendar options"
+msgstr "Opções do calendário"
+
+#: includes/class-integration.php
+msgid "Dynamic loading uses the REST API and offers an HTML list without JavaScript. Server rendering includes events in the page. Exclude these pages from full-page caching."
+msgstr "O carregamento dinâmico utiliza a API REST e disponibiliza uma lista HTML sem JavaScript. No modo servidor, os eventos são incluídos na página. Exclua estas páginas da cache integral."
+
+#: includes/class-integration.php
+msgid "Only dynamic views refresh while the page is open."
+msgstr "Apenas as vistas dinâmicas são atualizadas enquanto a página está aberta."
+
+#: includes/class-integration.php
+msgid "CORS lets browsers read public responses from the listed origins. It does not authenticate users or restrict access to the public API. The website itself is allowed. Add up to 20 origins, one per line, without paths, credentials or trailing slashes (e.g. https://example.org)."
+msgstr "O CORS permite aos navegadores ler respostas públicas a partir das origens indicadas. Não autentica utilizadores nem restringe o acesso à API pública. O próprio site é autorizado. Indique até 20 origens, uma por linha, sem caminhos, credenciais ou barras finais (por exemplo, https://example.org)."
+
+#: includes/class-integration.php
+msgid "The sources parameter can only narrow the public view. Federation exports only public calendars explicitly authorized for export. Other public events remain available through REST."
+msgstr "O parâmetro sources apenas pode restringir a vista pública. A federação exporta apenas os calendários públicos expressamente autorizados para exportação. Os restantes eventos públicos continuam disponíveis através da API REST."
+
+#: includes/class-integration.php
+msgid "Exclude REST routes, their rest_route equivalents, the federation feed and the HTML list at admin-post.php from caches and CDNs. Check Cache-Control: no-store. Clear page caches after plugin updates and appearance or integration changes."
+msgstr "Exclua das caches e CDN as rotas REST, os equivalentes com rest_route, o feed de federação e a lista HTML em admin-post.php. Verifique Cache-Control: no-store. Limpe a cache das páginas após atualizar o plugin ou alterar a aparência ou a integração."
