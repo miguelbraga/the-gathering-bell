@@ -10,7 +10,7 @@ Publication of 1.1.0 is blocked until dense weekly and daily views are corrected
 
 ## MC8 usability and accessibility
 
-The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry problems across five themes and identified an omission in the inline HTML fallback relevant to C.6.5. The [proposed plan](docs/pt_PT/plano-mc8.md) prioritizes readable TimeGrid views and accessible alternatives. Implementation has not started.
+The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry problems across five themes and identified an omission in the inline HTML fallback relevant to C.6.5. The maintainer provisionally accepted [MC8.2](evidence/mc8-calendar.md) after reviewing the Classic comparison. Final visual validation remains in MC8.7. The [plan](docs/pt_PT/plano-mc8.md) retains the HTML fallback and UAT-006 for MC8.3. Publication remains blocked.
 
 ## MC7 administrative retest
 

@@ -3,6 +3,50 @@
 .gathering-bell-calendar .gathering-bell-calendar-zone{font-size:.875em;margin:0 0 .75rem;opacity:.85}
 .gathering-bell-calendar .gathering-bell-calendar-mount > div{font-size:var(--gathering-bell-font)}
 .gathering-bell-calendar .gathering-bell-event{font-size:var(--gathering-bell-font)}
+.gathering-bell-calendar .gathering-bell-period{margin-block:.5rem;overflow-wrap:anywhere}
+.gathering-bell-calendar .gathering-bell-period summary{cursor:pointer;min-height:24px}
+.gathering-bell-calendar .gathering-bell-period li{margin-block:.6rem}
+.gathering-bell-calendar .gathering-bell-week{overflow-x:auto}
+.gathering-bell-calendar .gathering-bell-week > div{min-width:42rem}
+.gathering-bell-calendar .gathering-bell-period summary:focus-visible,
+.gathering-bell-calendar .gathering-bell-more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.gathering-bell-calendar .gathering-bell-card{display:flex;align-items:baseline;gap:.3em;min-width:0;max-width:100%;line-height:1.2}
+.gathering-bell-calendar .gathering-bell-card > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gathering-bell-calendar .gathering-bell-card-title{flex:1}
+.gathering-bell-calendar .gathering-bell-card-time{flex:none}
+.gathering-bell-calendar .gathering-bell-card .gathering-bell-source{max-width:40%}
+.gathering-bell-calendar .gathering-bell-more{min-width:24px}
+.gathering-bell-calendar .gathering-bell-more > div{padding-block:0;line-height:1.1;min-height:0}
+.gathering-bell-calendar .gathering-bell-more > div > span{display:block}
+/* TimeGrid positions the overflow button at the column end, above the events. */
+.gathering-bell-calendar .gathering-bell-timed{min-width:0;min-height:0;overflow:hidden;margin-inline-end:2rem}
+.gathering-bell-calendar .gathering-bell-slot{container: gathering-bell-slot / size;min-height:0;min-width:0;overflow:hidden;padding-block:0}
+.gathering-bell-calendar .gathering-bell-timed .gathering-bell-card{height:100%;overflow:hidden;line-height:1.1;align-items:center}
+@container gathering-bell-slot (width < 12em) {
+    .gathering-bell-calendar .gathering-bell-card{border-inline-start:3px solid var(--gathering-bell-source-color,transparent);padding-inline-start:2px}
+    .gathering-bell-calendar .gathering-bell-card .gathering-bell-source{display:none}
+}
+@container gathering-bell-slot (width < 7em) {
+    .gathering-bell-calendar .gathering-bell-card-time{display:none}
+}
+@container gathering-bell-slot (height > 3em) {
+    .gathering-bell-calendar .gathering-bell-card{display:block}
+    .gathering-bell-calendar .gathering-bell-card > span{display:block;max-width:100%}
+}
+@container gathering-bell-slot (height > 4em) {
+    .gathering-bell-calendar .gathering-bell-card .gathering-bell-source{display:block;max-width:100%}
+}
+/* A sub-line interval is a time marker. Its full text remains in the period list. */
+@container gathering-bell-slot (height < 1.2em) {
+    .gathering-bell-calendar .gathering-bell-card > span{display:none}
+    .gathering-bell-calendar .gathering-bell-card::before{content:"";width:100%;border-block-start:2px solid currentColor}
+}
+.gathering-bell-popover .gathering-bell-timed{margin-inline-end:0}
+.gathering-bell-popover .gathering-bell-event{min-width:0}
+.gathering-bell-popover .gathering-bell-event:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.gathering-bell-popover .gathering-bell-slot{container-type:normal;overflow:visible}
+.gathering-bell-popover .gathering-bell-card{display:block;overflow-wrap:anywhere}
+.gathering-bell-popover .gathering-bell-card > span{display:block;white-space:normal;max-width:none;overflow-wrap:anywhere}
 .gathering-bell-calendar .gathering-bell-event:focus-visible,.gathering-bell-calendar button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .gathering-bell-calendar .gathering-bell-toolbar{flex-wrap:wrap;gap:.5rem}
 .gathering-bell-calendar .gathering-bell-toolbar > div{flex-wrap:wrap;min-width:0}

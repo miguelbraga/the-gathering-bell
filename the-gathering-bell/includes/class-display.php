@@ -135,12 +135,12 @@ final class Display {
         wp_enqueue_style('gathering-bell-fc-skeleton',self::url('vendor/'.$assets['skeleton']),[],self::FC);
         wp_enqueue_style('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_css']),['gathering-bell-fc-skeleton'],self::FC);
         wp_enqueue_style('gathering-bell-fc-palette',self::url('vendor/'.$assets['palette']),['gathering-bell-fc-theme'],self::FC);
-        wp_enqueue_style('gathering-bell-calendar-style',self::url('css/calendar.css'),['gathering-bell-fc-palette'],Core::VERSION . '-list2');
+        wp_enqueue_style('gathering-bell-calendar-style',self::url('css/calendar.css'),['gathering-bell-fc-palette'],Core::VERSION . '-grid1');
         wp_enqueue_script('gathering-bell-fc-standard',self::url('vendor/'.$assets['core']),[],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-locales',self::url('vendor/'.$assets['locale']),['gathering-bell-fc-standard'],self::FC,true);
         wp_enqueue_script('gathering-bell-fc-theme',self::url('vendor/'.$assets['theme_js']),['gathering-bell-fc-standard'],self::FC,true);
         $live = $dynamic || $keys !== null || !empty(Core::settings()['catalog']['aggregate']);
-        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$live?['gathering-bell-frontend']:[]),Core::VERSION . '-list1');
+        Core::script('gathering-bell-calendar-view',self::url('js/calendar.js'),array_merge(['gathering-bell-fc-locales','gathering-bell-fc-theme','gathering-bell-freshness'],$live?['gathering-bell-frontend']:[]),Core::VERSION . '-grid1');
         $p['locale']=Core::locale();
         $p['hour12']=!preg_match('/[HG]/',Core::time_format());
         $json=wp_json_encode($p,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE);

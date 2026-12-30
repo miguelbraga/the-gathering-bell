@@ -19,8 +19,21 @@
         const dialog = root.querySelector('.gathering-bell-event-dialog');
         if (!mount || !fallback || !source || !window.FullCalendar || typeof window.FullCalendar.Calendar !== 'function' || window.FullCalendar.version !== '7.1.5') { if(window.GatheringBellLive && root.querySelector('.gathering-bell-live-status')) window.GatheringBellLive.setState(root,'error'); return; }
         let calendar, lastFocus;
+        // A period list remains available even when event dialogs and view switching are disabled.
+        const period = document.createElement('details');
+        period.className = 'gathering-bell-period';
+        period.hidden = true;
+        const summary = document.createElement('summary');
+        const list = document.createElement('ul');
+        period.append(summary, list);
+        const clearPeriod = () => {
+            period.hidden = true;
+            period.open = false;
+            list.replaceChildren();
+        };
         let dynamic=false, live=window.GatheringBellLive, p, stopped=false, requestSerial=0;
         root.addEventListener('gathering-bell-expired', () => {
+            clearPeriod();
             if (calendar) { if (dynamic) calendar.removeAllEvents(); else { calendar.destroy(); calendar=null; } }
         });
         const refreshInfo=async()=>{
@@ -66,7 +79,43 @@
                 lastFocus = element;
                 dialog.showModal();
             };
-            if (canDetails) dialog.addEventListener('close', () => { if (lastFocus && lastFocus.isConnected) lastFocus.focus(); });
+            // Escape belongs to the topmost dialog, not the underlying FullCalendar popover.
+            if (canDetails) dialog.addEventListener('keydown', event => {
+                if (event.key === 'Escape') event.stopPropagation();
+            });
+            if (canDetails) dialog.addEventListener('close', () => {
+                if (lastFocus?.isConnected) lastFocus.focus();
+                else if (root.dataset.gatheringBellExpired !== '1') root.focus();
+            });
+            const updatePeriod = () => {
+                if (!calendar || root.dataset.gatheringBellExpired === '1') return;
+                const view = calendar.view;
+                if (view.type.startsWith('list')) return clearPeriod();
+                const events = calendar.getEvents().filter(event =>
+                    event.start && event.start < view.activeEnd && (event.end ? event.end > view.activeStart : event.start >= view.activeStart)
+                ).sort((a,b) => a.start - b.start);
+                if (!events.length) return clearPeriod();
+                summary.textContent = `${__("List", 'the-gathering-bell')} · ${view.title} (${events.length})`;
+                period.hidden = false;
+                list.replaceChildren();
+                if (!period.open) return;
+                const fragment = document.createDocumentFragment();
+                for (const event of events) {
+                    const item = document.createElement('li');
+                    const title = document.createElement('strong');
+                    title.textContent = event.title;
+                    item.append(title, document.createElement('br'), event.extendedProps.dateLabel || '');
+                    const label = live?.sourceLabel(event.extendedProps);
+                    if (label) item.append(document.createElement('br'), label);
+                    if (o.places && event.extendedProps.location) {
+                        item.append(document.createElement('br'), event.extendedProps.location);
+                    }
+                    fragment.append(item);
+                }
+                list.append(fragment);
+            };
+            period.addEventListener('toggle', updatePeriod);
+            mount.before(period);
             const mobile = root.getBoundingClientRect().width < 640;
             const initial = mobile ? o.mobile : o.view;
             const config = {
@@ -79,6 +128,21 @@
                 eventInteractive:!!canDetails, eventColor:o.color, eventContrastColor:o.textColor, displayEventTime:o.times,
                 displayEventEnd:false, eventTimeFormat:dateTimeFormat, slotHeaderFormat:dateTimeFormat,
                 dayMaxEvents:true, nextDayThreshold:'00:00:00', headerToolbarClass:'gathering-bell-toolbar',
+                slotEventOverlap:false, eventMaxStack:2, slotMinHeight:48,
+                views:{timeGridWeek:{eventMaxStack:1}},
+                eventClass:'gathering-bell-event',
+                viewDidMount({view}) {
+                    mount.classList.toggle('gathering-bell-week', view.type === 'timeGridWeek');
+                },
+                columnEventClass:'gathering-bell-timed', columnEventInnerClass:'gathering-bell-slot',
+                moreLinkClass:'gathering-bell-more', popoverClass:'gathering-bell-popover',
+                moreLinkContent(info) {
+                    const count = document.createElement('span');
+                    count.textContent = info.text;
+                    count.setAttribute('aria-label', info.longText);
+                    return {domNodes:[count]};
+                },
+                datesSet:updatePeriod, eventsSet:updatePeriod,
                 // Retain FullCalendar's desktop header content and provide a shorter localized
                 // alternative for the monthly list when the calendar container is narrow.
                 listDayHeaderContent(info) {
@@ -92,13 +156,24 @@
                 eventContent(info) {
                     const label = window.GatheringBellLive?.sourceLabel(info.event.extendedProps);
                     if (!info.view.type.startsWith('list')) {
-                        if (!label) return true;
+                        if (!label && !info.view.type.startsWith('timeGrid')) return true;
                         const title=document.createElement('span');
+                        title.className='gathering-bell-card-title';
                         title.textContent=info.event.title;
-                        const nodes=[];
-                        if (o.times && info.timeText) nodes.push(document.createTextNode(info.timeText+' '));
-                        nodes.push(title,document.createElement('br'),label);
-                        return {domNodes:nodes};
+                        const card=document.createElement('span');
+                        card.className='gathering-bell-card';
+                        if (o.times && info.timeText) {
+                            const time=document.createElement('span');
+                            time.className='gathering-bell-card-time';
+                            time.textContent=info.timeText;
+                            card.append(time);
+                        }
+                        card.append(title);
+                        if (label) {
+                            card.style.setProperty('--gathering-bell-source-color', info.event.extendedProps.source.color);
+                            card.append(label);
+                        }
+                        return {domNodes:[card]};
                     }
                     const nodes=[];
                     if (info.timeText) {
@@ -112,21 +187,22 @@
                     nodes.push(title);
                     return {domNodes:nodes};
                 },
-                eventClick(info) { info.jsEvent.preventDefault(); showDetails(info.event,info.el); },
+                eventClick(info) {
+                    info.jsEvent.preventDefault();
+                    showDetails(info.event, info.el.closest('.gathering-bell-event') || info.el);
+                },
                 eventDidMount(info) {
                     if (canDetails) {
-                        info.el.setAttribute('tabindex','0');
-                        info.el.addEventListener('keydown', e => {
-                            if (e.key==='Enter'||e.key===' ') { e.preventDefault(); e.stopPropagation(); showDetails(info.event,info.el); }
-                        });
+                        const props = info.event.extendedProps;
+                        info.el.setAttribute('aria-label', [info.event.title, props.dateLabel, props.source?.name].filter(Boolean).join(' · '));
                     }
-                    info.el.classList.add('gathering-bell-event');
                     if (!info.view.type.startsWith('list')) info.el.style.borderRadius=`${o.radius}px`;
                 }
             };
             if(dynamic){
                 config.lazyFetching=false;
                 config.events=async (range)=>{
+                    clearPeriod();
                     const seq=++requestSerial;live.setState(root,'loading');if(dialog){if(dialog.open)dialog.close();dialog.querySelectorAll('.gathering-bell-event-title, .gathering-bell-event-date, .gathering-bell-event-location').forEach(el=>{el.textContent='';});}
                     try{
                         const snapshot=await live.getSnapshot(p.source.events,{start:range.startStr.slice(0,10),end:range.endStr.slice(0,10)});
@@ -141,6 +217,7 @@
             mount.hidden=false;
             calendar = new window.FullCalendar.Calendar(mount,config);
             calendar.render();
+            updatePeriod();
             if (!mount.childElementCount) throw new Error('Empty calendar');
             fallback.hidden=true;
             if(dynamic){
@@ -157,6 +234,7 @@
             }
             // FullCalendar 7 observes container dimensions itself.
         } catch (_) {
+            clearPeriod();
             if (calendar) { try { calendar.destroy(); } catch (_) {} }
             mount.hidden=true;
             if(dynamic&&live){live.setState(root,'error');const retry=root.querySelector('.gathering-bell-live-retry');if(retry)retry.addEventListener('click',()=>location.reload(),{once:true});}
