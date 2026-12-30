@@ -1206,7 +1206,75 @@ msgid "Valid caches"
 msgstr ""
 
 #: includes/class-catalog-admin.php
-msgid "Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total."
+msgid "Inactive"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Federation authorized"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Publication not authorized"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Valid cache, last attempt failed"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Not synchronized yet"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization failed."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "No calendars configured."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Configured calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Active calendars"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Active and authorized"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Calendars with problems"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Problems include active, authorized calendars without a valid cache or with a failed last attempt."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Check that the service account has reader access to this calendar."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Check the shared credentials before synchronizing again."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization settings"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization and publication limits"
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Per run: 10 sources and 20 Calendar API requests."
+msgstr ""
+
+#: includes/class-catalog-admin.php
+msgid "Aggregate publication: 5,000 events. Storage for multiple sources: 2 MiB of publication data."
 msgstr ""
 
 #: includes/class-catalog-admin.php

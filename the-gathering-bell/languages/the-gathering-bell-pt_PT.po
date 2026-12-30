@@ -1241,8 +1241,76 @@ msgid "Valid caches"
 msgstr "Caches válidas"
 
 #: includes/class-catalog-admin.php
-msgid "Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total."
-msgstr "Limites experimentais para vários calendários: 10 fontes e 20 pedidos de calendário por execução, 5 000 eventos e 2 MiB de dados de publicação no total."
+msgid "Inactive"
+msgstr "Inativo"
+
+#: includes/class-catalog-admin.php
+msgid "Federation authorized"
+msgstr "Federação autorizada"
+
+#: includes/class-catalog-admin.php
+msgid "Publication not authorized"
+msgstr "Publicação não autorizada"
+
+#: includes/class-catalog-admin.php
+msgid "Valid cache, last attempt failed"
+msgstr "Cache válida, última tentativa falhou"
+
+#: includes/class-catalog-admin.php
+msgid "Not synchronized yet"
+msgstr "Ainda não sincronizado"
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization failed."
+msgstr "A sincronização falhou."
+
+#: includes/class-catalog-admin.php
+msgid "No calendars configured."
+msgstr "Não há calendários configurados."
+
+#: includes/class-catalog-admin.php
+msgid "Configured calendars"
+msgstr "Calendários configurados"
+
+#: includes/class-catalog-admin.php
+msgid "Active calendars"
+msgstr "Calendários ativos"
+
+#: includes/class-catalog-admin.php
+msgid "Active and authorized"
+msgstr "Ativos e autorizados"
+
+#: includes/class-catalog-admin.php
+msgid "Calendars with problems"
+msgstr "Calendários com problemas"
+
+#: includes/class-catalog-admin.php
+msgid "Problems include active, authorized calendars without a valid cache or with a failed last attempt."
+msgstr "São contabilizados os calendários ativos e autorizados sem cache válida ou cuja última tentativa falhou."
+
+#: includes/class-catalog-admin.php
+msgid "Check that the service account has reader access to this calendar."
+msgstr "Confirme que a conta de serviço tem acesso de leitura a este calendário."
+
+#: includes/class-catalog-admin.php
+msgid "Check the shared credentials before synchronizing again."
+msgstr "Verifique as credenciais partilhadas antes de voltar a sincronizar."
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization settings"
+msgstr "Definições de sincronização"
+
+#: includes/class-catalog-admin.php
+msgid "Synchronization and publication limits"
+msgstr "Limites de sincronização e publicação"
+
+#: includes/class-catalog-admin.php
+msgid "Per run: 10 sources and 20 Calendar API requests."
+msgstr "Por execução: 10 fontes e 20 pedidos à API do Google Calendar."
+
+#: includes/class-catalog-admin.php
+msgid "Aggregate publication: 5,000 events. Storage for multiple sources: 2 MiB of publication data."
+msgstr "Publicação agregada: 5 000 eventos. Armazenamento para várias fontes: 2 MiB de dados de publicação."
 
 #: includes/class-catalog-admin.php
 msgid "Share only publication calendars with the same service account as a reader. Replacing a Google Calendar ID requires new authorization and selection."

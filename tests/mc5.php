@@ -5,9 +5,10 @@ use TheGatheringBell\SourceCatalog;
 
 ob_start();
 require __DIR__.'/mc4.php';
-function __($s, $domain='') { return $s; }
+function __($s, $domain='') { return $GLOBALS['fixture_translations'][$s] ?? $s; }
 function _n($single,$plural,$n,$domain='') { return $n===1 ? $single : $plural; }
 function wp_date($format, $time, $tz) { return (new DateTimeImmutable('@'.$time))->setTimezone($tz)->format($format); }
+function number_format_i18n($number, $decimals=0) { return number_format($number, $decimals); }
 function wp_timezone() { return new DateTimeZone('Europe/Lisbon'); }
 function rest_ensure_response($data) {
     return new class($data) {
@@ -23,13 +24,22 @@ function wp_set_script_translations(...$args) {}
 function plugins_url($path,$file) { return 'https://test.invalid/'.$path; }
 function nocache_headers() {}
 function shortcode_atts($defaults,$values,$tag='') { return array_replace($defaults,array_intersect_key($values,$defaults)); }
-function esc_html__($s,$domain='') { return esc_html($s); }
+function esc_html__($s,$domain='') { return esc_html(__($s, $domain)); }
 function esc_html($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 function esc_attr($s) { return esc_html($s); }
 function esc_url($s) { return esc_html($s); }
 function admin_url($s) { return 'https://test.invalid/'.$s; }
-function wp_nonce_field($nonce) {}
-function submit_button($label, ...$args) { echo esc_html($label); }
+function wp_nonce_field($nonce, $name='_wpnonce', $referer=true, $display=true) {
+    $html = '<input type="hidden" id="'.esc_attr($name).'" name="'.esc_attr($name).'" value="'.esc_attr($nonce).'">';
+    if ($display) echo $html;
+    return $html;
+}
+function submit_button($label, $type='primary', $name='submit', $wrap=true, $attrs=[]) {
+    $id = $attrs['id'] ?? $name;
+    $aria = isset($attrs['aria-label']) ? ' aria-label="'.esc_attr($attrs['aria-label']).'"' : '';
+    $html = '<input type="submit" class="button button-'.esc_attr($type).'" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($label).'"'.$aria.'>';
+    echo $wrap ? '<p class="submit">'.$html.'</p>' : $html;
+}
 function checked($a, $b, $echo) { return $a == $b ? 'checked' : ''; }
 function selected($a, $b, $echo) { return $a === $b ? 'selected' : ''; }
 function wp_unslash($value) { return $value; }

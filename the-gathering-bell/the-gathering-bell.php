@@ -781,13 +781,17 @@ final class Core {
     public static function menu() {
         add_menu_page('The Gathering Bell', 'The Gathering Bell', 'manage_options', 'gathering-bell-poc', [self::class, 'admin'], 'dashicons-calendar-alt');
         add_submenu_page('gathering-bell-poc', __('Overview', 'the-gathering-bell'), __('Overview', 'the-gathering-bell'), 'manage_options', 'gathering-bell-poc', [self::class, 'admin']);
-        add_submenu_page('gathering-bell-poc', __('Settings', 'the-gathering-bell'), __('Settings', 'the-gathering-bell'), 'manage_options', 'gathering-bell-settings', [self::class, 'settings_page']);
+        self::$catalog_hooks[] = add_submenu_page('gathering-bell-poc', __('Settings', 'the-gathering-bell'), __('Settings', 'the-gathering-bell'), 'manage_options', 'gathering-bell-settings', [self::class, 'settings_page']);
         self::$shortcode_hook = add_submenu_page('gathering-bell-poc', __('Shortcodes', 'the-gathering-bell'), __('Shortcodes', 'the-gathering-bell'), 'manage_options', 'gathering-bell-shortcodes', [self::class, 'shortcodes_page']);
         Display::menu();
         Integration::menu();
-        add_submenu_page('gathering-bell-poc', __('Diagnostics', 'the-gathering-bell'), __('Diagnostics', 'the-gathering-bell'), 'manage_options', 'gathering-bell-diagnostics', [self::class, 'diagnostics']);
+        self::$catalog_hooks[] = add_submenu_page('gathering-bell-poc', __('Diagnostics', 'the-gathering-bell'), __('Diagnostics', 'the-gathering-bell'), 'manage_options', 'gathering-bell-diagnostics', [self::class, 'diagnostics']);
     }
+    private static array $catalog_hooks = [];
     public static function admin_assets($hook) {
+        if (in_array($hook, self::$catalog_hooks, true)) {
+            wp_enqueue_style('gathering-bell-catalog', plugins_url('assets/css/catalog-admin.css', __FILE__), [], self::VERSION);
+        }
         if ($hook === self::$shortcode_hook) self::script('gathering-bell-shortcodes', plugins_url('admin-shortcodes.js', __FILE__));
     }
     public static function authorize_admin_post($nonce) {
@@ -800,8 +804,13 @@ final class Core {
         if (!current_user_can('manage_options')) wp_die(esc_html__('Permission denied.', 'the-gathering-bell'), '', ['response' => 403]);
         check_admin_referer($nonce);
     }
-    private static function redirect($page, $status) {
-        wp_safe_redirect(add_query_arg(['page'=>$page, 'gathering_bell_status'=>$status], admin_url('admin.php'))); exit;
+    private static function redirect($page, $status, $source = null) {
+        $args = ['page'=>$page];
+        if (is_string($source) && preg_match('/^[a-f0-9]{32}$/D', $source)) {
+            $args['gathering_bell_source'] = $source;
+        }
+        $args['gathering_bell_status'] = $status;
+        wp_safe_redirect(add_query_arg($args, admin_url('admin.php'))); exit;
     }
     public static function catalogPost(): void {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare against the exact allowlist before selecting the nonce action.
@@ -825,7 +834,8 @@ final class Core {
                 $status = self::changeCatalog($revision, $operation, $input);
             }
         }
-        self::redirect(in_array($operation, ['sync','clear'], true) ? 'gathering-bell-diagnostics' : 'gathering-bell-settings', $status);
+        $source = in_array($operation, ['sync','clear','save'], true) ? ($input['source'] ?? null) : null;
+        self::redirect(in_array($operation, ['sync','clear'], true) ? 'gathering-bell-diagnostics' : 'gathering-bell-settings', $status, $source);
     }
 
     private static function catalogAction(string $operation, string $revision, mixed $target): string {
@@ -970,7 +980,10 @@ final class Core {
         $status = isset($_GET['gathering_bell_status']) && is_string($_GET['gathering_bell_status']) ? sanitize_key(wp_unslash($_GET['gathering_bell_status'])) : '';
         $messages = ['saved'=>['success',__('Settings saved. If the source, horizon or time zone changed, synchronize again.', 'the-gathering-bell')], 'invalid'=>['error',__('Invalid settings. Check the ID, limits and maximum cache age (at least the synchronization interval).', 'the-gathering-bell')], 'busy'=>['warning',__('Synchronization is in progress. Try again when it finishes.', 'the-gathering-bell')], 'cleared'=>['success',__('Cache and diagnostics cleared. The next synchronization may refill the cache.', 'the-gathering-bell')], 'attempt'=>['info',__('Synchronization requested. See the result below; an active lock may prevent the attempt.', 'the-gathering-bell')], 'schedule_error'=>['warning',__('Settings saved, but scheduling could not be confirmed. See Diagnostics.', 'the-gathering-bell')], 'save_error'=>['error',__('Could not confirm that settings were saved.', 'the-gathering-bell')]];
         $messages['stale'] = ['warning',__('The calendar settings or synchronization state changed. Review the current values and try again.', 'the-gathering-bell')];
-        if (isset($messages[$status])) echo '<div class="notice notice-' . esc_attr($messages[$status][0]) . '"><p>' . esc_html($messages[$status][1]) . '</p></div>';
+        if (isset($messages[$status])) {
+            $role = in_array($messages[$status][0], ['error','warning'], true) ? 'alert' : 'status';
+            echo '<div role="'.esc_attr($role).'" class="notice notice-' . esc_attr($messages[$status][0]) . '"><p>' . esc_html($messages[$status][1]) . '</p></div>';
+        }
         if (self::config_id() === null && !isset(self::settings()['catalog'])) echo '<div class="notice notice-error"><p>' . esc_html__('The configured Google Calendar ID is invalid. Enter a valid ID in Settings or confirm that you want to disable publication.', 'the-gathering-bell') . '</p></div>';
     }
     private static function table($rows) {
@@ -1052,9 +1065,15 @@ final class Core {
         self::header(__('Diagnostics', 'the-gathering-bell'));
         $settings = self::read_publication_settings();
         if (isset($settings['catalog'])) {
+            try {
+                SourceCatalog::read($settings);
+            } catch (\InvalidArgumentException $e) {
+                echo '<p role="alert">'.esc_html__('Invalid settings.', 'the-gathering-bell').'</p></div>';
+                return;
+            }
             $row = Publication::read();
             if (!$row || !$row['data']['active'] || !CatalogPublication::matches($row['data'], $settings)) {
-                echo '<p>'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
+                echo '<p role="alert">'.esc_html__('Calendar temporarily unavailable.', 'the-gathering-bell').'</p>';
                 if ($row && $row['data']['active']) {
                     CatalogAdmin::form('sync', $row['data']['revision']);
                     submit_button(__('Synchronize now', 'the-gathering-bell'));
@@ -1069,9 +1088,25 @@ final class Core {
             } catch (Throwable $e) {
                 $credentials = __('Unavailable', 'the-gathering-bell');
             }
-            self::table([__('Shared credentials', 'the-gathering-bell')=>$credentials,
-                __('Lock', 'the-gathering-bell')=>$row['data']['until'] > time() ? __('Running', 'the-gathering-bell') : __('Free', 'the-gathering-bell')]);
-            CatalogAdmin::diagnostics($settings, $row['data']);
+            $event = wp_get_scheduled_event(self::HOOK);
+            $token = $row['data']['token'] ?? null;
+            $runtime = [
+                __('Automatic WP-Cron', 'the-gathering-bell')=>defined('DISABLE_WP_CRON') && DISABLE_WP_CRON
+                    ? __('Disabled in global configuration', 'the-gathering-bell') : __('Enabled (request-dependent)', 'the-gathering-bell'),
+                __('Lock', 'the-gathering-bell')=>$row['data']['until'] > time() ? __('Running', 'the-gathering-bell') : __('Free', 'the-gathering-bell'),
+                __('Next WP-Cron task', 'the-gathering-bell')=>$event
+                    ? wp_date(self::date_format().' '.self::time_format(), $event->timestamp, self::timezone()) : __('Not scheduled', 'the-gathering-bell'),
+                __('Actual scheduled interval', 'the-gathering-bell')=>$event && isset($event->interval)
+                    ? $event->interval.' s' : __('No data', 'the-gathering-bell'),
+                __('Synchronization interval', 'the-gathering-bell')=>$settings['interval'].' min',
+                __('On-demand updates', 'the-gathering-bell')=>$settings['on_demand'] ? __('Enabled', 'the-gathering-bell') : __('Disabled', 'the-gathering-bell'),
+                __('Shared credentials', 'the-gathering-bell')=>$credentials,
+                __('Cached token', 'the-gathering-bell')=>is_array($token) && ($token['expires'] ?? 0) > time()+60
+                    ? __('Present (time validity)', 'the-gathering-bell') : __('Missing or expired', 'the-gathering-bell'),
+                'OpenSSL'=>function_exists('openssl_sign') ? __('Available', 'the-gathering-bell') : __('Unavailable', 'the-gathering-bell'),
+                __('Time zone', 'the-gathering-bell')=>self::timezone()->getName(),
+            ];
+            CatalogAdmin::diagnostics($settings, $row['data'], $runtime);
             echo '</div>';
             return;
         }

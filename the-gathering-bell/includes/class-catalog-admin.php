@@ -57,7 +57,10 @@ final class CatalogAdmin {
         foreach ($fields as $name=>$value) {
             echo '<input type="hidden" name="'.esc_attr($name).'" value="'.esc_attr($value).'">';
         }
-        wp_nonce_field('gathering_bell_catalog_'.$operation);
+        // Multiple forms share the required nonce name, but must not share a DOM id.
+        $nonce = wp_nonce_field('gathering_bell_catalog_'.$operation, '_wpnonce', true, false);
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core generates and escapes both hidden fields.
+        echo str_replace(' id="_wpnonce"', '', (string)$nonce);
     }
 
     private static function confirm(string $label): void {
@@ -73,11 +76,27 @@ final class CatalogAdmin {
         echo '</form>';
     }
 
+    private static function focused(string $key): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only disclosure state, matched against configured keys.
+        return $key !== '' && ($_GET['gathering_bell_source'] ?? null) === $key;
+    }
+
     private static function source(string $revision, string $key, array $source): void {
         $title = $key === '' ? __('Add calendar', 'the-gathering-bell') : $source['name'];
-        echo '<details'.($key === '' ? ' open' : '').'><summary>';
+        echo '<details class="gathering-bell-source-panel"'.($key === '' || self::focused($key) ? ' open' : '').'><summary>';
         if ($key !== '') self::marker($source);
-        echo '<strong>'.esc_html($title).'</strong></summary>';
+        echo '<strong>'.esc_html($title).'</strong>';
+        if ($key !== '') {
+            $yes = __('Yes', 'the-gathering-bell');
+            $no = __('No', 'the-gathering-bell');
+            echo '<span class="gathering-bell-summary">'.esc_html(implode(' · ', [
+                $source['active'] ? __('Active', 'the-gathering-bell') : __('Inactive', 'the-gathering-bell'),
+                __('Publication authorized', 'the-gathering-bell').': '.($source['publish'] ? $yes : $no),
+                __('Federation authorized', 'the-gathering-bell').': '.($source['federate'] ? $yes : $no),
+                __('Calendar color', 'the-gathering-bell').': '.($source['color'] ?? '#0B3D6E'),
+            ])).'</span>';
+        }
+        echo '</summary>';
         self::form('save', $revision, $key);
         foreach (['name'=>__('Calendar name', 'the-gathering-bell'), 'google_id'=>__('Google Calendar ID', 'the-gathering-bell'),
             'color'=>__('Calendar color', 'the-gathering-bell')] as $name=>$label) {
@@ -90,12 +109,12 @@ final class CatalogAdmin {
                 checked($source[$name] ?? false, true, false).'> '.esc_html($label).'</label></p>';
         }
         echo '<p>'.esc_html__('The export includes only selected public calendars. Other public events remain available through the REST API.', 'the-gathering-bell').'</p>';
-        submit_button($key === '' ? $title : __('Save calendar', 'the-gathering-bell'));
+        self::button($key === '' ? $title : __('Save calendar', 'the-gathering-bell'), 'save', $key, $title, true);
         echo '</form>';
         if ($key !== '') {
             self::form('remove', $revision, $key);
             self::confirm(__('Remove this calendar from the site.', 'the-gathering-bell'));
-            submit_button(__('Remove calendar', 'the-gathering-bell'), 'secondary');
+            self::button(__('Remove calendar', 'the-gathering-bell'), 'remove', $key, $title);
             echo '</form>';
         }
         echo '</details>';
@@ -106,13 +125,22 @@ final class CatalogAdmin {
         echo '<span aria-hidden="true" style="display:inline-block;width:1em;height:1em;margin-inline-end:.5em;border:1px solid currentColor;background-color:'.esc_attr($color).'"></span>';
     }
 
-    private static function actions(string $revision, string $key = ''): void {
-        foreach (['sync'=>__('Synchronize now', 'the-gathering-bell'),
-            'clear'=>__('Clear cache and diagnostics', 'the-gathering-bell')] as $op=>$label) {
-            self::form($op, $revision, $key);
-            submit_button($label, 'secondary');
-            echo '</form>';
+    private static function button(string $label, string $operation, string $key, string $name, bool $primary = false): void {
+        submit_button($label, $primary ? 'primary' : 'secondary', 'submit', true, [
+            'id'=>'gathering-bell-'.$operation.'-'.($key ?: 'global'),
+            'aria-label'=>$label.' — '.$name,
+        ]);
+    }
+
+    private static function action(string $operation, string $revision, string $key, string $name): void {
+        $sync = $operation === 'sync';
+        self::form($operation, $revision, $key);
+        if (!$sync) {
+            echo '<p class="description">'.esc_html__('Clearing the cache does not remove the calendar or credentials. WP-Cron or an on-demand request may refill it.', 'the-gathering-bell').'</p>';
         }
+        self::button($sync ? __('Synchronize now', 'the-gathering-bell') : __('Clear cache and diagnostics', 'the-gathering-bell'),
+            $operation, $key, $name, $sync && $key === '');
+        echo '</form>';
     }
 
     private static function date(?int $time): string {
@@ -120,8 +148,11 @@ final class CatalogAdmin {
             : __('No data', 'the-gathering-bell');
     }
 
-    public static function diagnostics(array $settings, array $data): void {
-        $valid = $count = 0;
+    public static function diagnostics(array $settings, array $data, array $runtime = []): void {
+        $sources = $settings['catalog']['sources'];
+        $active = $eligible = $valid = $count = $problems = $attempt = $success = 0;
+        $reports = [];
+        $now = time();
         $results = [
             'capacity'=>__('Synchronization budget exceeded.', 'the-gathering-bell'),
             'identity'=>__('Shared credentials rejected.', 'the-gathering-bell'),
@@ -130,47 +161,110 @@ final class CatalogAdmin {
             'temporary'=>__('Temporary synchronization failure.', 'the-gathering-bell'),
         ];
         $origins = ['front'=>__('On demand', 'the-gathering-bell'), 'manual'=>__('Manual', 'the-gathering-bell'), 'cron'=>'WP-Cron'];
-        foreach ($settings['catalog']['sources'] as $key=>$source) {
+        foreach ($sources as $key=>$source) {
             $entry = $data['sources'][$key] ?? [];
             $state = $entry['state'] ?? [];
             $cache = CatalogPublication::snapshot($data, $settings, $key);
             $last = $entry['last_success'] ?? $entry['snapshot']['at'] ?? null;
-            $expiry = $last ? $last + $settings['max_age'] * 60 : null;
+            $storedAt = $entry['snapshot']['at'] ?? null;
+            $expiry = is_int($storedAt) ? $storedAt + $settings['max_age'] * 60 : null;
+            $available = $source['active'] && $source['publish'];
+            $active += (int)$source['active'];
+            $eligible += (int)$available;
             $valid += (int)(bool)$cache;
             $events = count($cache['events'] ?? []);
             $count += $events;
-            $status = $cache ? __('Valid', 'the-gathering-bell') : ($expiry && $expiry <= time()
-                ? __('Expired', 'the-gathering-bell') : __('No data', 'the-gathering-bell'));
+            $attempt = max($attempt, $state['at'] ?? 0);
+            $success = max($success, $last ?? 0);
+            $failed = ($state['ok'] ?? null) === false;
+            $problems += (int)($available && (!$cache || $failed));
+            if (!$source['active']) $status = __('Inactive', 'the-gathering-bell');
+            elseif (!$available) $status = __('Publication not authorized', 'the-gathering-bell');
+            elseif ($cache) $status = $failed ? __('Valid cache, last attempt failed', 'the-gathering-bell') : __('Valid', 'the-gathering-bell');
+            elseif ($expiry && $expiry <= $now) $status = __('Expired', 'the-gathering-bell');
+            elseif (!$state && !$last) $status = __('Not synchronized yet', 'the-gathering-bell');
+            else $status = __('Unavailable', 'the-gathering-bell');
             $result = !empty($state['ok']) ? Core::diagnostic_message('Synchronization completed.')
-                : ($results[$state['failure'] ?? ''] ?? __('No data', 'the-gathering-bell'));
+                : ($results[$state['failure'] ?? ''] ?? ($failed ? __('Synchronization failed.', 'the-gathering-bell') : __('Not attempted yet', 'the-gathering-bell')));
             if (!$cache && ($state['failure'] ?? '') === 'capacity') {
                 $result = __('No valid cache. The calendar exceeds the available synchronization budget.', 'the-gathering-bell');
             }
-            echo '<h2>';
-            self::marker($source);
-            echo esc_html($source['name']).'</h2><table class="widefat striped"><tbody>';
-            $rows = [
-                __('Active', 'the-gathering-bell')=>$source['active'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
-                __('Publication authorized', 'the-gathering-bell')=>$source['publish'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
-                __('Cached events', 'the-gathering-bell')=>$events,
-                __('Last attempt', 'the-gathering-bell')=>self::date($state['at'] ?? null),
-                __('Last successful synchronization', 'the-gathering-bell')=>self::date($last),
-                __('Cache status', 'the-gathering-bell')=>$status,
-                __('Expiry', 'the-gathering-bell')=>self::date($expiry),
-                __('Last attempt source', 'the-gathering-bell')=>$origins[$state['source'] ?? ''] ?? __('No data', 'the-gathering-bell'),
-                __('Result', 'the-gathering-bell')=>$result,
+            $reports[$key] = [
+                'summary'=>[$status, $result, __('Cached events', 'the-gathering-bell').': '.($cache ? $events : __('No data', 'the-gathering-bell'))],
+                'rows'=>[
+                    __('Active', 'the-gathering-bell')=>$source['active'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
+                    __('Publication authorized', 'the-gathering-bell')=>$source['publish'] ? __('Yes', 'the-gathering-bell') : __('No', 'the-gathering-bell'),
+                    __('Last attempt', 'the-gathering-bell')=>self::date($state['at'] ?? null),
+                    __('Last successful synchronization', 'the-gathering-bell')=>self::date($last),
+                    __('Cache age', 'the-gathering-bell')=>$cache ? max(0, $now-$cache['at']).' s' : __('No data', 'the-gathering-bell'),
+                    __('Expiry', 'the-gathering-bell')=>self::date($expiry),
+                    __('Last attempt source', 'the-gathering-bell')=>$origins[$state['source'] ?? ''] ?? __('No data', 'the-gathering-bell'),
+                    __('Last attempt duration', 'the-gathering-bell')=>isset($state['duration'])
+                        ? number_format_i18n((float)$state['duration'], 2).' s' : __('No data', 'the-gathering-bell'),
+                ],
             ];
-            foreach ($rows as $label=>$value) {
-                echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html((string)$value).'</td></tr>';
-            }
-            echo '</tbody></table>';
-            if ($entry) self::actions($data['revision'], $key);
         }
-        echo '<h2>'.esc_html__('All authorized calendars', 'the-gathering-bell').'</h2><p>'.
-            esc_html__('Valid caches', 'the-gathering-bell').' '.esc_html($valid.'/'.count($data['sources'])).' · '.
-            esc_html__('Cached events', 'the-gathering-bell').' '.esc_html((string)$count).'</p>';
-        echo '<p>'.esc_html__('Experimental limits for multiple calendars: 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total.', 'the-gathering-bell').'</p>';
-        if ($data['sources']) self::actions($data['revision']);
+        $all = __('All authorized calendars', 'the-gathering-bell');
+        echo '<div class="gathering-bell-diagnostics"><h2>'.esc_html($all).'</h2>';
+        if ($data['sources']) self::action('sync', $data['revision'], '', $all);
+        elseif (!$sources) echo '<p>'.esc_html__('No calendars configured.', 'the-gathering-bell').'</p>';
+        if (!empty($settings['catalog']['invalid'])) echo '<p role="alert">'.esc_html__('Invalid settings.', 'the-gathering-bell').'</p>';
+        $summary = [
+            __('Configured calendars', 'the-gathering-bell')=>count($sources),
+            __('Active calendars', 'the-gathering-bell')=>$active,
+            __('Active and authorized', 'the-gathering-bell')=>$eligible,
+            __('Valid caches', 'the-gathering-bell')=>$valid.'/'.$eligible,
+            __('Calendars with problems', 'the-gathering-bell')=>$problems,
+            __('Cached events', 'the-gathering-bell')=>$count,
+            __('Last attempt', 'the-gathering-bell')=>self::date($attempt),
+            __('Last successful synchronization', 'the-gathering-bell')=>self::date($success),
+        ];
+        $operational = array_intersect_key($runtime, array_flip([
+            __('Automatic WP-Cron', 'the-gathering-bell'), __('Lock', 'the-gathering-bell'),
+        ]));
+        $summary += $operational;
+        echo '<dl class="gathering-bell-overview">';
+        foreach ($summary as $label=>$value) {
+            echo '<div><dt>'.esc_html($label).'</dt><dd>'.esc_html((string)$value).'</dd></div>';
+        }
+        echo '</dl><p class="description">'.esc_html__('Problems include active, authorized calendars without a valid cache or with a failed last attempt.', 'the-gathering-bell').'</p>';
+        if ($valid && $valid < $eligible) {
+            echo '<p role="status">'.esc_html__('Some calendars are unavailable. This view may be incomplete.', 'the-gathering-bell').'</p>';
+        }
+        echo '<h2>'.esc_html__('Calendars', 'the-gathering-bell').'</h2>';
+        foreach ($reports as $key=>$report) {
+            $name = $sources[$key]['name'];
+            echo '<details class="gathering-bell-source-panel"'.(self::focused($key) ? ' open' : '').'><summary>';
+            self::marker($sources[$key]);
+            echo '<strong>'.esc_html($name).'</strong><span class="gathering-bell-summary">'.esc_html(implode(' · ', $report['summary'])).'</span></summary>';
+            self::table($report['rows']);
+            $failure = $data['sources'][$key]['state']['failure'] ?? null;
+            if ($failure === 'authorization') echo '<p>'.esc_html__('Check that the service account has reader access to this calendar.', 'the-gathering-bell').'</p>';
+            if ($failure === 'identity') echo '<p>'.esc_html__('Check the shared credentials before synchronizing again.', 'the-gathering-bell').'</p>';
+            if (isset($data['sources'][$key])) {
+                self::action('sync', $data['revision'], $key, $name);
+                self::action('clear', $data['revision'], $key, $name);
+            }
+            echo '</details>';
+        }
+        if ($runtime) {
+            echo '<details class="gathering-bell-source-panel"><summary>'.esc_html__('Synchronization settings', 'the-gathering-bell').'</summary>';
+            self::table(array_diff_key($runtime, $operational));
+            echo '</details>';
+        }
+        echo '<h2>'.esc_html__('Synchronization and publication limits', 'the-gathering-bell').'</h2>';
+        echo '<p>'.esc_html__('Per run: 10 sources and 20 Calendar API requests.', 'the-gathering-bell').'</p>';
+        echo '<p>'.esc_html__('Aggregate publication: 5,000 events. Storage for multiple sources: 2 MiB of publication data.', 'the-gathering-bell').'</p>';
+        if ($data['sources']) self::action('clear', $data['revision'], '', $all);
+        echo '</div>';
+    }
+
+    private static function table(array $rows): void {
+        echo '<table class="widefat striped"><tbody>';
+        foreach ($rows as $label=>$value) {
+            echo '<tr><th scope="row">'.esc_html($label).'</th><td>'.esc_html((string)$value).'</td></tr>';
+        }
+        echo '</tbody></table>';
     }
 
     public static function settings(array $catalog, string $revision): void {
@@ -189,7 +283,7 @@ final class CatalogAdmin {
             echo '<option value="'.esc_attr($key).'" '.selected($selection, $key, false).'>'.esc_html($name).'</option>';
         }
         echo '</select></label>';
-        submit_button(__('Save public view', 'the-gathering-bell'));
+        submit_button(__('Save public view', 'the-gathering-bell'), 'primary', 'submit', true, ['id'=>'gathering-bell-save-view']);
         echo '</form>';
         foreach ($catalog['sources'] as $key=>$source) self::source($revision, $key, $source);
         self::source($revision, '', []);

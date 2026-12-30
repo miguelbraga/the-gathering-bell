@@ -1,0 +1,56 @@
+.gathering-bell-diagnostics,
+.gathering-bell-source-panel {
+    max-width: 60rem;
+    overflow-wrap: anywhere;
+}
+.gathering-bell-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .75rem 1rem;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+}
+.gathering-bell-overview dt { font-weight: 600; }
+.gathering-bell-overview dd { margin: .2rem 0 0; }
+.gathering-bell-source-panel {
+    margin-block: .5rem;
+    padding: .6rem .85rem;
+    border: 1px solid #c3c4c7;
+    background: #fff;
+}
+.gathering-bell-source-panel summary {
+    cursor: pointer;
+    min-height: 24px;
+    line-height: 1.5;
+}
+.gathering-bell-source-panel summary:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: 3px;
+}
+.gathering-bell-summary {
+    display: block;
+    margin-inline-start: 1.25rem;
+}
+.gathering-bell-source-panel[open] summary { margin-bottom: .75rem; }
+.gathering-bell-source-panel input[type="text"] { max-width: 100%; }
+.gathering-bell-diagnostics .widefat { table-layout: fixed; }
+.gathering-bell-diagnostics .widefat th { font-weight: 600; }
+.gathering-bell-diagnostics .button,
+.gathering-bell-source-panel .button {
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.5;
+    padding-block: .35em;
+}
+.gathering-bell-source-panel form + form,
+.gathering-bell-diagnostics > form:last-child {
+    border-top: 1px solid #c3c4c7;
+    margin-top: 1rem;
+    padding-top: .5rem;
+}
+.gathering-bell-source-panel .button-secondary[id^="gathering-bell-remove-"],
+.gathering-bell-diagnostics .button-secondary[id^="gathering-bell-clear-"] {
+    color: #b32d2e;
+    border-color: currentColor;
+}
