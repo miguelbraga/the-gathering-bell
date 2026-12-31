@@ -2,6 +2,10 @@
 
 The maintainer provisionally accepted MC8.6. The baseline was 1d75d9bfbe338b9a104f786f074163f249af8798 on codex/mc8-ux-accessibility with an empty index. Git reported 15 modified files and two new ones, one more modification than the handoff count. The reviewed 17 files form commit 6fccce3407e08c03d151c56546e7cb5956710534. The [accessibility record](mc8-accessibility.md) retains the limitations. The [Portuguese procedure](../docs/pt_PT/aceitacao-mc8.md) covers the outstanding operator work.
 
+## Subsequent acceptance
+
+On 30 December 2026 the maintainer confirmed the original ZIP at 21:58:03 UTC and accepted the available checks on the [corrected R1 candidate](mc8-plugin-check.md). The identity below belongs to MC8.7.1. The original archive is preserved. The Local installation now matches R1.
+
 ## Identity and provenance
 
 | Item | Value |
@@ -13,7 +17,7 @@ The maintainer provisionally accepted MC8.6. The baseline was 1d75d9bfbe338b9a10
 | Size | 397391 bytes, 67 files |
 | SHA-256 | 41192a7c2aaf05fe953e99d6c4e33dde128c6d3beab3680aac0fbc4e8f134442 |
 
-Three local documentation changes explain the difference between the two MC8 trees. The Portuguese readme still identified 1.0.1 and described multiple calendars as out of scope. The English changelog lacked the presentation changes. The third-party notice header still identified 1.0.0. The corrections retain the original license notices and audit baseline. The candidate tree is a computed Git identity for the working files, without an additional commit.
+Three documentation changes explain the difference between the two MC8 trees. The Portuguese readme still identified 1.0.1 and described multiple calendars as out of scope. The English changelog lacked the presentation changes. The third-party notice header still identified 1.0.0. The corrections retain the original license notices and audit baseline. The MC8.7.1 tree was subsequently committed in fa7876f.
 
 A temporary staging directory contained the exact tracked inventory, with text normalized to LF and the MO binary preserved. The unchanged tools/package.py produced the archive. The verification reconstructed the committed tree from Git blob identities and compared all candidate bytes, paths and tree identity against the extracted ZIP entries. ZIP integrity and the independent PowerShell hash passed. Preserve this exact archive because timestamps can vary on rebuild.
 

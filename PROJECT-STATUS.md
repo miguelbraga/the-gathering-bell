@@ -20,9 +20,11 @@ The maintainer provisionally accepted [MC8.5](evidence/mc8-settings.md) after re
 
 The maintainer provisionally accepted [MC8.6](evidence/mc8-accessibility.md) on the strength of the isolated checks. Real WordPress, browser zoom, screen readers, physical touch, non-text contrast and focus visibility in the host layout remain pending. No WCAG conformance claim is made.
 
+[MC8.7.1](evidence/mc8-candidate.md) and [R1](evidence/mc8-plugin-check.md) are consolidated. On 30 December 2026 the maintainer accepted MC8.7.2.4 within the available static checks. Plugin Check 2.2.0 reported zero errors and zero warnings after the original eight errors and seven warnings. Runtime checks were unavailable. The [next Local step](docs/pt_PT/aceitacao-mc8.md) is MC8.7.2.5. Publication remains blocked pending final acceptance, independent PTISP rollback validation and explicit distribution authorization.
+
 ## MC7 administrative retest
 
-MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 remain open.
+MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 were open at MC7 close and provisionally accepted in MC8.4. UAT-005 remains unidentified. UAT-006 was provisionally accepted in MC8.3.
 
 The [technical retest record](evidence/mc7-uat-administration.md) and original candidate record below are historical.
 

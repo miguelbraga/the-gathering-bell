@@ -67,6 +67,10 @@ The verifier's `--probe-browser` launches and closes Chromium after successful d
 
 Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4 through MC7 and checks form revisions across completed refreshes, competing edits, active leases, revocations and late publication writes. Run tests/mc3.php and tests/regression.php separately. The local development profile pins the corrected tree and includes the UAT checks. See evidence/mc7-uat-administration.md for the directed integration and manual retest scope.
 
+### MC8 directed checks
+
+The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
+
 ### MC7 local development profile
 
 Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The permanent PR workflow still uses the historical profile.
