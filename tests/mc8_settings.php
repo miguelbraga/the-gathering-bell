@@ -46,6 +46,8 @@ foreach ([1,3,10] as $n) {
     $pages["generator$n"] = screen('shortcodes_page');
     check(substr_count($pages["generator$n"], 'type="checkbox" value=')===$n, 'eligible sources');
     check(!str_contains($pages["generator$n"], 'example.org'), 'no Google IDs');
+    check(substr_count($pages["settings$n"], 'pattern=" *[^@ ]+@[^@ ]+ *" spellcheck="false"')===$n+1, 'ID validation only');
+    check(substr_count($pages["settings$n"], 'type="color"')===$n+1, 'color inputs');
     $initial = settings();
     $new = sourceSettings('', $n);
     unset($new['source']);
@@ -76,6 +78,32 @@ foreach ([1,3,10] as $n) {
     check(substr_count(screen('shortcodes_page'), 'type="checkbox" value=')===1, 'generator restricted');
 }
 $pages['integration'] = integrationScreen();
+$before = $store;
+foreach ([
+    [Core::class, 'gathering_bell_save', 'gathering_bell', ['id'=>['invalid']]+Core::defaults()],
+    [Display::class, 'gathering_bell_display_save', 'gathering_bell_display', ['color'=>['invalid']]+Display::defaults()],
+    [Integration::class, 'gathering_bell_integration_save', 'gathering_bell_integration', ['origins'=>['invalid']]+Integration::defaults()],
+] as [$handler, $action, $field, $invalid]) {
+    foreach (['invalid', $invalid] as $payload) {
+        $_POST = ['_wpnonce'=>$action, $field=>$payload];
+        try {
+            $handler::save();
+            check(false, 'invalid form must redirect');
+        } catch (RuntimeException $redirect) {
+            check(str_contains($redirect->getMessage(), 'status=invalid') && $store===$before, 'invalid form rejected before write');
+        }
+    }
+}
+$fixture_translations = [
+    'Calendar options'=>'<b>Calendar</b>',
+    'Alignment'=>'<b>Alignment</b>',
+    'Calendars in the public view'=>'<b>Sources</b>',
+];
+$markup = screen('shortcodes_page');
+check(!str_contains($markup, '<b>') && substr_count($markup, '&lt;b&gt;')===3, 'escaped generator labels');
+check(str_contains($markup, '<fieldset id="gathering-bell-gen-sources"') &&
+    str_contains($markup, '<fieldset id="gathering-bell-calendar-options" hidden>'), 'generator controls remain HTML');
+unset($fixture_translations);
 $settings = ['mode'=>'servidor','refresh'=>'5','origins'=>"https://example.org\nhttps://other.invalid"];
 check(integrationPost($settings)==='saved', 'integration save');
 check(Integration::settings()['origins']===$settings['origins'], 'origins saved');

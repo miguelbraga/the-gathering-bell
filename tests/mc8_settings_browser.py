@@ -56,6 +56,8 @@ def main():
         for size in (1,3,10):
             show(page, pages[f'settings{size}'], css)
             assert not page.locator('details[open]').count()
+            assert page.locator('select[aria-describedby]').evaluate_all(
+                'els=>els.length>0&&els.every(e=>document.getElementById(e.getAttribute("aria-describedby"))?.textContent)')
             page.keyboard.press('Tab')
             assert page.locator('a[href="#gathering-bell-global-settings"]').evaluate('e=>e===document.activeElement')
             page.keyboard.press('Enter')
@@ -66,6 +68,9 @@ def main():
             add.locator('summary').press('Enter')
             add.locator('input[name=name]').fill('New calendar')
             field = add.locator('input[name=google_id]')
+            assert field.get_attribute('spellcheck') == 'false'
+            assert add.locator('input[name=color]').get_attribute('type') == 'color'
+            assert not add.locator('input[name=name]').get_attribute('pattern')
             field.fill('invalid')
             assert not field.evaluate('e=>e.checkValidity()')
             field.fill('reader@example.invalid')
@@ -136,6 +141,11 @@ def main():
         assert 'CORS' in page.locator('#gathering-bell-origin-help').inner_text()
         assert page.locator('#gathering-bell-origins').get_attribute('aria-describedby')=='gathering-bell-origin-help'
         capture('integration')
+        show(page, pages['translatedAppearance'], css)
+        for key in ('times','places'):
+            box = page.locator('#gathering-bell-d-'+key)
+            assert box.evaluate('e=>e.labels.length===1 && e.labels[0].control===e')
+            assert box.get_attribute('type')=='checkbox'
         show(page, pages['invalidIntegration'], css)
         assert page.get_by_role('alert').is_visible()
         for key in ('settings10','generator10','integration','translatedSettings','translatedGenerator','translatedIntegration'):

@@ -101,6 +101,13 @@ check(($_GET['gathering_bell_source'] ?? '') === $ids[2] && ($_GET['gathering_be
 $pages['focused'] = screen();
 check(substr_count($pages['focused'], ' open><summary>')===1, 'context');
 check(str_contains($pages['focused'], 'role="status"'), 'notice');
+foreach ([[$ids[2]], strtoupper($ids[2]), $ids[2].'!', ' '.$ids[2], 'add!', null] as $input) {
+    $_GET = ['gathering_bell_source'=>$input];
+    check(!str_contains(screen(), ' open><summary>'), 'malformed key cannot open a report');
+    check(!str_contains(screen('settings_page'), ' open><summary>'), 'malformed key cannot open an edit form');
+}
+$_GET = ['gathering_bell_source'=>'add'];
+check(substr_count(screen('settings_page'), ' open><summary>')===1, 'add disclosure');
 $_GET = [];
 $allowed = false;
 check(screen()==='', 'permission');

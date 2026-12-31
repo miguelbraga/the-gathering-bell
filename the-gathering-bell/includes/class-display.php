@@ -78,7 +78,7 @@ final class Display {
     }
     public static function save() {
         Core::authorize_admin_post('gathering_bell_display_save');
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict per-field validation including enum and numeric bounds.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- authorize_admin_post verifies the display nonce. validate checks types, enums and bounds.
         $s=self::validate(wp_unslash($_POST['gathering_bell_display']??[]));
         if ($s===null) self::redirect('invalid');
         update_option(self::OPTION,$s,false);
@@ -172,7 +172,7 @@ final class Display {
         foreach(['radius'=>[__('Corner radius (px)', 'the-gathering-bell'),0,12],'font'=>[__('Text size (px)', 'the-gathering-bell'),12,18]] as $k=>$field) echo '<tr><th><label for="gathering-bell-d-'.esc_attr($k).'">'.esc_html($field[0]).'</label></th><td><input id="gathering-bell-d-'.esc_attr($k).'" type="number" required min="'.(int)$field[1].'" max="'.(int)$field[2].'" name="gathering_bell_display['.esc_attr($k).']" value="'.(int)$s[$k].'"></td></tr>';
         foreach(['times'=>__('Show times on calendar events', 'the-gathering-bell'),'places'=>__('Show location in list view', 'the-gathering-bell')] as $k=>$label) {
             $id = 'gathering-bell-d-'.esc_attr($k);
-            echo '<tr><th scope="row"><label for="'.$id.'">'.esc_html($label).'</label></th><td><input id="'.$id.'" type="checkbox" name="gathering_bell_display['.esc_attr($k).']" value="1" '.checked($s[$k],1,false).'></td></tr>';
+            echo '<tr><th scope="row"><label for="'.esc_attr($id).'">'.esc_html($label).'</label></th><td><input id="'.esc_attr($id).'" type="checkbox" name="gathering_bell_display['.esc_attr($k).']" value="1" '.checked($s[$k],1,false).'></td></tr>';
         }
         echo ('<tr><th colspan="2"><h2>' . esc_html__('Update information', 'the-gathering-bell') . '</h2></th></tr>'); Freshness::admin_fields($s);
         echo '</tbody></table>'; submit_button(__('Save appearance', 'the-gathering-bell')); echo ('</form><p>' . esc_html__('Shortcode:', 'the-gathering-bell') . ' <code>[gathering_bell_calendar]</code>' . esc_html__('. The time zone and horizon are configured in Settings. In server mode, exclude pages from full-page caching. In dynamic mode, exclude endpoints and clear page caches after appearance changes.', 'the-gathering-bell') . '</p></div>');

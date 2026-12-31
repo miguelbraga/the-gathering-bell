@@ -79,8 +79,10 @@ final class CatalogAdmin {
     }
 
     private static function focused(string $key): bool {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only disclosure state, matched against configured keys.
-        return $key !== '' && ($_GET['gathering_bell_source'] ?? null) === $key;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only disclosure. Strict comparison with the known string rejects arrays and altered keys before normalization.
+        if ($key === '' || !isset($_GET['gathering_bell_source']) || $_GET['gathering_bell_source'] !== $key) return false;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only an exact match opens a panel. No state is written.
+        return sanitize_key(wp_unslash($_GET['gathering_bell_source'])) === $key;
     }
 
     private static function source(string $revision, string $key, array $source, bool $open = false): void {
@@ -103,9 +105,9 @@ final class CatalogAdmin {
         foreach (['name'=>__('Calendar name', 'the-gathering-bell'), 'google_id'=>__('Google Calendar ID', 'the-gathering-bell'),
             'color'=>__('Calendar color', 'the-gathering-bell')] as $name=>$label) {
             $type = $name === 'color' ? 'color' : 'text';
-            $validation = $name === 'google_id' ? ' pattern=" *[^@ ]+@[^@ ]+ *" spellcheck="false"' : '';
-            echo '<p><label>'.esc_html($label).' <input required type="'.$type.'"'.$validation.
-                '" name="'.esc_attr($name).'" value="'.esc_attr($source[$name] ?? ($name==='color' ? '#0B3D6E' : '')).'"></label></p>';
+            echo '<p><label>'.esc_html($label).' <input required type="'.esc_attr($type).'"';
+            if ($name === 'google_id') echo ' pattern=" *[^@ ]+@[^@ ]+ *" spellcheck="false"';
+            echo ' name="'.esc_attr($name).'" value="'.esc_attr($source[$name] ?? ($name==='color' ? '#0B3D6E' : '')).'"></label></p>';
         }
         foreach (['active'=>__('Active', 'the-gathering-bell'), 'publish'=>__('Authorize publication', 'the-gathering-bell'),
             'federate'=>__('Include in federation export', 'the-gathering-bell')] as $name=>$label) {

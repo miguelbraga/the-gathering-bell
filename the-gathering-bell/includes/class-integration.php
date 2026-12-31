@@ -178,7 +178,7 @@ final class Integration {
     public static function menu() { return add_submenu_page('gathering-bell-poc',__('Integration', 'the-gathering-bell'),__('Integration', 'the-gathering-bell'),'manage_options',self::PAGE,[self::class,'page']); }
     public static function save() {
         Core::authorize_admin_post('gathering_bell_integration_save');
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Strict per-field validation; origin list preserves newlines for validation.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- authorize_admin_post verifies the integration nonce. validate checks each field and preserves origin line breaks.
         $s=self::validate(wp_unslash($_POST['gathering_bell_integration']??null));
         $status='invalid';
         if ($s!==null) {
