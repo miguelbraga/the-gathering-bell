@@ -1,6 +1,6 @@
 # MC8.7 — Aceitação definitiva da candidata 1.1.0
 
-A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 permanece pendente. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
+A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. Segue-se a MC8.7.5. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
 
 Em cada registo indique data, ambiente, versão, árvore, SHA-256, idioma, tema, navegador, largura, ampliação e resultado. Use PASS, FAIL, não aplicável com motivo ou não verificado. Guarde capturas e cópias de segurança em privado. Oculte credenciais, tokens, identificadores Google, dados pessoais e caminhos privados. Utilize apenas dados fictícios. Pare perante exposição indevida, perda de configuração, erro fatal ou divergência de identidade. Registe a ocorrência antes de qualquer recuperação.
 
@@ -65,6 +65,8 @@ Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ens
 **Aceitação.** Guardar estado antes e depois, horários e resultados. Exigir configuração preservada, uma tarefa agendada, caches coerentes com a validade, sincronizações confirmadas e ausência de exposição indevida. Se a origem de uma atualização for ambígua, marcar a origem como não verificada. Parar perante perda de configuração, falhas persistentes ou fontes indevidamente públicas.
 
 ## MC8.7.4 — Validação visual e funcional
+
+**PASS com limitação aceite.** O [relatório MC8.7.4.9](../../evidence/mc8-visual-divi.md) documenta a amostra manual e o resultado original de 14/15 no Builder. No Divi 4.27.9, usar o módulo Texto. O calendário falhou no módulo Código antes da inicialização JavaScript. Documentar esta limitação P2 antes da distribuição. A reposição do tema não demonstra a reversão do plugin nem o restauro da cópia. Os passos seguintes são referência histórica.
 
 **Precondições.** Candidata verificada, dados elegíveis e páginas de teste identificadas. Usar Twenty Twenty-Four e uma instalação Divi não produtiva. Registar a indisponibilidade de qualquer ambiente.
 
