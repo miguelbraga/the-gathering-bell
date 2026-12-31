@@ -1,6 +1,6 @@
 # MC8.7 — Aceitação definitiva da candidata 1.1.0
 
-A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. A próxima etapa é a MC8.7.2.5. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
+A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 aguarda autorização. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
 
 Em cada registo indique data, ambiente, versão, árvore, SHA-256, idioma, tema, navegador, largura, ampliação e resultado. Use PASS, FAIL, não aplicável com motivo ou não verificado. Guarde capturas e cópias de segurança em privado. Oculte credenciais, tokens, identificadores Google, dados pessoais e caminhos privados. Utilize apenas dados fictícios. Pare perante exposição indevida, perda de configuração, erro fatal ou divergência de identidade. Registe a ocorrência antes de qualquer recuperação.
 
@@ -41,26 +41,11 @@ $hash
 
 A decisão foi registada. Manter a publicação bloqueada.
 
-## MC8.7.2.5 — Validação funcional local pendente
+## MC8.7.2.5 — PASS e encerramento da validação Local
 
-Reutilizar a preparação da cópia, instalação, preservação, comparação dos 67 ficheiros, reteste dirigido e Plugin Check já aprovados. O restauro da cópia continua por ensaiar. Não repetir a atualização.
+O [registo de evidência](../../evidence/mc8-local.md) reúne os resultados A–E confirmados pelo maintainer em WordPress 6.4 e PHP 8.2.29. Foram aprovadas a sincronização automática e global, a expiração e recuperação da cache, a navegação, os shortcodes, a seleção REST e a federação. A ausência de identificação da fonte na resposta global sem seletor nem include_source=1 preserva o contrato v1.
 
-1. Em Ferramentas > Saúde do site > Informação, registar as versões efetivas do WordPress e PHP do pedido HTTP, tema e estado do plugin. Confirmar WordPress 6.4 e PHP 8.2 no ambiente mínimo. Identificar a combinação atual suportada numa instalação separada se ainda faltar essa evidência.
-2. Em Diagnósticos, registar o intervalo, o agendamento único, a atualização a pedido, a validade por fonte e a última tentativa. Observar um ciclo automático com tráfego normal antes de pedir a sincronização global. Distinguir WP-Cron de atualização a pedido apenas quando demonstrável. Registar uma origem ambígua como não verificada.
-3. Executar uma sincronização global manual e comparar resultados por fonte, cobertura e validade. Confirmar a reutilização da cache válida e a recuperação após expiração natural, sem mudar os limites. Observar a remoção dos dados expirados com JavaScript ativo e o acesso após recuperação.
-4. Completar apenas os percursos administrativos, permissões, idiomas, shortcodes, REST e federação ainda sem evidência R1 nos passos abaixo. Registar os resultados e interromper perante perda de configuração, publicação indevida, falha persistente ou incompatibilidade. Aguardar a decisão do maintainer antes do PTISP.
-
-**Referência histórica.** O site tgb-compatibility-test corresponde a tgb-compatibility.local. A [MC7-R1](../../evidence/mc7-r1.md) registou WordPress 6.4, PHP 8.2.29, MySQL 8.4.0 e Twenty Twenty-Four. Antes da atualização estavam instalados os 66 ficheiros MC7. A versão 1.1.0 por si só não identifica a candidata.
-
-**Verificações complementares, apenas quando pendentes.**
-
-4. Percorrer Visão geral, Definições, Apresentação, Shortcodes, Integração e Diagnósticos em inglês e pt_PT. Verificar os formulários com uma conta administradora e confirmar que um utilizador sem gestão de opções não os pode operar. Validar o carregamento de CSS, JavaScript e traduções, sem erros PHP ou de consola.
-5. O Plugin Check no Local foi concluído na R1. Confirmar a combinação atual suportada em ambiente separado quando ainda estiver pendente.
-6. Confirmar em páginas de teste os três shortcodes, os endpoints REST, a seleção autorizada, a rejeição de fontes excluídas, o feed e os cabeçalhos de validade, cobertura e cache. Testar uma edição de cor ou nome após uma atualização operacional e uma edição genuinamente obsoleta. A primeira deve ser aceite e a segunda rejeitada.
-
-**Automatizável.** Comparar caminhos e hashes, verificar respostas HTTP e recolher erros. A substituição, a confirmação das permissões e a análise dos avisos são do maintainer.
-
-**Aceitação.** Guardar inventário, versões, resultados do Plugin Check e evidência antes e depois. Exigir identidade integral, configuração preservada, compatibilidade mínima, ausência de erros e justificação dos avisos. Interromper antes da MC8.7.3 perante regressão ou risco por esclarecer. Para recuperar a instalação anterior, restaurar a cópia coerente dos ficheiros e da base de dados.
+Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ensaiado. A validação numa combinação atual suportada, a integração com Divi e a acessibilidade manual continuam pendentes.
 
 ## MC8.7.3 — Atualização controlada no PTISP
 

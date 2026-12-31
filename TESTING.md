@@ -69,7 +69,7 @@ Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4
 
 ### MC8 directed checks
 
-The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
+The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
 
 ### MC7 local development profile
 
