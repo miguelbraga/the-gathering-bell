@@ -8,6 +8,13 @@ MC7 is complete. In [C.8.5](evidence/mc7-host-c.md) the maintainer formally acce
 
 Publication of 1.1.0 is blocked until dense weekly and daily views are corrected and pass a visual readability retest. Rollback validation on PTISP is a separate distribution requirement.
 
+## Post-1.1.0 accessibility follow-up
+
+The [option B decision](evidence/mc8-manual-accessibility.md) defers two reviews. Record the tested build, browser, assistive technology, outcomes and retests.
+
+- MC8.7.5.4 — With NVDA, verify spoken names, roles, states, status changes, dialogs and focus return. Read the embedded static alternative with scripts disabled. Record each announcement and resolve or explicitly disposition discrepancies.
+- MC8.7.5.6 — Measure essential icons, boundaries and indicators against adjacent colors with a 3:1 reference. Check visible focus and occlusion by fixed headers and builder overlays. Record ratios, layouts and keyboard paths. Retest failures and document remaining limitations.
+
 ## MC8 usability and accessibility
 
 The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry problems across five themes and identified an omission in the inline HTML fallback relevant to C.6.5. The maintainer provisionally accepted [MC8.2](evidence/mc8-calendar.md) after reviewing the Classic comparison. Final visual validation remains in MC8.7.
@@ -20,7 +27,7 @@ The maintainer provisionally accepted [MC8.5](evidence/mc8-settings.md) after re
 
 The maintainer provisionally accepted [MC8.6](evidence/mc8-accessibility.md) on the strength of the isolated checks. Real WordPress, browser zoom, screen readers, physical touch, non-text contrast and focus visibility in the host layout remain pending. No WCAG conformance claim is made.
 
-[MC8.7.1](evidence/mc8-candidate.md) and [R1](evidence/mc8-plugin-check.md) are consolidated. On 30 December 2026 the maintainer accepted MC8.7.2.4 within the available static checks. Plugin Check 2.2.0 reported zero errors and zero warnings after the original eight errors and seven warnings. Runtime checks were unavailable. The maintainer accepted [MC8.7.2.5](evidence/mc8-local.md) on 31 December 2026 and closed MC8.7.2 within the tested Local scope. The maintainer accepted [MC8.7.3](evidence/mc8-ptisp.md) for the evaluated PTISP functional criteria on 31 December 2026. [MC8.7.4](evidence/mc8-visual-divi.md) passed with an accepted P2 limitation in Divi 4.27.9. Recommend Text and document the Code limitation before distribution. MC8.7.5 manual accessibility and MC8.7.6 final acceptance remain pending. Backup restoration remains untested. Publication remains blocked pending final acceptance, independent PTISP rollback validation and explicit distribution authorization.
+[MC8.7.1](evidence/mc8-candidate.md) and [R1](evidence/mc8-plugin-check.md) are consolidated. On 30 December 2026 the maintainer accepted MC8.7.2.4 within the available static checks. Plugin Check 2.2.0 reported zero errors and zero warnings after the original eight errors and seven warnings. Runtime checks were unavailable. The maintainer accepted [MC8.7.2.5](evidence/mc8-local.md) on 31 December 2026 and closed MC8.7.2 within the tested Local scope. The maintainer accepted [MC8.7.3](evidence/mc8-ptisp.md) for the evaluated PTISP functional criteria on 31 December 2026. [MC8.7.4](evidence/mc8-visual-divi.md) passed with an accepted P2 limitation in Divi 4.27.9. Recommend Text and document the Code limitation before distribution. [MC8.7.5](evidence/mc8-manual-accessibility.md) passed 74/74 under approved option B. Screen reader and additional manual contrast and focus checks are deferred. MC8.7.6 remains pending. Backup restoration remains untested. Publication remains blocked pending final acceptance, independent PTISP rollback validation and explicit distribution authorization.
 
 ## MC7 administrative retest
 

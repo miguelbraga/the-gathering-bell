@@ -6,6 +6,13 @@ Snapshot 2026-12-23. Version 1.0.1 is published. No future version numbers, dead
 
 MC3 prepares the isolated catalog and migration. MC4 must validate one publication authority, one account, sequential rotation, per-source expiry and individual and shared revocation. Test 10 sources, 5,000 aggregate events, 2 MiB of authority data and 20 calendar requests per execution as experimental targets. MC5 covers administration and aggregation. MC6 covers selection and editorial export. Partial coverage will use an additional HTTP header while preserving REST v1 bodies and X-TGB-Sync. MC7 covers acceptance and rollback. Further implementation requires separate authorization.
 
+## Post-1.1.0 accessibility follow-up
+
+The [option B decision](evidence/mc8-manual-accessibility.md) defers two reviews. Record the tested build, browser, assistive technology, outcomes and retests.
+
+- MC8.7.5.4 — With NVDA, verify spoken names, roles, states, status changes, dialogs and focus return. Read the embedded static alternative with scripts disabled. Record each announcement and resolve or explicitly disposition discrepancies.
+- MC8.7.5.6 — Measure essential icons, boundaries and indicators against adjacent colors with a 3:1 reference. Check visible focus and occlusion by fixed headers and builder overlays. Record ratios, layouts and keyboard paths. Retest failures and document remaining limitations.
+
 ## MC8 usability and accessibility
 
 MC8.1 records the [audit](evidence/mc8-ux-audit.md) and [proposed implementation sequence](docs/pt_PT/plano-mc8.md). MC8.2 prioritizes the weekly and daily readability blocker. MC8.3 covers lists and HTML alternatives, MC8.4 diagnostics and operations, and MC8.5 configuration and integration. Each stage includes accessibility checks before cross-interface validation in MC8.6 and regression and acceptance in MC8.7. Implementation requires separate authorization.

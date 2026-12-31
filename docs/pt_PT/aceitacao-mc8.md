@@ -1,6 +1,6 @@
 # MC8.7 — Aceitação definitiva da candidata 1.1.0
 
-A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. Segue-se a MC8.7.5. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
+A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. A MC8.7.5 terminou com PASS no âmbito simplificado. Segue-se a MC8.7.6. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
 
 Em cada registo indique data, ambiente, versão, árvore, SHA-256, idioma, tema, navegador, largura, ampliação e resultado. Use PASS, FAIL, não aplicável com motivo ou não verificado. Guarde capturas e cópias de segurança em privado. Oculte credenciais, tokens, identificadores Google, dados pessoais e caminhos privados. Utilize apenas dados fictícios. Pare perante exposição indevida, perda de configuração, erro fatal ou divergência de identidade. Registe a ocorrência antes de qualquer recuperação.
 
@@ -84,6 +84,8 @@ Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ens
 **Aceitação.** Guardar a comparação visual P0, os resultados por tema e dispositivo e os registos de UAT-003, UAT-004 e UAT-006. Exigir leitura e acesso a todos os eventos da amostra, estados coerentes e seleção correta. Interromper perante bloqueio P0 ou P1, exposição indevida ou perda de informação.
 
 ## MC8.7.5 — Acessibilidade manual
+
+**PASS na opção B aprovada pelo maintainer.** O [relatório manual](../../evidence/mc8-manual-accessibility.md) regista 74/74 critérios avaliados com teclado, zoom real e toque físico. A leitura com NVDA e a avaliação manual adicional de contraste e foco foram adiadas para o [roteiro pós-1.1.0](../../ROADMAP.md). O procedimento original abaixo fica como referência. A cobertura é parcial.
 
 **Precondições.** Windows com navegador atualizado, teclado e, se disponível, NVDA com Firefox. Preparar um dispositivo tátil físico. Registar versões e ferramentas indisponíveis. Usar a [matriz MC8.6](../../evidence/mc8-accessibility.md) como referência.
 

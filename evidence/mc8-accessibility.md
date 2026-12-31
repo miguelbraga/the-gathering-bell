@@ -61,6 +61,8 @@ Keyboard focus uses a light and dark outline on event, view and overflow control
 
 ## MC8.7 manual procedure
 
+The original procedure below is historical. The [approved option B record](mc8-manual-accessibility.md) supersedes its manual scope. The automated matrix retains its original results.
+
 1. On a disposable WordPress site, verify the reviewed tree and both languages. Use a real theme, a narrow builder column and fictitious sources with identical colors and titles.
 2. With NVDA and Firefox or VoiceOver and Safari, navigate headings, lists and landmarks. Check the names and states of the four views, date navigation, period disclosure and source labels. Record spoken output and browser versions.
 3. Exercise adjacent short events, the additional-event popover and the alternative title buttons. Confirm the same details, Escape order, focus return, access with options disabled and no obscuration by sticky elements.
