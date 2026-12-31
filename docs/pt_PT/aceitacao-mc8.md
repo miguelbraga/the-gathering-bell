@@ -1,6 +1,6 @@
 # MC8.7 — Aceitação definitiva da candidata 1.1.0
 
-A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. A MC8.7.5 terminou com PASS no âmbito simplificado. Segue-se a MC8.7.6. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
+A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. A MC8.7.5 terminou com PASS no âmbito simplificado. A auditoria MC8.7.6 propõe o encerramento técnico. A decisão final cabe ao maintainer. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
 
 Em cada registo indique data, ambiente, versão, árvore, SHA-256, idioma, tema, navegador, largura, ampliação e resultado. Use PASS, FAIL, não aplicável com motivo ou não verificado. Guarde capturas e cópias de segurança em privado. Oculte credenciais, tokens, identificadores Google, dados pessoais e caminhos privados. Utilize apenas dados fictícios. Pare perante exposição indevida, perda de configuração, erro fatal ou divergência de identidade. Registe a ocorrência antes de qualquer recuperação.
 
@@ -102,6 +102,8 @@ Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ens
 **Aceitação.** Guardar evidência por critério, ferramenta e ambiente. Assinalar como não verificado o que não pôde ser observado. Parar perante tarefa essencial inacessível, perda de foco ou outra barreira P0 ou P1. A decisão não constitui certificação WCAG.
 
 ## MC8.7.6 — Decisão do maintainer
+
+A [auditoria final](../../evidence/mc8-final-acceptance.md) propõe a aceitação no âmbito ensaiado. Rever a matriz de pendências, incluindo a combinação atual de WordPress e PHP e a UAT-005. A decisão continua pendente.
 
 **Precondições.** Reunir a identidade da candidata, os registos das etapas anteriores, as comparações P0 e os resultados do Plugin Check. Confirmar que a árvore ensaiada corresponde à que será avaliada.
 

@@ -69,7 +69,7 @@ Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4
 
 ### MC8 directed checks
 
-The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. The [PTISP record](evidence/mc8-ptisp.md) documents the maintainer’s R1 functional regression separately from MC7 capacity evidence. The [visual and Divi record](evidence/mc8-visual-divi.md) preserves the manual sample and the 14/15 Builder result. The [manual record](evidence/mc8-manual-accessibility.md) distinguishes the 74 evaluated criteria from deferred checks. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
+The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. The [PTISP record](evidence/mc8-ptisp.md) documents the maintainer’s R1 functional regression separately from MC7 capacity evidence. The [visual and Divi record](evidence/mc8-visual-divi.md) preserves the manual sample and the 14/15 Builder result. The [manual record](evidence/mc8-manual-accessibility.md) distinguishes the 74 evaluated criteria from deferred checks. The [final audit](evidence/mc8-final-acceptance.md) distinguishes accepted paths from outstanding release checks. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
 
 ### MC7 local development profile
 

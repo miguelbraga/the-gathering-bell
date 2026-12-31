@@ -15,6 +15,8 @@ The [option B decision](evidence/mc8-manual-accessibility.md) defers two reviews
 
 ## MC8 usability and accessibility
 
+The [closure proposal](evidence/mc8-final-acceptance.md) awaits maintainer review. Its gate matrix guides subsequent authorized work.
+
 MC8.1 records the [audit](evidence/mc8-ux-audit.md) and [proposed implementation sequence](docs/pt_PT/plano-mc8.md). MC8.2 prioritizes the weekly and daily readability blocker. MC8.3 covers lists and HTML alternatives, MC8.4 diagnostics and operations, and MC8.5 configuration and integration. Each stage includes accessibility checks before cross-interface validation in MC8.6 and regression and acceptance in MC8.7. Implementation requires separate authorization.
 
 ## Post-release maintenance
