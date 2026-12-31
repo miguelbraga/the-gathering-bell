@@ -25,6 +25,6 @@ Example: `[gathering_bell_calendar]` or `[gathering_bell_upcoming limit="5" days
 
 **Privacy:** use a dedicated publication calendar, never an internal pastoral calendar. Titles, locations and times are public when published. Access revocation is not instantaneous; previously received information cannot be recalled. No GDPR compliance claim is made.
 
-`the-gathering-bell/` contains the installable source for version 1.0.1. `docs/`, `tests/`, `tools/` and `evidence/` are development/release files, not part of the installable distribution. Use `python tools/package.py` to package the plugin. No build step is required for the existing plugin code. No real credentials or events are included.
+`the-gathering-bell/` contains the unpublished 1.1.0 candidate on this branch. `docs/`, `tests/`, `tools/` and `evidence/` are development/release files, not part of the installable distribution. Use `python tools/package.py` to package the plugin. No build step is required for the existing plugin code. No real credentials or events are included.
 
 License: GPL-2.0-or-later. See [LICENSE.txt](LICENSE.txt) and [third-party notices](the-gathering-bell/THIRD-PARTY-NOTICES.txt). See [dependency audit](dependency-audit/DEPENDENCY-AUDIT.md) and [SBOM](sbom.cdx.json). Independent upstream build reproduction and full SBOM schema validation were not performed.

@@ -2,6 +2,8 @@
 
 A [auditoria MC8.1](../../evidence/mc8-ux-audit.md) documenta as causas, prioridades, riscos e decisões por área. A MC7 está encerrada com ressalvas. A implementação aguarda autorização. A publicação da 1.1.0 permanece bloqueada pela legibilidade das vistas semanal e diária. A reversão no PTISP é um requisito independente de distribuição.
 
+O [procedimento de aceitação definitiva](aceitacao-mc8.md) identifica a candidata consolidada na MC8.7.1 e as verificações ainda pendentes.
+
 ## Sequência proposta
 
 | Etapa | Âmbito e dependências | Critério de passagem |

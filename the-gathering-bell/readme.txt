@@ -95,6 +95,7 @@ FullCalendar Standard 7.1.5 is bundled locally under MIT. [Upstream source](http
 * Add optional multiple calendar management, per-source synchronization and scoped public selection.
 * Add opt-in federation export and distinguish partial coverage from result truncation.
 * Preserve the single-calendar default and existing shortcode and REST v1 contracts.
+* Improve dense calendar views, list and HTML alternatives, diagnostics and keyboard navigation.
 
 = 1.0.1 =
 
