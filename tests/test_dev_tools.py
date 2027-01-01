@@ -465,7 +465,13 @@ class CoordinatorTests(unittest.TestCase):
                                            ("staged", True, 2), ("untracked", False, 0),
                                            ("integrity", True, 5)):
             with self.subTest(change=change, required=required), tempfile.TemporaryDirectory() as folder:
-                root = Path(folder)
+                root = Path(folder) / "repo"
+                root.mkdir()
+                # The release fixture must not read version metadata from the development checkout.
+                plugin = Path(folder) / "plugin"
+                plugin.mkdir()
+                (plugin / "the-gathering-bell.php").write_text(" * Version: 1.0.1\n", encoding="utf-8")
+                (plugin / "readme.txt").write_text("Stable tag: 1.0.1\n", encoding="utf-8")
                 subprocess.run(["git", "init", "-q"], cwd=root, check=True)
                 with patch.object(r, "ROOT", root):
                     self.assertEqual(Path(r.git("rev-parse", "--show-toplevel").decode().strip()).resolve(),
@@ -490,7 +496,8 @@ class CoordinatorTests(unittest.TestCase):
                     "php": list(r.RELEASE_CONTEXT.php), "js": list(r.RELEASE_CONTEXT.js),
                 }
                 with patch.object(r.ci_contract, "load", return_value=(fixture_contract, "fixture")), \
-                        patch.object(r, "ROOT", root), patch.object(env, "static_checks", return_value=findings), \
+                        patch.object(r, "ROOT", root), patch.object(r, "PLUGIN", plugin), \
+                        patch.object(env, "static_checks", return_value=findings), \
                         patch.object(r, "baseline", return_value=(initial, [])), \
                         patch.object(r, "check_integrity", side_effect=finish), \
                         patch("sys.stdout", new_callable=io.StringIO) as console:

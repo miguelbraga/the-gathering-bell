@@ -69,7 +69,24 @@ Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4
 
 ### MC8 directed checks
 
-The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. The [PTISP record](evidence/mc8-ptisp.md) documents the maintainer’s R1 functional regression separately from MC7 capacity evidence. The [visual and Divi record](evidence/mc8-visual-divi.md) preserves the manual sample and the 14/15 Builder result. The [manual record](evidence/mc8-manual-accessibility.md) distinguishes the 74 evaluated criteria from deferred checks. The [final audit](evidence/mc8-final-acceptance.md) distinguishes accepted paths from outstanding release checks. MC8 integration into the pinned development contract remains pending. The historical and MC7 profiles remain independent.
+The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. The [PTISP record](evidence/mc8-ptisp.md) documents the maintainer’s R1 functional regression separately from MC7 capacity evidence. The [visual and Divi record](evidence/mc8-visual-divi.md) preserves the manual sample and the 14/15 Builder result. The [manual record](evidence/mc8-manual-accessibility.md) distinguishes the 74 evaluated criteria from deferred checks. The [final audit](evidence/mc8-final-acceptance.md) distinguishes accepted paths from outstanding release checks. The separate MC8 profile below is validated locally. GitHub Actions integration remains pending. The historical and MC7 profiles remain independent.
+
+### MC8 R1 development profile
+
+Run the following from a clean checkout with the Windows variables above. Supply a trusted WordPress 6.4 directory for the three admin stylesheets. No running site, credentials or provider access is needed. The runner checks each CSS hash and stops on a mismatch. Keep the fixture outside the checkout. The MC8 command runs all suites, with no selection or dry run.
+
+```powershell
+& $py -X utf8 -B -m unittest discover -s tests -p test_dev_tools.py
+if ($LASTEXITCODE) { throw 'Infrastructure checks failed' }
+& $py -X utf8 -B -m unittest discover -s tests -p test_ci_contract.py
+if ($LASTEXITCODE) { throw 'Contract checks failed' }
+& $py -X utf8 -B tools/run-mc8.py @opts --profile reference --wp-root $wpRoot
+if ($LASTEXITCODE) { throw 'MC8 checks failed' }
+```
+
+The standalone profile pins the R1 tree and 67 files and checks the MC7 contract digest after text normalization. It reuses the supervised runner and the existing PHP, JavaScript and browser checks. The browser fixtures use the selected PHP CLI and WordPress CSS. Capture output remains disabled. The profile requires a clean checkout, matching version, exact lint inventory, expected completion signals, verified Chromium launch and unchanged installable bytes and Git state. Require exit zero and the final MC8 integrity marker. For the unit suites require 67 and 6 tests respectively, with no skips.
+
+The [local validation record](evidence/mc8-ci.md) gives expected results and limits. The existing PR workflow still targets 1.0.1. Do not treat the standalone profile as a GitHub Actions result.
 
 ### MC7 local development profile
 
