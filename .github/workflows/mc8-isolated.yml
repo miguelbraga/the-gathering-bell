@@ -1,0 +1,183 @@
+name: MC8 isolated validation
+
+on:
+  push:
+    branches: [codex/mc8-ci-validation]
+
+permissions:
+  contents: read
+
+jobs:
+  mc8:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the reviewed profile
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 988122c2db8544687445208a4b373f4253b79a79
+          persist-credentials: false
+
+      - name: Select Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+
+      - name: Select Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          architecture: x64
+          package-manager-cache: false
+
+      - name: Provision PHP and Python dependencies
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'Expected an x64 runner.' }
+          if ((git rev-parse HEAD) -cne '988122c2db8544687445208a4b373f4253b79a79') { throw 'Unexpected checkout.' }
+          git --version
+          if ((python --version) -cne 'Python 3.12.10') { throw 'Unexpected Python version.' }
+          if ((node --version) -cne 'v24.24.0') { throw 'Unexpected Node.js version.' }
+
+          $validationRoot = Join-Path $env:RUNNER_TEMP ("tgb-mc8-" + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $validationRoot | Out-Null
+          $phpArchive = Join-Path $validationRoot 'php.zip'
+          $phpRoot = Join-Path $validationRoot 'php'
+          $uri = 'https://downloads.php.net/~windows/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip'
+          $sha256 = '38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6'
+          Invoke-WebRequest -Uri $uri -OutFile $phpArchive
+          if ((Get-FileHash -LiteralPath $phpArchive -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Unexpected SHA-256 for the official PHP archive.'
+          }
+          Expand-Archive -LiteralPath $phpArchive -DestinationPath $phpRoot
+          $php = Join-Path $phpRoot 'php.exe'
+          $ext = Join-Path $phpRoot 'ext'
+          $phpInfo = & $php -n -d "extension_dir=$ext" -d extension=openssl -r 'echo PHP_SAPI," ",PHP_VERSION; exit(function_exists("openssl_sign") ? 0 : 1);'
+          if ($phpInfo -cne 'cli 8.3.37') { throw 'Unexpected PHP CLI version.' }
+
+          $venv = Join-Path $validationRoot 'venv'
+          python -X utf8 -B -m venv $venv
+          $py = Join-Path $venv 'Scripts/python.exe'
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: -r requirements-dev.txt
+          & $py -X utf8 -B -m pip --isolated --disable-pip-version-check check
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $validationRoot 'browsers'
+          & $py -X utf8 -B -m playwright install --only-shell chromium
+          "TGB_MC8_ROOT=$validationRoot" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$env:PLAYWRIGHT_BROWSERS_PATH" >> $env:GITHUB_ENV
+
+      - name: Verify the inputs and launch policy
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $root = $env:TGB_MC8_ROOT
+          $py = Join-Path $root 'venv/Scripts/python.exe'
+          $php = Join-Path $root 'php/php.exe'
+          $ext = Join-Path $root 'php/ext'
+          $report = Join-Path $root 'mc8.txt'
+          $wp = Join-Path $root 'wp'
+          $tree = git rev-parse HEAD:the-gathering-bell
+          if ($tree -cne 'e1c4164150cbf699ed2b09e7bebbd88c7c20ec9a' -or (git status --porcelain --untracked-files=all)) {
+            throw 'Unexpected tree or dirty checkout.'
+          }
+          @("run=$env:GITHUB_RUN_ID attempt=$env:GITHUB_RUN_ATTEMPT", "workflow=$env:GITHUB_SHA",
+            "tested=$(git rev-parse HEAD) tree=$tree", (git --version), (python --version), (node --version),
+            (& $php -n -d "extension_dir=$ext" -d extension=openssl -r 'echo PHP_VERSION," ",OPENSSL_VERSION_TEXT;'),
+            (& $py -X utf8 -B -m pip --disable-pip-version-check list --format=freeze)) | Set-Content $report
+          $zip = Join-Path $root 'wordpress.zip'
+          Invoke-WebRequest -Uri 'https://wordpress.org/wordpress-6.4.zip' -OutFile $zip
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            foreach ($path in @('wp-includes/css/buttons.min.css','wp-admin/css/common.min.css','wp-admin/css/forms.min.css')) {
+              $target = Join-Path $wp $path
+              [IO.Directory]::CreateDirectory((Split-Path $target)) | Out-Null
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry("wordpress/$path"), $target)
+              "$path $((Get-FileHash $target -Algorithm SHA256).Hash)" | Tee-Object -FilePath $report -Append
+            }
+          } finally { $archive.Dispose() }
+          $opts = @('--profile','compatible','--require-clean','--php',$php,'--php-arg=-n',
+                    '--php-extension-dir',$ext,'--php-arg=-d','--php-arg=extension=openssl')
+          $probe = @(& $py -X utf8 -B tools/verify-environment.py @opts --probe-browser)
+          $probe | Write-Output
+          $launch = @($probe -cmatch '^\[OK\] Chromium launch: .*CDP launch arguments verified')
+          if ($launch.Count -ne 1) { throw 'Browser launch not confirmed.' }
+          $launch | Add-Content $report
+
+      - name: Confirm infrastructure and rejection checks
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $py = Join-Path $env:TGB_MC8_ROOT 'venv/Scripts/python.exe'
+          $report = Join-Path $env:TGB_MC8_ROOT 'mc8.txt'
+          foreach ($case in @(@{Name='test_dev_tools';Count=67},@{Name='test_ci_contract';Count=6})) {
+            $lines = @(& $py -X utf8 -B -m unittest discover -s tests -p "$($case.Name).py" 2>&1 | ForEach-Object { "$_" })
+            $code = $LASTEXITCODE
+            $lines | Write-Output
+            if ($code -ne 0 -or @($lines -match "^Ran $($case.Count) tests in ").Count -ne 1 -or $lines[-1] -cne 'OK') {
+              throw "Incomplete infrastructure suite $($case.Name)"
+            }
+            "PASS $($case.Name) $($case.Count)" | Add-Content $report
+          }
+          @'
+          import hashlib, runpy, sys
+          from pathlib import Path
+          sys.path.insert(0, 'tools')
+          profile = runpy.run_path('tools/run-mc8.py')
+          raw = Path('tools/ci-development.json').read_bytes().replace(b'\r\n', b'\n')
+          for text in (raw, raw.replace(b'\n', b'\r\n')):
+              assert hashlib.sha256(text.replace(b'\r\n', b'\n')).hexdigest() == profile['MC7_DIGEST']
+          print('PASS LF and CRLF')
+          rejected = 0
+          for name, (count, last) in profile['MC8_BROWSER'].items():
+              lines = ['Chromium 160: sandbox requested, CDP launch arguments verified'] + ['PASS fixture'] * (count - 1) + [last]
+              profile['verify_browser'](name, '\n'.join(lines), count, last)
+              for invalid in (lines[1:], lines[:-1], lines + ['PASS extra'], lines[:-1] + ['FAIL'], lines[:-1] + ['PASS wrong']):
+                  try:
+                      profile['verify_browser'](name, '\n'.join(invalid), count, last)
+                  except SystemExit:
+                      rejected += 1
+                  else:
+                      raise AssertionError(name)
+          assert rejected == 25
+          print('PASS rejection cases', rejected)
+          '@ | & $py -X utf8 -B - | Tee-Object -FilePath $report -Append
+          if ($LASTEXITCODE -ne 0) { throw 'Profile self-check failed.' }
+
+      - name: Run and verify the full R1 profile
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $root = $env:TGB_MC8_ROOT
+          $py = Join-Path $root 'venv/Scripts/python.exe'
+          $php = Join-Path $root 'php/php.exe'
+          $ext = Join-Path $root 'php/ext'
+          $report = Join-Path $root 'mc8.txt'
+          $wp = Join-Path $root 'wp'
+          $lines = @(& $py -X utf8 -B tools/run-mc8.py --profile compatible --wp-root $wp --php $php --php-arg=-n --php-extension-dir $ext --php-arg=-d --php-arg=extension=openssl)
+          $lines | Write-Output
+          $expected = @('php-lint 11','js-lint 4','regression 305','uninstall 4','translations 4',
+            'browser 19','mobile-list 55','list-spacing 25','mc3 27','uat-administration 243',
+            'mc8_admin 270','mc8_settings 180','mc5_browser 5','mc6_browser 6','mc8_browser 19',
+            'mc8_lists_browser 18','mc8_admin_browser 5','mc8_settings_browser 4','mc8_accessibility 3',
+            'MC8 profile and Git integrity')
+          $passed = @($lines -cmatch '^PASS ')
+          if (($passed -join '|') -cne (($expected | ForEach-Object { "PASS $_" }) -join '|') -or
+              $lines[-1] -cne 'PASS MC8 profile and Git integrity' -or (git status --porcelain --untracked-files=all)) {
+            throw 'Incomplete profile or changed checkout.'
+          }
+          $lines | Add-Content $report
+          'Verified final markers: 190 calendar scenarios, 18 palettes x 4 views, minimum contrast 4.62' | Add-Content $report
+          "SHA256 $((Get-FileHash $report -Algorithm SHA256).Hash)"
+
+      - name: Retain the verified evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mc8-r1-validation
+          path: ${{ env.TGB_MC8_ROOT }}/mc8.txt
+          archive: true
+          if-no-files-found: error
+          retention-days: 7
