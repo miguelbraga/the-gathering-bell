@@ -152,7 +152,7 @@ jobs:
           $ext = Join-Path $root 'php/ext'
           $wp = Join-Path $root 'wp'
           $tree = git rev-parse HEAD:the-gathering-bell
-          if ($tree -cne 'e1c4164150cbf699ed2b09e7bebbd88c7c20ec9a' -or (git status --porcelain --untracked-files=all)) {
+          if ($tree -cne 'ce55a7bb71757d2cffcad01c7c2dac5ade22c012' -or (git status --porcelain --untracked-files=all)) {
             throw 'Unexpected tree or dirty checkout.'
           }
           $zip = Join-Path $root 'wordpress.zip'
@@ -307,15 +307,16 @@ jobs:
           $expected = $contract.counts
           $extensions = [ordered]@{
             mc3 = 27; 'uat-administration' = 243; mc8_admin = 270; mc8_settings = 180
+            'rest-policy' = 22
             mc5_browser = 5; mc6_browser = 6; mc8_browser = 19; mc8_lists_browser = 18
             mc8_admin_browser = 5; mc8_settings_browser = 4; mc8_accessibility = 3
           }
           Assert-Values $data.extensions $extensions 'report.extensions'
           if ($data.extensions.Count -ne $extensions.Count -or
-              $tree -cne 'e1c4164150cbf699ed2b09e7bebbd88c7c20ec9a' -or
-              @($lines -ceq "MC8 R1 $tree HEAD $($context.merge_sha)").Count -ne 1 -or
+              $tree -cne 'ce55a7bb71757d2cffcad01c7c2dac5ade22c012' -or
+              @($lines -ceq "MC8 R2 $tree HEAD $($context.merge_sha)").Count -ne 1 -or
               $lines[-1] -cne 'PASS MC8 profile and Git integrity') {
-            throw 'Unexpected R1 identity or incomplete profile.'
+            throw 'Unexpected R2 identity or incomplete profile.'
           }
           $markers = foreach ($group in @($expected, $extensions)) {
             foreach ($id in $group.Keys) { "PASS $id $($group[$id])" }

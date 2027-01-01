@@ -73,6 +73,12 @@ The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Ch
 
 ### MC8 R1 development profile
 
+The original profile and instructions are preserved at df3970c. The [R1 merge evidence](evidence/mc8-ci.md) applies to that tree. Use the same environment for R2.
+
+### R2 development profile
+
+The [R2 record](evidence/pr14-r2.md) identifies the change from R1. The profile includes tests/rest-policy.php with 22 checks. For the separate HTTP test, use a disposable WordPress 6.4 installation on loopback with on-demand refresh disabled, one valid federated source and one event titled Fixture on 3 January 2030. Allow only https://allowed.example.org as an additional origin. Run `python -X utf8 -B tests/rest-policy-http.py PORT` against its local HTTP port. Require 72 successful cases. The offline CI runner does not provision WordPress or a database.
+
 Run the following from a clean checkout with the Windows variables above. Supply a trusted WordPress 6.4 directory for the three admin stylesheets. No running site, credentials or provider access is needed. The runner checks each CSS hash and stops on a mismatch. Keep the fixture outside the checkout. The MC8 command runs all suites, with no selection or dry run.
 
 ```powershell
@@ -84,13 +90,13 @@ if ($LASTEXITCODE) { throw 'Contract checks failed' }
 if ($LASTEXITCODE) { throw 'MC8 checks failed' }
 ```
 
-The standalone profile pins the R1 tree and 67 files and checks the MC7 contract digest after text normalization. It reuses the supervised runner and the existing PHP, JavaScript and browser checks. The browser fixtures use the selected PHP CLI and WordPress CSS. Capture output remains disabled. The profile requires a clean checkout, matching version, exact lint inventory, expected completion signals, verified Chromium launch and unchanged installable bytes and Git state. Require exit zero and the final MC8 integrity marker. For the unit suites require 67 and 6 tests respectively, with no skips.
+The standalone profile pins the R2 tree and 67 files and checks the MC7 contract digest after text normalization. It reuses the supervised runner and the existing PHP, JavaScript and browser checks. The browser fixtures use the selected PHP CLI and WordPress CSS. Capture output remains disabled. The profile requires a clean checkout, matching version, exact lint inventory, expected completion signals, verified Chromium launch and unchanged installable bytes and Git state. Require exit zero and the final MC8 integrity marker. For the unit suites require 67 and 6 tests respectively, with no skips.
 
 The [local validation record](evidence/mc8-ci.md) gives expected results and limits. The [proposed PR gate](docs/ci-windows-pr-validation.md) uses the same profile with an external JSON report and an independent merge and evidence check.
 
 ### MC7 local development profile
 
-Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The proposed PR workflow uses the MC8 profile for R1.
+Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The proposed PR workflow uses the extended MC8 profile for R2.
 
 ### MC6 development checks
 

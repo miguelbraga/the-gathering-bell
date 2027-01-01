@@ -1,4 +1,4 @@
-"""Offline MC8 R1 profile. Reuse the frozen MC7 inventory and the supervised runner."""
+"""Offline R2 profile. Reuse the MC8 suites, frozen MC7 inventory and supervised runner."""
 import hashlib
 import json
 import os
@@ -9,7 +9,7 @@ import sys
 import check_environment as env
 import ci_contract
 
-TREE = "e1c4164150cbf699ed2b09e7bebbd88c7c20ec9a"
+TREE = "ce55a7bb71757d2cffcad01c7c2dac5ade22c012"
 MC7_DIGEST = "0be05a1814303916820ed00b0b72bb1db211e10406d9448ffdc7af9511908002"
 WP_CSS = {
     "wp-includes/css/buttons.min.css": "be47f84097fc1dcfe4a183ec10218db49578053af37a7d4bcf83d946fdeabc82",
@@ -89,7 +89,7 @@ def main():
     os.environ["TGB_MC8_PHP"] = json.dumps(prefix)
     os.environ["TGB_MC8_WP"] = str(wp)
     os.environ.pop("TGB_MC8_VISUALS", None)
-    print("MC8 R1", TREE, "HEAD", head.decode().strip(), flush=True)
+    print("MC8 R2", TREE, "HEAD", head.decode().strip(), flush=True)
     suites = runner["plan"](args, context)
     integrity = {"status": "passed", "files_before": len(files), "preexisting": differences,
                  **runner["delta"](before, before)}
@@ -107,7 +107,8 @@ def main():
 
     extensions = {}
     milestones = {"mc3": {"MC3": data["mc3"]},
-                  "uat-administration": {**data["mc7"], "UAT": data["uat"]}, **MC8_PHP}
+                  "uat-administration": {**data["mc7"], "UAT": data["uat"]},
+                  **MC8_PHP, "rest-policy": {"REST-policy": 22}}
     for name, expected in milestones.items():
         output = execute([*prefix, f"tests/{name}.php"], 90)
         if output.splitlines() != [f"PASS {key} {count} checks" for key, count in expected.items()]:
