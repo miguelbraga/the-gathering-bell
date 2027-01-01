@@ -39,6 +39,7 @@ def main():
     if not __debug__ or not sys.dont_write_bytecode or not sys.flags.utf8_mode:
         sys.exit("Use python -X utf8 -B with assertions enabled.")
     parser = env.parser(standalone=False)
+    parser.add_argument("--json", type=Path, help="New external PR evidence file")
     parser.add_argument("--wp-root", type=Path, required=True, help="Verified WordPress 6.4 CSS root")
     args = parser.parse_args()
     if args.suite:
@@ -47,6 +48,9 @@ def main():
     args.dry_run = False
     tools = env.ROOT / "tools"
     runner = runpy.run_path(str(tools / "run-checks.py"))
+    target = runner["destination"](args.json)
+    if target and target.is_relative_to(env.ROOT):
+        sys.exit("Choose an external report for a clean run.")
     raw = (tools / "ci-development.json").read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(raw).hexdigest() != MC7_DIGEST:
         sys.exit("Unexpected MC7 contract.")
@@ -87,7 +91,9 @@ def main():
     os.environ.pop("TGB_MC8_VISUALS", None)
     print("MC8 R1", TREE, "HEAD", head.decode().strip(), flush=True)
     suites = runner["plan"](args, context)
-    runner["run_suites"](args, suites, findings, before, {}, context)
+    integrity = {"status": "passed", "files_before": len(files), "preexisting": differences,
+                 **runner["delta"](before, before)}
+    runner["run_suites"](args, suites, findings, before, integrity, context)
     for suite in suites:
         if suite["status"] != "passed" or suite["passed"] != suite["expected"]:
             sys.exit(f"{suite['id']}: {suite['reason']}")
@@ -99,20 +105,34 @@ def main():
             sys.exit(f"Failed {command[-1]}: {code} {err[-400:]} {out[-250:]}")
         return out
 
+    extensions = {}
     milestones = {"mc3": {"MC3": data["mc3"]},
                   "uat-administration": {**data["mc7"], "UAT": data["uat"]}, **MC8_PHP}
     for name, expected in milestones.items():
         output = execute([*prefix, f"tests/{name}.php"], 90)
         if output.splitlines() != [f"PASS {key} {count} checks" for key, count in expected.items()]:
             sys.exit("Unexpected milestone results: " + name)
-        print("PASS", name, sum(expected.values()), flush=True)
+        extensions[name] = sum(expected.values())
+        print("PASS", name, extensions[name], flush=True)
     browsers = {name: (count, None) for name, count in data["browser"].items()}
     for name, (count, last) in {**browsers, **MC8_BROWSER}.items():
         output = execute([sys.executable, "-X", "utf8", "-B", f"tests/{name}.py"], 180, True)
         verify_browser(name, output, count, last)
+        extensions[name] = count
         print("PASS", name, count, flush=True)
-    if git("rev-parse", "HEAD") != head or git("status", "--porcelain", "--untracked-files=all"):
+    if (not runner["check_integrity"](before, integrity) or git("rev-parse", "HEAD") != head
+            or git("status", "--porcelain", "--untracked-files=all")):
         sys.exit("Post-run Git integrity check failed.")
+    if target:
+        report = dict(schema_version=3, plugin_version=context.version, contract_mode=context.mode,
+                      contract_sha256=MC7_DIGEST, profile=args.profile, dry_run=False, mode="full",
+                      repository=dict(commit=head.decode().strip(), installable_tree=TREE,
+                                      working_tree="clean", clean_after_checks=True),
+                      integrity=integrity, suites=suites, extensions=extensions)
+        if runner["summarize"](report, []):
+            sys.exit("Invalid base suite summary.")
+        runner["write_report"](target, report)
+        print("Summary:", json.dumps(report["summary"]))
     print("PASS MC8 profile and Git integrity")
 
 
