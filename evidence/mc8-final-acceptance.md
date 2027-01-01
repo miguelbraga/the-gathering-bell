@@ -53,7 +53,7 @@ This covers PHP integration, REST dispatch and generated markup. It does not est
 | PTISP rollback pending | Theme reinstatement leaves plugin recovery unproven. | Follow [MC7 §6](../docs/pt_PT/aceitacao-mc7.md) with a coherent singular backup or validated conversion. Verify cache, IDs and configuration before distribution. | Separate distribution blocker |
 | Windows symlink and realpath incomplete | Error 1314 prevented link and cache cases. Path alias handling remains uncertain. | Run omitted fixtures on an authorized Windows host and record results before release review. | Maintainer disposition required if unavailable. Any security failure blocks distribution. |
 | UAT-005 assigned | Missing endpoint guidance. Historical correspondence unknown. | Apply the criteria above after 1.1.0. | P2, non-blocking |
-| [MC8 CI profile](mc8-ci.md) validated locally | Historical workflows still target earlier trees. | Verify the separate profile in GitHub Actions under explicit authorization before integration. | Main integration gate, separate from MC8 |
+| [MC8 CI profile](mc8-ci.md) passed locally and in isolated GitHub Actions | Historical workflows still target earlier trees. | Obtain authorization and review the PR validation contract and required checks before integration. | Main integration gate, separate from MC8 |
 | Plugin Check runtime unavailable | Static checks passed. Runtime coverage remains unknown. | Check availability on the final package, record results or obtain explicit disposition before distribution. | Review required. Unavailable checks have no PASS. |
 | Divi public guidance pending | P2 accepted. Code users can lose the calendar. | Document Text and the 4.27.9 limitation in public guidance before distribution. Verify any changed package separately. | Distribution blocker |
 | Accessibility deferred | Option B leaves speech, semantic reading, non-text contrast and focus occlusion uncertain. | Apply [roadmap criteria](../ROADMAP.md) after 1.1.0. | Non-blocking under approved scope |
@@ -65,5 +65,5 @@ This covers PHP integration, REST dispatch and generated markup. It does not est
 ## Proposed sequence
 
 1. Technical acceptance recorded for the R1 identity above.
-2. The local CI profile is ready. Obtain separate authorization for hosted verification and to prove restoration and PTISP rollback and resolve remaining checks.
+2. The isolated hosted profile passed. Obtain separate authorization for integration planning, restoration, PTISP rollback and remaining checks.
 3. Prepare public integration guidance, verify the exact distribution and repeat affected checks. Seek explicit distribution authorization separately.
