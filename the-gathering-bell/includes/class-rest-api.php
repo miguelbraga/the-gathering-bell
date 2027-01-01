@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) exit;
 final class RestApi {
     const NS='the-gathering-bell/v1';
     const FEDERATION='the-gathering-bell/federation/v1';
+    private const ROUTES = ['events','upcoming','info'];
     const COVERAGE = 'X-TGB-Coverage';
     const TRUNCATED = 'X-TGB-Truncated';
     public static function boot() {
@@ -23,12 +24,18 @@ final class RestApi {
         add_filter('rest_pre_serve_request',[self::class,'cors'],99,4);
     }
     public static function routes() {
-        foreach(['events','upcoming','info'] as $route) register_rest_route(self::NS,'/'.$route,['methods'=>'GET','callback'=>[self::class,$route],'permission_callback'=>'__return_true']);
+        foreach(self::ROUTES as $route) register_rest_route(self::NS,'/'.$route,['methods'=>'GET','callback'=>[self::class,$route],'permission_callback'=>'__return_true']);
     }
     public static function exportRoute() {
         register_rest_route(self::FEDERATION,'/events',['methods'=>'GET','callback'=>[self::class,'export'],'permission_callback'=>'__return_true']);
     }
-    public static function ours($req) { return strpos($req->get_route(),'/'.self::NS.'/')===0 || $req->get_route()==='/'.self::FEDERATION.'/events'; }
+    public static function ours($req) {
+        // WordPress matches registered routes case-insensitively but retains the requested path.
+        $path = strtolower($req->get_route());
+        $prefix = '/'.self::NS.'/';
+        return $path === '/'.self::FEDERATION.'/events'
+            || (str_starts_with($path, $prefix) && in_array(substr($path, strlen($prefix)), self::ROUTES, true));
+    }
     public static function headers($response,$server,$req) {
         if(self::ours($req)) $response->header('Cache-Control','no-store, max-age=0, must-revalidate');
         return $response;
