@@ -86,11 +86,11 @@ if ($LASTEXITCODE) { throw 'MC8 checks failed' }
 
 The standalone profile pins the R1 tree and 67 files and checks the MC7 contract digest after text normalization. It reuses the supervised runner and the existing PHP, JavaScript and browser checks. The browser fixtures use the selected PHP CLI and WordPress CSS. Capture output remains disabled. The profile requires a clean checkout, matching version, exact lint inventory, expected completion signals, verified Chromium launch and unchanged installable bytes and Git state. Require exit zero and the final MC8 integrity marker. For the unit suites require 67 and 6 tests respectively, with no skips.
 
-The [local validation record](evidence/mc8-ci.md) gives expected results and limits. The existing PR workflow still targets 1.0.1. The separate hosted run is documented in the MC8 validation record.
+The [local validation record](evidence/mc8-ci.md) gives expected results and limits. The [proposed PR gate](docs/ci-windows-pr-validation.md) uses the same profile with an external JSON report and an independent merge and evidence check.
 
 ### MC7 local development profile
 
-Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The permanent PR workflow still uses the historical profile.
+Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The proposed PR workflow uses the MC8 profile for R1.
 
 ### MC6 development checks
 
@@ -112,7 +112,7 @@ Run php tests/mc3.php separately with PHP 8.2 or newer. It exercises migration, 
 
 ### Current 1.0.1 CI baseline
 
-The resumed experimental PR workflow checks tree
+The historical experimental PR workflow checked tree
 `fba9e83e9b1239ad03fdfcdbf677d0d21a980782` (62 files).
 The coordinator expects 423 product checks, including seven PHP lint
 checks and 305 regression checks. The 183-check, 61-file results elsewhere in this document refer
