@@ -1,6 +1,6 @@
 # MC8.7 — Aceitação definitiva da candidata 1.1.0
 
-A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. A MC8.7.5 terminou com PASS no âmbito simplificado. A auditoria MC8.7.6 propõe o encerramento técnico. A decisão final cabe ao maintainer. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
+A publicação continua bloqueada. Em 30/12/2026 o maintainer aceitou tecnicamente a MC8.7.2.4 no âmbito das verificações disponíveis. Em 31/12/2026 o maintainer confirmou PASS na MC8.7.2.5 e encerrou a validação Local no âmbito ensaiado. A MC8.7.3 ficou concluída com PASS no âmbito avaliado. A MC8.7.4 terminou com PASS e limitação aceite. A MC8.7.5 terminou com PASS no âmbito simplificado. O maintainer aprovou o encerramento técnico definitivo da MC8 no âmbito ensaiado. Consultar a [matriz de acessibilidade](../../evidence/mc8-accessibility.md), o [plano MC8](plano-mc8.md) e a [aceitação MC7](aceitacao-mc7.md).
 
 Em cada registo indique data, ambiente, versão, árvore, SHA-256, idioma, tema, navegador, largura, ampliação e resultado. Use PASS, FAIL, não aplicável com motivo ou não verificado. Guarde capturas e cópias de segurança em privado. Oculte credenciais, tokens, identificadores Google, dados pessoais e caminhos privados. Utilize apenas dados fictícios. Pare perante exposição indevida, perda de configuração, erro fatal ou divergência de identidade. Registe a ocorrência antes de qualquer recuperação.
 
@@ -45,7 +45,7 @@ A decisão foi registada. Manter a publicação bloqueada.
 
 O [registo de evidência](../../evidence/mc8-local.md) reúne os resultados A–E confirmados pelo maintainer em WordPress 6.4 e PHP 8.2.29. Foram aprovadas a sincronização automática e global, a expiração e recuperação da cache, a navegação, os shortcodes, a seleção REST e a federação. A ausência de identificação da fonte na resposta global sem seletor nem include_source=1 preserva o contrato v1.
 
-Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ensaiado. A validação numa combinação atual suportada, a integração com Divi e a acessibilidade manual continuam pendentes.
+Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ensaiado. A validação complementar em WordPress 7.2 e PHP 8.4.29 passou em ambiente isolado. Os resultados Divi e de acessibilidade constam das etapas seguintes.
 
 ## MC8.7.3 — Atualização controlada no PTISP
 
@@ -103,11 +103,11 @@ Reutilizar os resultados da R1. O restauro integral da cópia ainda não foi ens
 
 ## MC8.7.6 — Decisão do maintainer
 
-A [auditoria final](../../evidence/mc8-final-acceptance.md) propõe a aceitação no âmbito ensaiado. Rever a matriz de pendências, incluindo a combinação atual de WordPress e PHP e a UAT-005. A decisão continua pendente.
+O maintainer aceitou a [auditoria final](../../evidence/mc8-final-acceptance.md), incluindo o ensaio funcional em PHP CLI com WordPress 7.2, PHP 8.4.29 e MySQL 8.4.0 e as limitações documentadas. A MC8 está encerrada. A integração na main e a distribuição exigem autorização separada.
 
 **Precondições.** Reunir a identidade da candidata, os registos das etapas anteriores, as comparações P0 e os resultados do Plugin Check. Confirmar que a árvore ensaiada corresponde à que será avaliada.
 
-**Tarefas.** Consolidar automaticamente as contagens e os resultados. O maintainer revê as falhas, as verificações em falta e os riscos residuais. UAT-001 e UAT-002 permanecem encerradas. UAT-003, UAT-004 e UAT-006 têm aceitação provisória. UAT-005 aguarda identificação, sem descrição ou resolução confirmada.
+**Tarefas.** Consolidar automaticamente as contagens e os resultados. O maintainer revê as falhas, as verificações em falta e os riscos residuais. UAT-001 e UAT-002 permanecem encerradas. O maintainer aceitou a resolução de UAT-003, UAT-004 e UAT-006, a limitação Divi e a opção B. Atribuiu a UAT-005 à omissão do endpoint de federação na secção Integração, P2 não bloqueante, adiada para pós-1.1.0. A correspondência histórica permanece por demonstrar.
 
 **Aceitação.** Registar decisão, data, árvore, SHA-256, evidências e tratamento das pendências. Exigir o reteste visual P0, acesso sem JavaScript, preservação da publicação e das autorizações, verificação de acessibilidade e decisão explícita sobre lacunas. Qualquer P0 ou P1 por resolver bloqueia a aceitação e a publicação. Corrigir e repetir os ensaios afetados se a árvore mudar.
 
