@@ -52,7 +52,9 @@ final class Freshness {
             _n('%d minute ago','%d minutes ago',$minutes,'the-gathering-bell'),$minutes
         );
     }
-    public static function markup($opts,$meta=null,$dynamic=false) {
+    public static function markup($opts,$meta=null,$dynamic=false,$partial=false) {
+        $notice = $partial && $meta ? '<p class="gathering-bell-coverage" role="status">'.
+            esc_html__('Some calendars are unavailable. This view may be incomplete.', 'the-gathering-bell').'</p>' : '';
         // Keep snapshot metadata even when the optional visual footer is disabled.
         $hidden = $dynamic || ($opts['atualizacao']==='nao' && $opts['estado']==='nao');
         $date=''; $state=''; $class='unavailable';
@@ -74,12 +76,12 @@ final class Freshness {
             if($opts['atualizacao']==='sim') $date=__('Last synchronization date unavailable.', 'the-gathering-bell');
             if($opts['estado']==='sim') $state=__('Update status unavailable.', 'the-gathering-bell');
         }
-        return '<div class="gathering-bell-freshness gathering-bell-freshness-'.esc_attr($opts['alinhamento_atualizacao']).'" data-state="'.esc_attr($class).'" data-options="'.esc_attr(wp_json_encode($opts)).'" data-snapshot="'.esc_attr(wp_json_encode($meta)).'"'.($hidden?' hidden':'').'><span class="gathering-bell-freshness-date">'.esc_html($date).'</span><span class="gathering-bell-freshness-state">'.esc_html($state).'</span></div>';
+        return $notice.'<div class="gathering-bell-freshness gathering-bell-freshness-'.esc_attr($opts['alinhamento_atualizacao']).'" data-state="'.esc_attr($class).'" data-options="'.esc_attr(wp_json_encode($opts)).'" data-snapshot="'.esc_attr(wp_json_encode($meta)).'"'.($hidden?' hidden':'').'><span class="gathering-bell-freshness-date">'.esc_html($date).'</span><span class="gathering-bell-freshness-state">'.esc_html($state).'</span></div>';
     }
     public static function asset($script=true) {
         $main=dirname(__DIR__).'/the-gathering-bell.php';
         wp_enqueue_style('gathering-bell-freshness',plugins_url('assets/css/freshness.css',$main),[],Core::VERSION);
-        if($script) Core::script('gathering-bell-freshness',plugins_url('assets/js/freshness.js',$main));
+        if($script) Core::script('gathering-bell-freshness',plugins_url('assets/js/freshness.js',$main),[],Core::VERSION . '-focus1');
     }
     public static function admin_fields($s) {
         foreach(self::fields() as $key=>$field) {

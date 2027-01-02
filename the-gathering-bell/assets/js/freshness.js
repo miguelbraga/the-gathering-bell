@@ -16,8 +16,9 @@
     function expire(root) {
         if (root.dataset.gatheringBellExpired === '1') return;
         root.dataset.gatheringBellExpired = '1';
+        root.querySelector('.gathering-bell-coverage')?.remove();
         const focused = document.activeElement;
-        const restoreFocus = focused && root.contains(focused) && !!focused.closest('.gathering-bell-live-results, .gathering-bell-agenda, .gathering-bell-event-dialog, .gathering-bell-calendar-mount');
+        const restoreFocus = focused && root.contains(focused) && !!focused.closest('.gathering-bell-live-results, .gathering-bell-agenda, .gathering-bell-event-dialog, .gathering-bell-calendar-mount, .gathering-bell-period');
         const results = root.querySelector('.gathering-bell-live-results');
         if (results) results.replaceChildren();
         const list = root.querySelector('.gathering-bell-server-list > ul.gathering-bell-agenda, .gathering-bell-calendar-fallback > ul.gathering-bell-agenda');

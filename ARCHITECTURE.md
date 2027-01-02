@@ -2,6 +2,38 @@
 
 Scope: current review branch. See the executable source for exact behavior and docs/en/reference.txt and docs/pt_PT/reference.txt for full usage and update contracts.
 
+## MC6 selection and federation
+
+Selection::scope projects only the administrative publication scope. A singular view admits only its active and authorized default. An aggregate admits all active and authorized sources. The sources parameter and its fontes alias narrow this scope. The resolver accepts up to 50 comma-separated 32-digit hexadecimal source IDs, trims ASCII spaces, lowercases, removes duplicates and sorts. An omitted selector uses the administrative view. Empty, malformed or conflicting selectors fail with 400. A mixed selection with any unknown or excluded ID fails with 404. The public refresh rechecks authorization under the lease and limits provider requests to the selected sources. The public reader checks the binding again after refresh.
+
+The three shortcodes, REST routes and HTML fallback share the selector. The frontend encodes it in each route URL so pending requests remain separate. The generator offers only public sources. Filtered event rows include extendedProps.source with id, name and color. The unfiltered v1 response retains its previous shape unless include_source=1 is requested. The info endpoint returns the matching sources list only when identity is requested. Labels use text and a colored border.
+
+The federation/v1/events endpoint reads only the confirmed cache. It intersects the public scope with explicit federation consent and accepts the same narrowing selector. Its date range is start inclusive and end exclusive, up to 93 days. The envelope contains version, timezone, coverage, sources and events. Coverage and X-TGB-Sync apply to the selected subset. No eligible source returns 404. No valid snapshot returns 503. A successful empty range returns 200. Federation is an editorial export choice. Other public events remain available through REST v1.
+
+## MC5 administration and publication
+
+The settings page offers explicit migration with a cache interruption warning. A catalog action uses POST, manage_options and an operation-specific nonce. Migration, synchronization and cache clearing require the current publication revision. The catalog settings forms require the editorial revision of the confirmed configuration. It survives refreshes and lease changes, and rotates on a new binding. Existing schema 3 rows adopt their current revision on the first lease acquisition. A settings change acquires the latest authority by exact conditional update, fences affected snapshots before the conditional settings write, then confirms the new binding. A failed binding blocks publication until a global refresh reconciles the stored catalog. The singular form cannot replace a catalog. Source colors identify calendars in administration. A replacement needs new consent.
+
+The default view selects one source. Explicit aggregation combines active, authorized sources with valid snapshots, orders by start, end and public ID, and removes duplicate identities before display limits. A valid empty snapshot participates in freshness. The oldest included success sets the view expiry. A partial response carries X-TGB-Coverage with value partial. The warning remains visible independently of the optional freshness indicator. Without a valid snapshot the view is unavailable. The REST v1 body and X-TGB-Sync are unchanged.
+
+## MC4 development boundary
+
+Core::migrateCatalog is an explicit integration entry point. Activation, admin requests and cron do not invoke it. Under the existing lease it first replaces the singular authority with an empty schema 3 revision, then migrates settings and binds publication to the installation ID and exact option digest. Reconciliation retains compatible snapshots only for the same installation, source and fingerprint. A missing or mismatched binding blocks public reads. The singular form refuses catalog and pending authority writes. The existing hook synchronizes a persisted catalog. MC5 adds explicit aggregate selection to the existing public paths.
+
+The single authority holds a shared token, a rotation cursor and independent snapshots, diagnostics and eligibility timestamps. Each complete source result advances the confirmed revision. Earliest expiry takes priority, with rotation for ties. A valid empty list is a success. An incomplete list cannot renew freshness. A definitive account failure invalidates all dependent snapshots. A calendar denial invalidates that source. A structured quota response preserves still-valid data. A 401 permits one renewal per execution. Failed revocation writes receive one retry under the original revision.
+
+Experimental catalog budgets are 10 attempts and 20 calendar requests per run, 5,000 aggregate events and 2 MiB of JSON for multiple eligible sources. A single source retains the existing event and page limits without the new byte ceiling. The 8 and 45 second budgets reserve one and two seconds respectively for persistence. These are application deadlines. SQL stalls can exceed them. External settings writes that restore an earlier configuration outside the lease protocol remain outside the guarantee.
+
+### Catalog and rollback
+
+The singular reader never falls back to a calendar constant when catalog settings exist.
+
+The version 1 catalog replaces the singular id in gathering_bell_settings. It stores a nullable default, an invalid-configuration flag and sources keyed by 128-bit random identifiers. Each source has a private Google ID, editorial name and separate active, publish and federate flags. New and replacement sources require explicit consent. Renaming retains identity. Removing, disabling or withdrawing publication clears the affected default. Federation is an editorial export choice. Public data remains accessible through existing public channels.
+
+Migration uses Core defaults and saved values, including an explicit empty ID. An invalid ID yields an empty catalog marked invalid. An existing catalog is validated before reuse. A mixed or unknown schema is rejected. The option migration uses an exact conditional update or insert, invalidates option caches and checks the stored result. A failed write leaves the old model available for retry. A restart after a successful write retains the stored identities. Drain earlier workers before upgrading or rolling back. Migration refreshes request-local settings.
+
+For rollback, stop publication, drain workers and back up the catalog privately. Prepare the singular option with SourceCatalog::rollback using an explicitly selected eligible source or null for an empty ID. Confirm the write, clear incompatible publication data and caches, then activate 1.0.1 and rebuild the snapshot. Never install 1.0.1 over a live catalog because it can fall back to the calendar constant. Preserve the existing event HMAC and WordPress salts. The rollback helper prepares settings only.
+
 ## Boundaries
 A dedicated publication calendar is shared privately with a Google service account as reader. WordPress authenticates server-side, fetches bounded calendar data and normalizes it into a local snapshot. Public display reads a valid snapshot; no key or token is sent to browsers. Internal pastoral events must not be entered into that publication calendar.
 

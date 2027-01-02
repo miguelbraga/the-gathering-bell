@@ -2,6 +2,65 @@
 
 Snapshot: 2026-12-15. Owner: Miguel Braga. Product: The Gathering Bell, an independent open-source Catholic Pastoral Calendar for WordPress. Repository: miguelbraga/the-gathering-bell. The repository is the durable reference for project context; this status is a dated snapshot, not an external approval check.
 
+## MC7 shared-host capacity
+
+MC7 is complete. In [C.8.5](evidence/mc7-host-c.md) the maintainer formally accepted capacity and resilience for the tested profile with a qualified PASS. [PTISP stage B](evidence/mc7-host-b.md) retains its qualifications. The operator confirmed the 1,500 and 5,000 event profiles and removal of the temporary observer. Private archives remain outside Git.
+
+The MC8.7.4 visual retest addressed the dense weekly and daily readability blocker. Publication of 1.1.0 remains blocked. Rollback validation on PTISP is a separate distribution requirement.
+
+## Post-1.1.0 follow-up
+
+UAT-005 — Add federation endpoint guidance to Integration under the [approved criteria](evidence/mc8-final-acceptance.md#maintainer-decisions-after-the-audit). P2, non-blocking.
+
+The [option B decision](evidence/mc8-manual-accessibility.md) defers two reviews. Record the tested build, browser, assistive technology, outcomes and retests.
+
+- MC8.7.5.4 — With NVDA, verify spoken names, roles, states, status changes, dialogs and focus return. Read the embedded static alternative with scripts disabled. Record each announcement and resolve or explicitly disposition discrepancies.
+- MC8.7.5.6 — Measure essential icons, boundaries and indicators against adjacent colors with a 3:1 reference. Check visible focus and occlusion by fixed headers and builder overlays. Record ratios, layouts and keyboard paths. Retest failures and document remaining limitations.
+
+## MC8 usability and accessibility
+
+The maintainer approved [technical closure](evidence/mc8-final-acceptance.md) within the tested scope. Its gate matrix guides subsequent authorized work.
+
+The [MC8.1 audit](evidence/mc8-ux-audit.md) reproduced dense event geometry problems across five themes and identified an omission in the inline HTML fallback relevant to C.6.5. The maintainer provisionally accepted [MC8.2](evidence/mc8-calendar.md) after reviewing the Classic comparison. Final visual validation remains in MC8.7.
+
+The maintainer provisionally accepted [MC8.3](evidence/mc8-lists.md) and the UAT-006 correction after reviewing the list, no-JavaScript and partial-coverage captures. Final validation remains in MC8.7. The [plan](docs/pt_PT/plano-mc8.md) retains the remaining work. Publication remains blocked.
+
+The maintainer provisionally accepted [MC8.4](evidence/mc8-diagnostics.md), UAT-003 and UAT-004 after reviewing four administrative captures. Problem visibility and live WordPress validation remain qualifications.
+
+The maintainer provisionally accepted [MC8.5](evidence/mc8-settings.md) after reviewing four administrative captures. Final validation remains in MC8.7. Publication of 1.1.0 remains blocked.
+
+The maintainer provisionally accepted [MC8.6](evidence/mc8-accessibility.md) on the strength of the isolated checks. Real WordPress, browser zoom, screen readers, physical touch, non-text contrast and focus visibility in the host layout remain pending. No WCAG conformance claim is made.
+
+[MC8.7.1](evidence/mc8-candidate.md) and [R1](evidence/mc8-plugin-check.md) are consolidated. On 30 December 2026 the maintainer accepted MC8.7.2.4 within the available static checks. Plugin Check 2.2.0 reported zero errors and zero warnings after the original eight errors and seven warnings. Runtime checks were unavailable. The maintainer accepted [MC8.7.2.5](evidence/mc8-local.md) on 31 December 2026 and closed MC8.7.2 within the tested Local scope. The maintainer accepted [MC8.7.3](evidence/mc8-ptisp.md) for the evaluated PTISP functional criteria on 31 December 2026. [MC8.7.4](evidence/mc8-visual-divi.md) passed with an accepted P2 limitation in Divi 4.27.9. Recommend Text and document the Code limitation before distribution. [MC8.7.5](evidence/mc8-manual-accessibility.md) passed 74/74 under approved option B. Screen reader and additional manual contrast and focus checks are deferred. The [MC8.7.6 audit](evidence/mc8-final-acceptance.md) proposes technical closure within the reviewed scope. A supplementary R1 integration run passed on WordPress 7.2 and PHP 8.4.29. The maintainer formally closed MC8 within the accepted evidence and qualifications. Integration and distribution require separate authorization. Backup restoration remains untested. Publication remains blocked pending final acceptance, independent PTISP rollback validation and explicit distribution authorization.
+
+The [MC8 CI profile](evidence/mc8-ci.md) passed locally and in isolated GitHub Actions run 53186263900. The maintainer authorized a PR with [synthetic merge validation](docs/ci-windows-pr-validation.md). Merge and distribution require separate decisions.
+
+## MC7 administrative retest
+
+MC7-R1 established the [installed candidate identity](evidence/mc7-r1.md). The [MC7-R2 manual record](evidence/mc7-r2.md) documents functional acceptance of the directed retest on 26–27 December 2026. UAT-001 and UAT-002 are closed by retest. The missing pre-removal aggregate listing is a non-blocking evidence limitation. UAT-003 and UAT-004 were open at MC7 close and provisionally accepted in MC8.4. The maintainer accepted UAT-003, UAT-004 and UAT-006. UAT-005 is now assigned to missing federation endpoint guidance, P2 deferred until after 1.1.0. Historical correspondence is unconfirmed.
+
+The [technical retest record](evidence/mc7-uat-administration.md) and original candidate record below are historical.
+
+## MC7 technical acceptance
+
+The local 1.1.0 candidate awaits maintainer acceptance. The [technical record](evidence/mc7-acceptance.md) identifies the archive, tree, checks, capacity limits and outstanding validation. The [Portuguese manual procedure](docs/pt_PT/aceitacao-mc7.md) covers the Local and shared-host scenarios. The candidate is unpublished. The release and CI records below retain their original scope.
+
+## MC6 development
+
+MC6 adds scoped public selectors and an opt-in federation export. The development build retains the MC5 publication authority and experimental budgets. The published release and permanent CI remain unchanged. See TESTING.md for directed checks and ARCHITECTURE.md for the contracts.
+
+## MC5 development
+
+MC5 adds confirmed migration, source administration, per-source and global diagnostics, explicit aggregation and a partial coverage warning. The development tree requires separate acceptance. The historical 1.0.1 publication and CI evidence below remain unchanged.
+
+## MC4 development
+
+The development branch adds schema 3 publication, explicit migration, independent source refresh, shared token handling and provisional resource budgets. Automatic conversion remains disabled. The public view uses only the default source. The historical release and its CI contract remain frozen. See TESTING.md for the separate development checks.
+
+## MC3 development
+
+The maintainer authorized catalog and migration work on base 0d66d35c89b7f096cea7ea56933aa1a7e4317531. The isolated catalog and rollback helper are development components. Activation depends on MC4. This tree is ineligible for public distribution. The publication and validation records below describe the historical releases.
+
 ## Official approval and local preparation — 2026-12-23
 
 The maintainer confirmed WordPress.org approval at 12:18 UTC for slug the-gathering-bell. Public SVN revision 3888752 contained empty trunk, tags and assets directories. The local working copy was prepared before the P7 publication recorded below.

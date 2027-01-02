@@ -1,5 +1,5 @@
 THIRD-PARTY NOTICES — The Gathering Bell
-Distribution: 1.0.0 (prepared for final validation); FullCalendar 7.1.5
+Distribution: 1.1.0 (candidate); FullCalendar 7.1.5
 Audit baseline: 0.9.2. The vendor files are unchanged.
 
 The Gathering Bell is licensed under GPL-2.0-or-later. The third-party

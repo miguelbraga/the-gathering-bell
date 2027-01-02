@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "version": "1.1.0",
+  "tree": "f7827f80f9bc5e8d75380589d48a8369a394edc6",
+  "files": 66,
+  "php": ["the-gathering-bell.php", "uninstall.php", "includes/class-catalog-admin.php", "includes/class-catalog-publication.php", "includes/class-display.php", "includes/class-freshness.php", "includes/class-integration.php", "includes/class-publication.php", "includes/class-rest-api.php", "includes/class-selection.php", "includes/class-source-catalog.php"],
+  "js": ["admin-shortcodes.js", "assets/js/calendar.js", "assets/js/freshness.js", "assets/js/frontend.js"],
+  "counts": {"php-lint": 11, "js-lint": 4, "regression": 305, "uninstall": 4, "translations": 4, "browser": 19, "mobile-list": 55, "list-spacing": 25},
+  "mc3": 27,
+  "mc7": {"MC4.1": 15, "MC4.2": 13, "MC4.3": 31, "MC4.4": 14, "MC5.1": 23, "MC5.2": 11, "MC5.3": 13, "MC5.4": 12, "MC6.1": 17, "MC6.2": 7, "MC6.3": 17, "MC6.4": 11, "MC6.5": 8, "MC7": 13},
+  "uat": 38,
+  "browser": {"mc5_browser": 5, "mc6_browser": 6}
+}

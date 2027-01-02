@@ -63,9 +63,62 @@ Both CLIs accept repeated `--suite` selectors. Omit them for all eight suites. T
 
 The verifier's `--probe-browser` launches and closes Chromium after successful diagnostics. The runner launches it inside each selected browser suite. The shared tests/browser_support.py replaces the historical in-memory launch adapter. It requires managed Chromium Headless Shell 160.0.8195.19 (reference build 1259), requests sandboxing and inspects actual arguments via CDP. Unset CHROMIUM_PATH. Alternate browsers are unsupported. For a missing shell check PLAYWRIGHT_BROWSERS_PATH or pass the absolute cache directory with `--browser-cache`. If process isolation prevents launch, obtain permission before running outside it. Never disable Chromium sandboxing. Argument inspection cannot prove OS confinement. The resolver rule blocks hostname resolution without guaranteeing network isolation. Additional offline controls (A3-D12) remain conditional on demonstrated scenario equivalence and preserved security.
 
+### MC7 administrative retest
+
+Run php tests/uat-administration.php with OpenSSL. This entry point includes MC4 through MC7 and checks form revisions across completed refreshes, competing edits, active leases, revocations and late publication writes. Run tests/mc3.php and tests/regression.php separately. The local development profile pins the corrected tree and includes the UAT checks. See evidence/mc7-uat-administration.md for the directed integration and manual retest scope.
+
+### MC8 directed checks
+
+The [R1 record](evidence/mc8-plugin-check.md) identifies the directed PHP and Chromium checks and the maintainer's Local retest. The [Local record](evidence/mc8-local.md) documents the maintainer’s MC8.7.2.5 acceptance and remaining qualifications. The [PTISP record](evidence/mc8-ptisp.md) documents the maintainer’s R1 functional regression separately from MC7 capacity evidence. The [visual and Divi record](evidence/mc8-visual-divi.md) preserves the manual sample and the 14/15 Builder result. The [manual record](evidence/mc8-manual-accessibility.md) distinguishes the 74 evaluated criteria from deferred checks. The [final audit](evidence/mc8-final-acceptance.md) distinguishes accepted paths from outstanding release checks. The separate MC8 profile below is validated locally and in isolated GitHub Actions run 53186263900. Permanent workflow integration remains pending. The historical and MC7 profiles remain independent.
+
+### MC8 R1 development profile
+
+The original profile and instructions are preserved at df3970c. The [R1 merge evidence](evidence/mc8-ci.md) applies to that tree. Use the same environment for R2.
+
+### R2 development profile
+
+The [R2 record](evidence/pr14-r2.md) identifies the change from R1. The profile includes tests/rest-policy.php with 22 checks. For the separate HTTP test, use a disposable WordPress 6.4 installation on loopback with on-demand refresh disabled, one valid federated source and one event titled Fixture on 3 January 2030. Allow only https://allowed.example.org as an additional origin. Run `python -X utf8 -B tests/rest-policy-http.py PORT` against its local HTTP port. Require 72 successful cases. The offline CI runner does not provision WordPress or a database.
+
+Run the following from a clean checkout with the Windows variables above. Supply a trusted WordPress 6.4 directory for the three admin stylesheets. No running site, credentials or provider access is needed. The runner checks each CSS hash and stops on a mismatch. Keep the fixture outside the checkout. The MC8 command runs all suites, with no selection or dry run.
+
+```powershell
+& $py -X utf8 -B -m unittest discover -s tests -p test_dev_tools.py
+if ($LASTEXITCODE) { throw 'Infrastructure checks failed' }
+& $py -X utf8 -B -m unittest discover -s tests -p test_ci_contract.py
+if ($LASTEXITCODE) { throw 'Contract checks failed' }
+& $py -X utf8 -B tools/run-mc8.py @opts --profile reference --wp-root $wpRoot
+if ($LASTEXITCODE) { throw 'MC8 checks failed' }
+```
+
+The standalone profile pins the R2 tree and 67 files and checks the MC7 contract digest after text normalization. It reuses the supervised runner and the existing PHP, JavaScript and browser checks. The browser fixtures use the selected PHP CLI and WordPress CSS. Capture output remains disabled. The profile requires a clean checkout, matching version, exact lint inventory, expected completion signals, verified Chromium launch and unchanged installable bytes and Git state. Require exit zero and the final MC8 integrity marker. For the unit suites require 67 and 6 tests respectively, with no skips.
+
+The [local validation record](evidence/mc8-ci.md) gives expected results and limits. The [proposed PR gate](docs/ci-windows-pr-validation.md) uses the same profile with an external JSON report and an independent merge and evidence check.
+
+### MC7 local development profile
+
+Use the Windows reference interpreter and PHP options above with python -X utf8 -B tools/run-development.py --profile reference. The runner pins the separate development inventory and checks a clean checkout before and after the full run. See evidence/mc7-acceptance.md for the integration matrix and docs/pt_PT/aceitacao-mc7.md for maintainer acceptance. The proposed PR workflow uses the extended MC8 profile for R2.
+
+### MC6 development checks
+
+Run php tests/mc6.php with OpenSSL. It includes the MC4 and MC5 fixtures and checks selector validation, scope, provider calls, metadata, export and expiry. Run tests/mc6_browser.py using managed Chromium to exercise source identification, keyboard interaction, coverage and distinct simultaneous requests. Verify the three v1 routes and the independent federation namespace through WordPress REST dispatch, including 400, 404, 503, valid empty lists and no-store headers. Include the new files and counts in a separate development profile. Preserve the frozen release profile.
+
+### MC5 development checks
+
+Run php tests/mc5.php with OpenSSL enabled. It includes the MC4 fixture and adds administration, revision, failure, diagnostics and publication checks. Run tests/mc5_browser.py with the managed Chromium environment to verify partial coverage, expiry and recovery with hidden indicators, keyboard access and narrow calendar containers across five themes. Run the existing browser and translation checks after frontend or catalog changes. Use disposable WordPress with simulated HTTP for real form, nonce, REST and fallback validation. A future development profile must include these checks and retain the independent 1.0.1 baseline.
+
+### MC4 development checks
+
+Run php tests/mc4.php with OpenSSL enabled. The isolated fixture generates a temporary key and simulates Google responses and option failures. Run the MC3 and singular regression suites separately. For integration use disposable WordPress and SQL instances with mocked HTTP. Verify migration, stale workers, revocation retries, removal, rollback and both uninstall policies. Measure actual PHP memory, SQL packet size and elapsed time on the target host.
+
+A future development profile must pin its own tree, file inventory, lint targets and expected counts. Include MC3 and MC4, the singular suite, browser and translation checks, and disposable WordPress concurrency and capacity checks. Preserve the 1.0.1 contract, protected inputs and release evidence. No permanent workflow change is part of MC4.
+
+### MC3 development checks
+
+Run php tests/mc3.php separately with PHP 8.2 or newer. It exercises migration, interruption, identity, selection, rollback and the singular reader with isolated stubs. Run tests/regression.php for the singular path and tests/uninstall.php with retain and purge for settings ownership. These checks do not establish WordPress integration or SQL concurrency. The frozen CI contract below will reject a changed plugin tree. Keep that contract intact and approve a separate development profile before submitting runtime changes.
+
 ### Current 1.0.1 CI baseline
 
-The resumed experimental PR workflow checks tree
+The historical experimental PR workflow checked tree
 `fba9e83e9b1239ad03fdfcdbf677d0d21a980782` (62 files).
 The coordinator expects 423 product checks, including seven PHP lint
 checks and 305 regression checks. The 183-check, 61-file results elsewhere in this document refer
