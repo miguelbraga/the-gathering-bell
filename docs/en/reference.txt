@@ -4,21 +4,21 @@ Tags: calendar, catholic, parish, google calendar, events
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-MC6 DEVELOPMENT REFERENCE
+== Source selection and federation ==
 
 All three shortcodes accept sources or fontes. Example [gathering_bell_agenda sources="0123456789abcdef0123456789abcdef"] and [gathering_bell_calendar fontes="0123456789abcdef0123456789abcdef,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]. Use the generator to select public calendars. Leaving the selection empty in the generator omits the parameter. An explicit empty value is invalid. The same selection applies to the HTML fallback.
 
 GET /wp-json/the-gathering-bell/v1/events, /upcoming and /info accept the same comma-separated source IDs. Use at most 50 entries of 32 hexadecimal characters each. ASCII spaces around IDs are ignored. Case and duplicates are normalized. The aliases are mutually exclusive. Malformed input returns 400. Any unknown, inactive or unauthorized ID returns 404 for the entire selection. The selector can only narrow the public view. Omitting it preserves the administrative selection. Filtered rows include extendedProps.source with id, name and color. Use include_source=1 to request metadata without a filter. The info route returns selected sources and never refreshes the cache.
 
-Enable federation export for each intended source in Settings. GET /wp-json/the-gathering-bell/federation/v1/events?start=2030-01-01&end=2030-02-01 reads the cache only. The interval includes the start and excludes the end, up to 93 days. A sources filter can narrow the export. The response includes version, timezone, coverage, sources and events. Coverage is complete or partial. An empty successful range returns 200. No eligible source returns 404 and no valid cache returns 503. Export consent does not prevent other public REST data from being consumed.
+Enable federation export for each intended source in Settings. GET /wp-json/the-gathering-bell/federation/v1/events?start=2030-01-01&end=2030-02-01 reads the cache only. The interval includes the start and excludes the end, up to 93 days. A sources filter can narrow the export. The response includes version, timezone, coverage, truncated, sources and events. The boolean truncated is true when the range exceeds the 5,000-result limit. In that case the response carries X-TGB-Truncated: 1 and coverage is partial. A missing valid snapshot also makes coverage partial when other sources remain available. X-TGB-Coverage: partial indicates incomplete cache coverage independently of truncation. Complete coverage requires all selected snapshots to be valid and truncated to be false. An empty successful range returns 200. No eligible source returns 404 and no valid cache returns 503. Export consent does not prevent other public REST data from being consumed.
 
-MC5 DEVELOPMENT REFERENCE
+== Optional migration and public view ==
 
-The instructions below describe the published single-calendar release. In the MC5 development tree, Settings offers explicit migration. Confirm only when a temporary interruption during cache rebuilding is acceptable. The initial calendar remains the default. Add only publication calendars shared with the same reader service account. Set an editorial name and identifying color, activate each calendar and authorize publication. A replacement requires new consent. Removing or disabling the default requires a new selection.
+The default setup uses one calendar. Settings offers explicit migration to a catalog. Confirm only when a temporary interruption during cache rebuilding is acceptable. The initial calendar remains the default. Add only publication calendars shared with the same reader service account. Set an editorial name and identifying color, activate each calendar and authorize publication. A replacement requires new consent. Removing or disabling the default requires a new selection.
 
 Choose a single calendar or all authorized calendars under Public view. Diagnostics allows synchronization and cache clearing by source or for the whole catalog. The experimental budgets are 10 sources and 20 calendar requests per run, 5,000 events and 2 MiB of publication data in total for multiple sources. A source exceeding the budget may remain unavailable. A failed update never extends its previous expiry.
 
@@ -30,7 +30,7 @@ Publish Catholic pastoral calendars and community events from a privately shared
 
 Independent open-source plugin by Miguel Braga. Test with fictitious data on a staging site before production.
 
-The Gathering Bell publishes one calendar intended for public communication. It offers HTML lists, upcoming events and a graphical calendar with monthly, weekly, daily and list views. All FullCalendar 7.1.5 resources are included locally, with five themes and 18 theme/palette combinations. The interface uses English as its source language and includes Portuguese (Portugal), selected by WordPress. Event titles, locations and the configured calendar name are not translated.
+The Gathering Bell publishes one or more dedicated calendars intended for public communication. It offers HTML lists, upcoming events and a graphical calendar with monthly, weekly, daily and list views. All FullCalendar 7.1.5 resources are included locally, with five themes and 18 theme/palette combinations. The interface uses English as its source language and includes Portuguese (Portugal), selected by WordPress. Event titles, locations and the configured calendar name are not translated.
 
 The parish and its staff manage events in Google Calendar, not in WordPress. No third-party intermediary or telemetry is used. Do not connect a private pastoral/internal calendar containing personal information. Create a separate publication calendar, privately shared with a dedicated Google service account as a reader. Only events intended for publication should be entered in this calendar.
 
@@ -52,6 +52,8 @@ Requirements: WordPress 6.4+, PHP 8.2+, OpenSSL, MySQL/MariaDB. No Composer, SSH
 Back up the site before updating The Gathering Bell. Its settings are preserved. Use the three canonical shortcodes and check cache exclusions. The plugin does not import, change or remove other plugins’ data, content, credentials or cron tasks.
 
 == Shortcodes ==
+
+In Divi 4.27.9 use the Text module for the calendar shortcode. The calendar failed to render in the Code module during testing. The Text module displayed the calendar, agenda and upcoming events. See the installation guide for details.
 
 [gathering_bell_agenda]
 [gathering_bell_agenda days="7" limit="20"]
@@ -87,7 +89,7 @@ Native WordPress Gettext and wp.i18n. Text domain: the-gathering-bell. languages
 
 == Uninstallation and rollback ==
 
-Deactivate before deleting and wait until synchronization has finished (at least the 120-second lock lifetime if uncertain). On single-site WordPress, uninstall removes the plugin's own schedule and temporary cache, state, token and expired lock. Settings are retained by default to allow reinstall and rollback. For explicit settings removal, add define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true); in wp-config.php before deleting the plugin, then remove the constant. An active worker lock causes uninstall cleanup to stop rather than steal the lock. In that case, reinstall, deactivate, wait for the worker to finish and delete again. Network-wide uninstall cleanup is intentionally not supported; deactivate and handle retained data per site. The plugin never removes other plugins’ options, credentials files, wp-config.php or events from Google Calendar. Keep backups. To roll back, deactivate the plugin, replace it with the previously validated 0.9.2 ZIP (with the corrected Portuguese MO when using WordPress 6.4), activate, synchronize and purge page/asset caches.
+Deactivate before deleting and wait until synchronization has finished (at least the 120-second lock lifetime if uncertain). On single-site WordPress, uninstall removes the plugin's own schedule and temporary cache, state, token and expired lock. Settings are retained by default to allow reinstall and rollback. For explicit settings removal, add define('GATHERING_BELL_DELETE_DATA_ON_UNINSTALL', true); in wp-config.php before deleting the plugin, then remove the constant. An active worker lock causes uninstall cleanup to stop rather than steal the lock. In that case, reinstall, deactivate, wait for the worker to finish and delete again. Network-wide uninstall cleanup is intentionally not supported; deactivate and handle retained data per site. The plugin never removes other plugins’ options, credentials files, wp-config.php or events from Google Calendar. Keep backups. To return to 1.0.1, stop publication, wait for workers to finish and restore the pre-upgrade files and database together. Never replace just the files over an active catalog. Verify settings, cache and public IDs before resuming publication.
 
 == Frequently Asked Questions ==
 
@@ -96,6 +98,19 @@ Deactivate before deleting and wait until synchronization has finished (at least
 The WordPress deletion dialog may warn that plugin data will be deleted even when settings retention is enabled. The actual cleanup follows the policy above. For a clean setup, use a fresh staging installation without existing The Gathering Bell settings or a calendar ID constant.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Add optional multiple calendar management, per-source synchronization and scoped public selection.
+* Add opt-in federation export and distinguish partial coverage from result truncation.
+* Preserve the single-calendar default and existing shortcode and REST v1 contracts.
+* Improve dense calendar views, list and HTML alternatives, diagnostics and keyboard navigation.
+
+= 1.0.1 =
+
+* Harden calendar configuration, credentials, administrative methods and CORS.
+* Coordinate publication and revocation across concurrent workers.
+* Add bilingual privacy guidance. Replace legacy shortcodes with the documented canonical tags.
 
 = 1.0.0 =
 * First stable version.
@@ -134,7 +149,7 @@ The WordPress deletion dialog may warn that plugin data will be deleted even whe
 
 The Gathering Bell is licensed under GPL-2.0-or-later; LICENSE.txt contains GPL v2. FullCalendar Standard 7.1.5 is bundled locally under MIT. Source and release: https://github.com/fullcalendar/fullcalendar/tree/v7.1.5 and https://github.com/fullcalendar/fullcalendar/releases/tag/v7.1.5 . The exact upstream npm package references and original notices for identified runtime dependencies are in THIRD-PARTY-NOTICES.txt. The 32 upstream files are unchanged from the audited 0.9.2 distribution. The author supplied the official release archive and source; four npm archives matched the source lockfile SHA-512 hashes. No independently reproduced vendor build or exhaustive binary provenance assessment is claimed.
 
-Author-reported tests: 0.9.1 passed 36/36 and 0.9.2 passed 9/9 real acceptance checks in WordPress 7.2 / PHP 8.4 / Divi, with no Plugin Check errors or unjustified warnings. On 12 December 2026, 0.9.2 with a corrected Portuguese MO passed 29/29 minimum-compatibility checks in WordPress 6.4 / PHP 8.2.29 / MySQL 8.4.0 / Twenty Twenty-Four, using Local for Windows with a separate native CA MU plugin that preserves TLS verification. The helper is not distributed with The Gathering Bell. The maintainer reported successful final functional, clean installation, explicit uninstall, cache expiry/recovery and Plugin Check tests of 1.0.0-list2 in both environments on 13 December 2026. Other combinations are not exhaustively tested. Minimum versions describe tested compatibility, not a production security recommendation. Use current, security-supported WordPress and PHP releases; PHP 8.2 upstream security support ends 31 December 2026 (https://www.php.net/supported-versions.php). No full security or accessibility certification, universal compatibility, multiple calendars, aggregation, liturgical calendar or historical archive is claimed. The proposed slug is not reserved.
+Author-reported tests: 0.9.1 passed 36/36 and 0.9.2 passed 9/9 real acceptance checks in WordPress 7.2 / PHP 8.4 / Divi, with no Plugin Check errors or unjustified warnings. On 12 December 2026, 0.9.2 with a corrected Portuguese MO passed 29/29 minimum-compatibility checks in WordPress 6.4 / PHP 8.2.29 / MySQL 8.4.0 / Twenty Twenty-Four, using Local for Windows with a separate native CA MU plugin that preserves TLS verification. The helper is not distributed with The Gathering Bell. The maintainer reported successful final functional, clean installation, explicit uninstall, cache expiry/recovery and Plugin Check tests of 1.0.0-list2 in both environments on 13 December 2026. Other combinations are not exhaustively tested. Minimum versions describe tested compatibility, not a production security recommendation. Use current, security-supported WordPress and PHP releases; PHP 8.2 upstream security support ends 31 December 2026 (https://www.php.net/supported-versions.php). These historical tests do not establish universal compatibility or full security or accessibility certification.
 
 == Operational validation notes ==
 

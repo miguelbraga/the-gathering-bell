@@ -1,4 +1,4 @@
-# Instalação e utilização — 1.0.0
+# Instalação e utilização — 1.1.0
 
 Consulta a [referência técnica completa](reference.txt) para parâmetros, API, cache e desinstalação. Começa numa instalação descartável de testes com eventos fictícios. O autor confirmou a compatibilidade mínima em WordPress 6.4 / PHP 8.2.29.
 
@@ -33,7 +33,15 @@ Carrega o **ZIP instalável**, não o pacote de desenvolvimento. Ativa, acede a 
 [gathering_bell_upcoming limit="5" days="7"]
 ```
 
-Usa um bloco Shortcode ou módulo compatível. Recomenda-se o modo dinâmico com cache integral. Exclui `/wp-json/the-gathering-bell/v1/*`, alternativa pública `admin-post.php`, e URLs equivalentes `rest_route`. Exclui todas as páginas em modo servidor. Limpa caches antigas de páginas e recursos após configuração/atualizações. Testa criação, alteração, eliminação e marcação privada de eventos no Google e verifica a agenda após sincronização sem limpar a cache das páginas.
+Usa um bloco Shortcode ou módulo compatível. Recomenda-se o modo dinâmico com cache integral. Exclui `/wp-json/the-gathering-bell/v1/*`, `/wp-json/the-gathering-bell/federation/v1/*`, alternativa pública `admin-post.php`, e URLs equivalentes `rest_route`. Exclui todas as páginas em modo servidor. Limpa caches antigas de páginas e recursos após configuração/atualizações. Testa criação, alteração, eliminação e marcação privada de eventos no Google e verifica a agenda após sincronização sem limpar a cache das páginas.
+
+### Vários calendários
+
+A configuração inicial usa um calendário. Para adicionar outros, guarda uma cópia conjunta dos ficheiros e da base de dados e confirma a migração opcional em Definições. A migração limpa a cache. A fonte original continua predefinida. Partilha cada calendário de divulgação com a mesma conta de leitura, autoriza a publicação e escolhe a vista pública. Sincroniza em Diagnósticos. Consulta a [referência técnica](reference.txt) para a seleção, a federação e a reversão.
+
+### Divi 4.27.9
+
+Insere o shortcode num módulo **Texto**, guarda e verifica a página publicada. No ambiente ensaiado com o Divi 4.27.9, o módulo Texto apresentou o calendário, a agenda e os próximos eventos. O módulo **Código** não apresentou o calendário gráfico, embora as duas listas tenham funcionado. Se o calendário estiver ausente, transfere o shortcode para o módulo Texto e limpa a cache da página. Esta observação refere-se à versão ensaiada.
 
 ## Resolução de problemas
 | Sintoma | Verificação |

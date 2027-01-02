@@ -1,4 +1,4 @@
-# Installation and usage — 1.0.0
+# Installation and usage — 1.1.0
 
 See [the full technical reference](reference.txt) for precise shortcode parameters, API fields, cache and uninstall. Use disposable staging and fictitious events first. Minimum compatibility was confirmed by the maintainer in WordPress 6.4 / PHP 8.2.29.
 
@@ -33,7 +33,15 @@ Upload the **installable plugin ZIP**, not the development bundle. Activate, ope
 [gathering_bell_upcoming limit="5" days="7"]
 ```
 
-Use a Shortcode block or compatible builder module. Dynamic mode is recommended with page cache. Exclude `/wp-json/the-gathering-bell/v1/*`, public `admin-post.php` fallback, and equivalent `rest_route` URLs. Exclude all server-mode pages. Purge old page and asset caches after configuration/updates. Test create, edit, delete and private marking in Google, and verify after sync without page purge.
+Use a Shortcode block or compatible builder module. Dynamic mode is recommended with page cache. Exclude `/wp-json/the-gathering-bell/v1/*`, `/wp-json/the-gathering-bell/federation/v1/*`, public `admin-post.php` fallback, and equivalent `rest_route` URLs. Exclude all server-mode pages. Purge old page and asset caches after configuration/updates. Test create, edit, delete and private marking in Google, and verify after sync without page purge.
+
+### Multiple calendars
+
+The default setup uses one calendar. To add more, back up the files and database together and confirm the optional migration in Settings. It clears the cache. The original source remains the default. Share each publication calendar with the same reader account, authorize publication and choose the public view. Synchronize in Diagnostics. See the [technical reference](reference.txt) for selection, federation and rollback.
+
+### Divi 4.27.9
+
+Insert the shortcode in a **Text** module, save and check the published page. In the tested Divi 4.27.9 setup, Text rendered the calendar, agenda and upcoming events. The **Code** module failed to render the graphical calendar, although the two lists worked. If the calendar is missing, move the shortcode to Text and clear the page cache. This observation is specific to the tested version.
 
 ## Troubleshooting
 | Symptom | Check |
